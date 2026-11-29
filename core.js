@@ -162,7 +162,7 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 60, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 61, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -485,13 +485,18 @@
         }
         const clearFails = () => { failedAttempts = 0; try { localStorage.removeItem('tommy_lk'); localStorage.removeItem('tommy_lku'); } catch (e) {} };
         // شاشة الدخول: اسم مستخدم + كلمة مرور لكل المستخدمين (الاسم المحفوظ بس بيتحفظ على الجهاز لو "تذكرني" متعلّم)
-        const APP_BRAND = 'TOMMY BARBER', APP_TAGLINE = 'نظام إدارة صالونات الحلاقة الرجالي', SUPPORT_WA = '201000746687';
+        const APP_BRAND = 'TOMMY BARBER', APP_TAGLINE = 'التطبيق الأفضل في إدارة صالونات الحلاقة', SUPPORT_WA = '201000746687';
         const loginFindUser = n => { n = String(n || '').trim().toLowerCase(); return n ? (appState.users || []).find(u => String(u.username || '').toLowerCase() === n) : null; };
+        function supportLink() {
+            const n = ((appState.salonInfo && appState.salonInfo.name) || '').trim();
+            const href = 'https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، معاك صالون ' + (n || 'جديد') + '. أنا محتاج مساعدتك في البرنامج.');
+            ['sup-wa', 'sup-btn'].forEach(i => { const a = document.getElementById(i); if (a) a.href = href; });
+        }
         function renderLoginUsers() {
             const u = document.getElementById('lg-user'); if (!u) return;
             const b = document.getElementById('app-brand'); if (b) b.textContent = APP_BRAND;
             const t = document.getElementById('app-tagline'); if (t) t.textContent = APP_TAGLINE;
-            const sw = document.getElementById('sup-wa'), sb = document.getElementById('sup-btn'); [sw, sb].forEach(a => { if (a) a.href = 'https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، محتاج مساعدة في برنامج الصالون' + ((appState.salonInfo && appState.salonInfo.name) ? ' (' + appState.salonInfo.name + ')' : '')); });
+            try { supportLink(); } catch (e) { }
             const w = document.getElementById('lg-wa'); if (w) w.href = 'https://wa.me/' + SUPPORT_WA;
             const f = document.getElementById('wa-fab');
             if (f) { f.href = 'https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، محتاج مساعدة في برنامج الصالون' + ((appState.salonInfo && appState.salonInfo.name) ? ' (' + appState.salonInfo.name + ')' : '')); f.classList.toggle('hidden', !currentUser); }

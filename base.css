@@ -37,3 +37,9 @@
 button,a,[onclick],select,.b,.d,.s,.svc{touch-action:manipulation}
 
 body.no-partners .nav-btn[data-perm="partners"],body.no-partners #tab-partners{display:none!important}
+
+#splash .sp-ring{position:relative;width:228px;height:228px;border-radius:50%;padding:3px;background:conic-gradient(from 0deg,#6b4e12,#ffe9a3,#b8892b,#fff3c4,#6b4e12);animation:spRot 6s linear infinite;box-shadow:0 0 50px rgba(216,180,84,.35)}
+#splash .sp-in{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a2312,#0b0a07 75%);animation:spRotBack 6s linear infinite;overflow:hidden}
+#splash .sp-in .wolf{width:150px;height:170px;-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 52%,transparent 74%);mask-image:radial-gradient(ellipse at 50% 46%,#000 52%,transparent 74%);animation:none;filter:drop-shadow(0 0 14px rgba(216,180,84,.45))}
+#splash .sp-tag{margin-top:26px;font-size:16px;font-weight:900;text-align:center;padding:0 24px;animation:fxShim 3.2s linear infinite,spUp .8s .5s both}
+@keyframes spRot{to{transform:rotate(360deg)}}@keyframes spRotBack{to{transform:rotate(-360deg)}}

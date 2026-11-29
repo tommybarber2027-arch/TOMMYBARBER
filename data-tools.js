@@ -7,6 +7,7 @@
             if (id === 'invoice') updateInvPreview();
             if (id === 'booking') renderBookingSettings();
             if (id === 'extras') renderExtrasSettings();
+            if (id === 'support') supportLink();
         }
 
         function confirmDanger(msg, fn, okText) {
