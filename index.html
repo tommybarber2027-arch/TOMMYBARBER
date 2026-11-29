@@ -13,10 +13,10 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="tailwind.css?v=29">
+    <link rel="stylesheet" href="tailwind.css?v=30">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="base.css?v=29">
-    <link rel="stylesheet" href="theme.css?v=29">
+    <link rel="stylesheet" href="base.css?v=30">
+    <link rel="stylesheet" href="theme.css?v=30">
 </head>
 <body class="min-h-screen flex flex-col selection:bg-gold selection:text-black overflow-x-hidden pb-16 lg:pb-0">
 <svg width="0" height="0" style="position:absolute"><symbol id="logo" viewBox="0 0 360 468"><image href="logo-gold.webp" x="0" y="0" width="360" height="468" style="opacity:var(--lg-g,1)"/><image href="logo-ink.webp" x="0" y="0" width="360" height="468" style="opacity:var(--lg-i,0)"/></symbol></svg>
@@ -32,27 +32,30 @@
         <div class="ui-ctl flex items-center gap-1.5"><button type="button" class="js-theme ctl-btn" aria-label="Theme"><svg class="ic theme-ic" viewBox="0 0 24 24"></svg></button></div>
         
         <div class="max-w-sm w-full bg-panelbg border border-bordergold rounded-3xl p-7 shadow-2xl space-y-5">
-            <div class="text-center space-y-1">
-                <svg class="app-logo w-44 h-44 mx-auto"><use href="#logo"/></svg>
-                <h1 class="text-2xl font-black text-gold">TOMMY BARBER</h1>
-                <p class="text-xs text-gray-400">صالون رجالي • تسجيل الدخول</p>
-                <p class="text-[10px] text-gray-600">نسخة 5.2 <a href="#" onclick="syncSetupDlg();return false" class="underline mr-2">الربط الآمن</a></p>
-                <p class="text-[11px] text-gray-500">للتواصل مع المهندس <a href="tel:01000746687" dir="ltr" class="text-gold font-bold">01000746687</a></p>
+            <div class="text-center space-y-1.5">
+                <svg class="app-logo w-28 h-28 mx-auto"><use href="#logo"/></svg>
+                <h1 id="app-brand" class="text-3xl font-black text-gold tracking-wide">TOMMY BARBER</h1>
+                <p id="app-tagline" class="text-xs text-gray-400">نظام إدارة صالونات الحلاقة الرجالي</p>
             </div>
-            <div>
-                <p class="text-[11px] text-gray-400 mb-2">اختر اسمك</p>
-                <div id="login-users" class="grid grid-cols-3 gap-2"></div>
-            </div>
-            <div class="bg-darkbg border border-bordergold rounded-2xl py-3.5 text-center">
-                <div id="pin-dots" class="flex justify-center gap-3.5 h-5 items-center"></div>
-                <p id="pin-lock-msg" class="text-[11px] text-red-400 mt-1.5 hidden"></p>
-                <button type="button" id="forgot-link" onclick="forgotPassword()" class="hidden text-[11px] text-gray-400 underline mt-1.5">نسيت كلمة المرور؟</button>
-            </div>
-            <div class="grid grid-cols-3 gap-2.5" dir="ltr">
-                <button type="button" onclick="pressPin('1')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">1</button><button type="button" onclick="pressPin('2')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">2</button><button type="button" onclick="pressPin('3')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">3</button><button type="button" onclick="pressPin('4')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">4</button><button type="button" onclick="pressPin('5')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">5</button><button type="button" onclick="pressPin('6')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">6</button><button type="button" onclick="pressPin('7')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">7</button><button type="button" onclick="pressPin('8')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">8</button><button type="button" onclick="pressPin('9')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">9</button>
-                <button type="button" onclick="backPin()" class="bg-red-950/30 hover:bg-red-900/40 border border-red-900/40 rounded-xl py-3 text-lg font-bold text-red-400">⌫</button>
-                <button type="button" onclick="pressPin('0')" class="bg-darkbg hover:bg-cardbg border border-bordergold rounded-xl py-3 text-lg font-black text-white">0</button>
-                <button type="button" onclick="submitLogin()" class="bg-gold hover:bg-goldhover rounded-xl py-3 text-sm font-black text-black">دخول</button>
+            <form id="login-form" onsubmit="submitLogin();return false" autocomplete="on" class="space-y-3">
+                <input id="lg-user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" placeholder="اسم المستخدم" aria-label="اسم المستخدم" class="w-full bg-darkbg border border-bordergold rounded-xl px-4 py-3 text-white text-center font-bold focus:border-gold outline-none">
+                <div style="position:relative">
+                    <input id="lg-pass" name="password" type="password" autocomplete="current-password" dir="ltr" placeholder="كلمة المرور" aria-label="كلمة المرور" class="w-full bg-darkbg border border-bordergold rounded-xl px-4 py-3 text-white text-center font-bold tracking-widest focus:border-gold outline-none">
+                    <button type="button" onclick="lgToggle()" aria-label="إظهار كلمة المرور" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:18px;line-height:1;opacity:.7;background:none;border:0;cursor:pointer">👁</button>
+                </div>
+                <p id="pin-lock-msg" class="text-[11px] text-red-400 text-center hidden"></p>
+                <div class="flex items-center justify-between text-[12px] text-gray-400">
+                    <label class="flex items-center gap-2 cursor-pointer"><input id="lg-rem" type="checkbox" checked style="accent-color:#d4af37;width:16px;height:16px"> تذكرني</label>
+                    <button type="button" id="forgot-link" onclick="forgotPassword()" class="underline hover:text-gold">نسيت كلمة المرور؟</button>
+                </div>
+                <button type="submit" class="w-full bg-gold hover:bg-goldhover rounded-xl py-3 text-base font-black text-black">دخول</button>
+            </form>
+            <div class="text-center space-y-2" style="border-top:1px solid rgba(212,175,55,.25);padding-top:16px">
+                <a id="lg-wa" href="https://wa.me/201000746687" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;color:#25D366;font-weight:800;font-size:15px;white-space:nowrap;text-decoration:none" aria-label="تواصل معنا على واتساب">
+                    <svg viewBox="0 0 24 24" style="width:26px;height:26px;fill:currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+                    تواصل معنا
+                </a>
+                <p class="text-[10px] text-gray-600">نسخة 5.3 <a href="#" onclick="syncSetupDlg();return false" class="underline mr-2">الربط الآمن</a></p>
             </div>
         </div>
     </div>
@@ -920,9 +923,13 @@
                 <input type="hidden" id="edit-user-display-en">
                 <div id="edit-user-partner-wrap" class="hidden"><label class="block text-gray-400 mb-1">مربوط بأنهي شريك (بنوده بس هي اللي يقدر يعدّلها)</label><select id="edit-user-partner" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></select></div>
                 <div>
+                    <label class="block text-gray-400 mb-1">اسم المستخدم (اللي بيكتبه في شاشة الدخول: 3 لـ 24 حرف أو رقم من غير مسافات)</label>
+                    <input type="text" id="edit-user-username" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="مثال: omar" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                </div>
+                <div>
                     <label class="block text-gray-400 mb-1">كلمة المرور (أرقام فقط: المدير 6 أرقام على الأقل، الكاشير 4 على الأقل، وتقدر تزوّد لحد 12). سيبها فاضية لو مش هتغيّرها</label>
                     <input type="password" id="edit-user-password" inputmode="numeric" maxlength="12" autocomplete="off" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-black tracking-widest">
-                    <input type="hidden" id="edit-user-username"><input type="hidden" id="edit-user-pin">
+                    <input type="hidden" id="edit-user-pin">
                 </div>
 
                 <div class="bg-darkbg border border-bordergold rounded-xl p-3 space-y-2">
@@ -995,30 +1002,30 @@
         </div>
     </div>
 
-<script defer src="core.js?v=29"></script>
-<script defer src="payroll.js?v=29"></script>
-<script defer src="pos.js?v=29"></script>
-<script defer src="invoices.js?v=29"></script>
-<script defer src="clients.js?v=29"></script>
-<script defer src="reports.js?v=29"></script>
-<script defer src="catalog.js?v=29"></script>
-<script defer src="staff.js?v=29"></script>
-<script defer src="users-settings.js?v=29"></script>
-<script defer src="names.js?v=29"></script>
-<script defer src="invoice-settings.js?v=29"></script>
-<script defer src="data-tools.js?v=29"></script>
-<script defer src="attendance.js?v=29"></script>
-<script defer src="finance.js?v=29"></script>
-<script defer src="drawer.js?v=29"></script>
-<script defer src="bookings.js?v=29"></script>
-<script defer src="archive.js?v=29"></script>
-<script defer src="partners.js?v=29"></script>
-<script defer src="bookpage.js?v=29"></script>
-<script defer src="extras.js?v=29"></script>
-<script defer src="app.js?v=29"></script>
-<script defer src="icons.js?v=29"></script>
-<script defer src="theme.js?v=29"></script>
-<script defer src="ui.js?v=29"></script>
+<script defer src="core.js?v=30"></script>
+<script defer src="payroll.js?v=30"></script>
+<script defer src="pos.js?v=30"></script>
+<script defer src="invoices.js?v=30"></script>
+<script defer src="clients.js?v=30"></script>
+<script defer src="reports.js?v=30"></script>
+<script defer src="catalog.js?v=30"></script>
+<script defer src="staff.js?v=30"></script>
+<script defer src="users-settings.js?v=30"></script>
+<script defer src="names.js?v=30"></script>
+<script defer src="invoice-settings.js?v=30"></script>
+<script defer src="data-tools.js?v=30"></script>
+<script defer src="attendance.js?v=30"></script>
+<script defer src="finance.js?v=30"></script>
+<script defer src="drawer.js?v=30"></script>
+<script defer src="bookings.js?v=30"></script>
+<script defer src="archive.js?v=30"></script>
+<script defer src="partners.js?v=30"></script>
+<script defer src="bookpage.js?v=30"></script>
+<script defer src="extras.js?v=30"></script>
+<script defer src="app.js?v=30"></script>
+<script defer src="icons.js?v=30"></script>
+<script defer src="theme.js?v=30"></script>
+<script defer src="ui.js?v=30"></script>
 <div id="foot-bar" class="hidden"></div>
 </body>
 </html>

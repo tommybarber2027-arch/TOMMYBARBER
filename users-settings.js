@@ -6,6 +6,7 @@
                         <h4 class="font-black text-white text-sm">${u.displayName}</h4>
                         <span class="px-2.5 py-0.5 rounded-full bg-golddark border border-gold/40 text-gold font-bold">${u.roleTitle}</span>
                     </div>
+                    <p class="text-gray-300">اسم الدخول: <b dir="ltr" class="text-gold font-mono">${esc(u.username || '')}</b></p>
                     <p class="text-gray-400 font-mono">${u.mustChange ? '<b class="text-red-400">لازم يغيّر كلمة المرور</b>' : 'كلمة المرور محفوظة مشفّرة'}</p>
                     <div class="grid grid-cols-2 gap-2">${(!isMaster(currentUser) && u.roleTitle !== 'كاشير') ? '<span class="col-span-2 text-center text-gray-500 py-2">يديرها المدير الأساسي بس</span>' : ''}<button ${(!isMaster(currentUser) && u.roleTitle !== 'كاشير') ? 'hidden ' : ''}onclick="openUserModal('${u.id}')" class="py-2 rounded-xl border border-bordergold bg-darkbg hover:border-gold text-gray-300 font-bold">تعديل الصلاحيات</button>${isMgrUser(u) ? '' : `<button onclick="deleteUser('${u.id}')" class="py-2 rounded-xl border border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-900/50 font-bold">حذف المستخدم</button>`}</div>
                 </div>
@@ -53,7 +54,8 @@
             const permsKeys = ['pos', 'invoices', 'clients', 'editInvoices', 'invDelete', 'reports', 'catalog', 'barbers', 'attendance', 'drawer', 'endShift', 'bookings', 'finance', 'finEdit', 'users', 'settings', 'archive', 'partners'];
             const perms = {};
             permsKeys.forEach(p => { const cb = document.getElementById(`perm-${p}`); perms[p] = cb ? cb.checked : false; });
-            const username = document.getElementById('edit-user-username').value.trim() || ('u' + Date.now());
+            const username = document.getElementById('edit-user-username').value.trim();
+            if (!/^[^\s]{3,24}$/.test(username)) { showToast('اسم المستخدم لازم يكون من 3 لـ 24 حرف أو رقم من غير مسافات', 'error'); return; }
             const pwd = document.getElementById('edit-user-password').value.trim();
             const roleSel = document.getElementById('edit-user-role').value, tgt = id ? appState.users.find(x => x.id === id) : null;
             const me = currentUser, master = isMaster(me);

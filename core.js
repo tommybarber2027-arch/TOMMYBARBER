@@ -162,7 +162,7 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 52, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 53, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false;
         const isDirty = () => { try { return localStorage.getItem(LS_DIRTY) === '1'; } catch (e) { return false; } };
         const setDirty = v => { try { v ? localStorage.setItem(LS_DIRTY, '1') : localStorage.removeItem(LS_DIRTY); } catch (e) { } };
@@ -457,14 +457,14 @@
         }
         const checkRecovery = (u, code) => !!(u && u.recHash) && hashPass(normRec(code), u.recSalt) === u.recHash;
 
-        let pinBuffer = '', failedAttempts = 0, loginUserId = null;
+        let failedAttempts = 0, loginUserId = null;
         let lockedUntil = Number((() => { try { return localStorage.getItem('tommy_lku'); } catch (e) { return 0; } })()) || 0;
         // سجل محاولات الدخول الفاشلة على الجهاز، بيتنقل لسجل المراجعة أول ما حد يدخل بنجاح
         function noteFail() { try { const L = JSON.parse(localStorage.getItem('tb_fl') || '[]'), u = (appState.users || []).find(x => x.id === loginUserId); L.push({ n: u ? u.displayName : '?', t: getTodayISO() + ' ' + getTimeStr() }); localStorage.setItem('tb_fl', JSON.stringify(L.slice(-40))); } catch (e) { } }
         function flushFails() { try { const L = JSON.parse(localStorage.getItem('tb_fl') || '[]'); if (!L.length) return; localStorage.removeItem('tb_fl'); const by = {}; L.forEach(x => { by[x.n] = (by[x.n] || 0) + 1; }); logAudit('⚠ محاولات دخول فاشلة على الجهاز ده: ' + Object.keys(by).map(k => k + ' (' + by[k] + ')').join('، ') + ' - آخر محاولة ' + L[L.length - 1].t); showToast('⚠ كان فيه ' + L.length + ' محاولة دخول فاشلة على الجهاز ده (اتسجلت في سجل المراجعة)', 'error'); } catch (e) { } }
         function registerFail() {
             noteFail(); failedAttempts++;
-            if (failedAttempts < 5) { showToast('كلمة المرور غير صحيحة', 'error'); return; }
+            if (failedAttempts < 5) { showToast('اسم المستخدم أو كلمة المرور غير صحيحة', 'error'); return; }
             let lv = 0; try { lv = Number(localStorage.getItem('tommy_lk')) || 0; } catch (e) {}
             lv++; const secs = 30 * Math.pow(2, Math.min(lv - 1, 7));
             lockedUntil = Date.now() + secs * 1000; failedAttempts = 0;
@@ -473,54 +473,38 @@
             setTimeout(() => msg.classList.add('hidden'), secs * 1000);
         }
         const clearFails = () => { failedAttempts = 0; try { localStorage.removeItem('tommy_lk'); localStorage.removeItem('tommy_lku'); } catch (e) {} };
-        // شاشة الدخول: الكاشير في الواجهة، والإدارة (مدير/شريك/محاسب/إداري) في قايمة منفصلة بزر "دخول الإدارة"
-        let loginAdminView = false;
+        // شاشة الدخول: اسم مستخدم + كلمة مرور لكل المستخدمين (الاسم المحفوظ بس بيتحفظ على الجهاز لو "تذكرني" متعلّم)
+        const APP_BRAND = 'TOMMY BARBER', APP_TAGLINE = 'نظام إدارة صالونات الحلاقة الرجالي', SUPPORT_WA = '201000746687';
+        const loginFindUser = n => { n = String(n || '').trim().toLowerCase(); return n ? (appState.users || []).find(u => String(u.username || '').toLowerCase() === n) : null; };
         function renderLoginUsers() {
-            const el = document.getElementById('login-users'); if (!el) return;
-            const us = appState.users || [], cash = us.filter(u => u.roleTitle === 'كاشير'), adm = us.filter(u => u.roleTitle !== 'كاشير');
-            if (!cash.length) loginAdminView = true;
-            const list = loginAdminView ? adm : cash;
-            if (!loginUserId || !list.some(u => u.id === loginUserId)) loginUserId = list[0] && list[0].id;
-            const tile = u => { const on = u.id === loginUserId, ch = esc(String(u.displayName || '?').trim().charAt(0).toUpperCase());
-                return `<button type="button" onclick="selectLoginUser('${u.id}')" class="flex flex-col items-center gap-2 rounded-2xl border px-2 py-3.5 text-center transition ${on ? 'border-gold bg-golddark/40 text-gold' : 'border-bordergold bg-darkbg text-gray-300 hover:border-gold/50'}"><span class="w-10 h-10 rounded-full border ${on ? 'border-gold bg-gold text-black' : 'border-gold/40 text-gold'} flex items-center justify-center font-black text-base">${ch}</span><span class="text-xs font-black leading-tight">${esc(u.displayName)}</span></button>`; };
-            const sw = loginAdminView ? (cash.length ? '<button type="button" onclick="loginSwitchView(false)" class="col-span-3 text-xs text-gray-400 hover:text-gold py-1">← رجوع للكاشير</button>' : '') : (adm.length ? '<button type="button" onclick="loginSwitchView(true)" class="col-span-3 text-xs text-gray-400 hover:text-gold py-1 border-t border-bordergold/40 mt-1 pt-2">دخول الإدارة ←</button>' : '');
-            el.innerHTML = list.map(tile).join('') + sw;
-            updatePinDots();
+            const u = document.getElementById('lg-user'); if (!u) return;
+            const b = document.getElementById('app-brand'); if (b) b.textContent = APP_BRAND;
+            const t = document.getElementById('app-tagline'); if (t) t.textContent = APP_TAGLINE;
+            const w = document.getElementById('lg-wa'); if (w) w.href = 'https://wa.me/' + SUPPORT_WA;
+            let last = ''; try { last = localStorage.getItem('tb_last_user') || ''; } catch (e) { }
+            if (!u.value) u.value = last;
         }
-        function loginSwitchView(admin) { loginAdminView = !!admin; loginUserId = null; clearPin(); renderLoginUsers(); }
-        function selectLoginUser(id) { loginUserId = id; clearPin(); renderLoginUsers(); }
-        function updatePinDots() {
-            const d = document.getElementById('pin-dots'); if (!d) return;
-            const n = Math.max(minPassLen(appState.users.find(x => x.id === loginUserId)), pinBuffer.length);
-            { const f = document.getElementById('forgot-link'); if (f) { const u = appState.users.find(x => x.id === loginUserId); f.classList.toggle('hidden', !(u && isMgrUser(u) && u.recHash)); } }
-            d.innerHTML = Array.from({ length: n }, (_, i) => `<span class="${i < pinBuffer.length ? 'w-3.5 h-3.5 rounded-full bg-gold' : 'w-3 h-3 rounded-full border border-gold/50'}"></span>`).join('');
-        }
-        function pressPin(d) {
-            if (Date.now() < lockedUntil || gateOn) return;
-            if (pinBuffer.length >= PIN_MAX) return;
-            pinBuffer += d; updatePinDots();
-        }
-        function backPin() { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
-        function clearPin() { pinBuffer = ''; updatePinDots(); }
+        function lgToggle() { const p = document.getElementById('lg-pass'); if (p) p.type = p.type === 'password' ? 'text' : 'password'; }
+        function clearPin() { const p = document.getElementById('lg-pass'); if (p) { p.value = ''; p.type = 'password'; } }
         let loginBusy = false;
         function submitLogin() {
             if (loginBusy || gateOn) return;
             if (Date.now() < lockedUntil) { showToast('الدخول مقفول مؤقتاً، استنى شوية', 'error'); return; }
-            const user = appState.users.find(u => u.id === loginUserId); if (!user) return;
-            if (!pinBuffer) { showToast('اكتب كلمة المرور', 'error'); return; }
-            const typed = pinBuffer; clearPin(); loginBusy = true;
+            const un = (document.getElementById('lg-user').value || '').trim(), typed = document.getElementById('lg-pass').value || '';
+            if (!un || !typed) { showToast('اكتب اسم المستخدم وكلمة المرور', 'error'); return; }
+            const user = loginFindUser(un); loginUserId = user ? user.id : null;
+            const rem = document.getElementById('lg-rem'), keep = !!(rem && rem.checked);
+            clearPin(); loginBusy = true;
             const m = document.getElementById('pin-lock-msg'); if (m) { m.textContent = 'جاري التحقق...'; m.classList.remove('hidden'); m.classList.replace('text-red-400', 'text-gray-400'); }
             setTimeout(() => {
-                let ok = false; try { ok = checkUserPass(user, typed); } finally { loginBusy = false; if (m) { m.classList.add('hidden'); m.classList.replace('text-gray-400', 'text-red-400'); } }
+                let ok = false;
+                try { ok = user ? checkUserPass(user, typed) : (checkUserPass({ salt: '00', passHash: '00' }, typed), false); } catch (e) { ok = false; } finally { loginBusy = false; if (m) { m.classList.add('hidden'); m.classList.replace('text-gray-400', 'text-red-400'); } }
                 if (!ok) { registerFail(); return; }
                 clearFails();
+                try { keep ? localStorage.setItem('tb_last_user', user.username) : localStorage.removeItem('tb_last_user'); } catch (e) { }
                 if (user.mustChange) forcePassChange(user, () => completeLogin(user)); else completeLogin(user);
             }, 30);
         }
-        document.addEventListener('keydown', e => {
-            const a = document.getElementById('auth-screen'); if (!a || a.classList.contains('hidden') || document.getElementById('sec-box')) return;
-            if (/^\d$/.test(e.key)) pressPin(e.key); else if (e.key === 'Backspace') backPin(); else if (e.key === 'Enter') submitLogin();
-        });
 
         // ---- password change / recovery screens ----
         function secModal(title, html, okText, onOk, onCancel) {
@@ -548,8 +532,9 @@
             }, () => {});
         }
         function forgotPassword() {
-            const user = appState.users.find(u => u.id === loginUserId);
-            if (!user || !isMgrUser(user) || !user.recHash) { showToast('مفيش كود استرجاع متسجل', 'error'); return; }
+            const user = loginFindUser(document.getElementById('lg-user').value); loginUserId = user ? user.id : null;
+            if (!user) { showToast('اكتب اسم المستخدم الأول. كود الاسترجاع للمدير بس', 'error'); return; }
+            if (!isMgrUser(user) || !user.recHash) { showToast('مفيش كود استرجاع للحساب ده. كلّم المدير يغيّر كلمة المرور', 'error'); return; }
             secModal('استرجاع كلمة المرور', `<p class="text-gray-300 text-xs leading-relaxed">اكتب كود الاسترجاع اللي كتبته على الورقة، وبعدها اختار كلمة جديدة.</p><input id="sr0" dir="ltr" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-mono font-black tracking-widest text-center uppercase">${_pi('sr1', 'كلمة المرور الجديدة')}${_pi('sr2', 'اكتبها تاني للتأكيد')}`, 'تأكيد', d => {
                 if (Date.now() < lockedUntil) { showToast('الدخول مقفول مؤقتاً، استنى شوية', 'error'); return false; }
                 if (!checkRecovery(user, d.querySelector('#sr0').value)) { registerFail(); return false; }
