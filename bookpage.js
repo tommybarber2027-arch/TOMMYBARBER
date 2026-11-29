@@ -12,7 +12,9 @@
         const bpB = id => { const c = bpCfg(); return c.barbers[id] = c.barbers[id] || { show: true, available: true, bio: '', photo: '', daysOff: [] }; };
         const bpS = s => { const c = bpCfg(); return c.services[s.id] = c.services[s.id] || { show: true, price: '', dur: 30 }; };
         const bpSvcDur = id => { const s = bpCfg().services[id]; return s && Number(s.dur) > 0 ? Number(s.dur) : 60; };
-        function bpLink() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'book.html'; }
+        function bpSid() { return cloudNode !== CLOUD_NODE ? cloudNode.slice('salons/'.length) : ''; }
+        const bpPubPath = () => bpSid() ? 'booking_public_s/' + bpSid() : 'booking_public', bpReqPath = () => bpSid() ? 'booking_requests_s/' + bpSid() : 'booking_requests';
+        function bpLink() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'book.html' + (bpSid() ? '?s=' + bpSid() : ''); }
         // ---------- build + publish the PUBLIC copy (no phones, no salaries, no invoices) ----------
         function bpBuild() {
             const c = bpCfg(), si = appState.salonInfo || {};
@@ -27,16 +29,16 @@
             if (!db || !cloudSynced) return;
             const o = bpBuild(), j = JSON.stringify(o); if (!force && j === bpLast) return;
             o.updatedAt = Date.now();
-            db.ref('booking_public').set(o).then(() => { bpLast = j; bpPubAt = new Date().toLocaleTimeString(); const el = document.getElementById('bp-status'); if (el) el.textContent = 'اتنشرت آخر تعديلات ' + bpPubAt; }).catch(() => { const el = document.getElementById('bp-status'); if (el) el.textContent = 'تعذر النشر: راجع قواعد Firebase أو الربط الآمن'; });
+            db.ref(bpPubPath()).set(o).then(() => { bpLast = j; bpPubAt = new Date().toLocaleTimeString(); const el = document.getElementById('bp-status'); if (el) el.textContent = 'اتنشرت آخر تعديلات ' + bpPubAt; }).catch(() => { const el = document.getElementById('bp-status'); if (el) el.textContent = 'تعذر النشر: راجع قواعد Firebase أو الربط الآمن'; });
         }
         // ---------- receive customer requests ----------
         function bpListen() {
             if (!db || bpListening) return; bpListening = true;
-            db.ref('booking_requests').on('value', snap => bpImport(snap.val() || {}), () => { showToast('مش قادر أقرا طلبات الحجز من السحابة. راجع الربط الآمن أو القواعد', 'error'); });
+            db.ref(bpReqPath()).on('value', snap => bpImport(snap.val() || {}), () => { showToast('مش قادر أقرا طلبات الحجز من السحابة. راجع الربط الآمن أو القواعد', 'error'); });
         }
         function bpPull() {
             if (!db) { showToast('مفيش اتصال بالسحابة', 'error'); return; }
-            db.ref('booking_requests').once('value').then(s => { const n = (appState.bookings || []).length; bpImport(s.val() || {}); showToast((appState.bookings || []).length > n ? 'وصلت طلبات جديدة' : 'مفيش طلبات جديدة'); }).catch(() => showToast('مش قادر أقرا طلبات الحجز. راجع الربط الآمن أو القواعد', 'error'));
+            db.ref(bpReqPath()).once('value').then(s => { const n = (appState.bookings || []).length; bpImport(s.val() || {}); showToast((appState.bookings || []).length > n ? 'وصلت طلبات جديدة' : 'مفيش طلبات جديدة'); }).catch(() => showToast('مش قادر أقرا طلبات الحجز. راجع الربط الآمن أو القواعد', 'error'));
         }
         function bpImport(all) {
             {
@@ -64,8 +66,8 @@
         // ---------- secure link (Firebase login) ----------
         function syncSetupDlg() {
             const inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white', e = localStorage.getItem('tb_sync_email') || '';
-            askBox('الربط الآمن بالسحابة', `<p class="text-gray-300 text-xs leading-relaxed">اكتب إيميل وباسورد حساب الصالون اللي عملته في Firebase. بيتحفظوا على الجهاز ده بس. لو سبتهم فاضيين، الربط الآمن بيتقفل على الجهاز ده.</p><input id="sy-e" dir="ltr" type="email" placeholder="الإيميل" value="${esc(e)}" class="${inp}"><input id="sy-p" dir="ltr" type="password" placeholder="الباسورد" class="${inp}">`, d => {
-                const em = d.querySelector('#sy-e').value.trim(), pw = d.querySelector('#sy-p').value;
+            askBox('الربط الآمن بالسحابة', `<p class="text-gray-300 text-xs leading-relaxed">اكتب اسم الصالون (أو الإيميل) والباسورد. بيتحفظوا على الجهاز ده بس. لو سبتهم فاضيين، الربط الآمن بيتقفل على الجهاز ده.</p><input id="sy-e" dir="ltr" type="text" autocapitalize="none" placeholder="اسم الصالون أو الإيميل" value="${isSalonAcct(e) ? '' : esc(e)}" class="${inp}"><input id="sy-p" dir="ltr" type="password" placeholder="الباسورد" class="${inp}">`, d => {
+                const em0 = d.querySelector('#sy-e').value.trim(), em = em0 ? resolveLogin(em0) : '', pw = d.querySelector('#sy-p').value;
                 if (em && pw) { localStorage.setItem('tb_sync_email', em); localStorage.setItem('tb_sync_pass', pw); } else { localStorage.removeItem('tb_sync_email'); localStorage.removeItem('tb_sync_pass'); localStorage.removeItem('tb_linked_ok'); }
                 setTimeout(() => location.reload(), 300);
             }, 'حفظ وإعادة تحميل');

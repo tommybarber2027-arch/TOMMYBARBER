@@ -162,8 +162,14 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 54, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
-        let pushDenied = false, migTried = false;
+        const APP_BUILD = 55, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
+        // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
+        const SALON_DOMAIN = 'salon.example.com';
+        const normSalonName = n => String(n || '').normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+        const salonEmail = n => 'h' + _hex(sha256b(new TextEncoder().encode('tbsalon:' + normSalonName(n)))).slice(0, 32) + '@' + SALON_DOMAIN;
+        const resolveLogin = t => { t = String(t || '').trim(); return t.includes('@') ? t : salonEmail(t); };
+        const isSalonAcct = em => new RegExp('@' + SALON_DOMAIN.replace(/\./g, '\\.') + '$', 'i').test(String(em || ''));
         const isDirty = () => { try { return localStorage.getItem(LS_DIRTY) === '1'; } catch (e) { return false; } };
         const setDirty = v => { try { v ? localStorage.setItem(LS_DIRTY, '1') : localStorage.removeItem(LS_DIRTY); } catch (e) { } };
         const getBase = () => { try { return Number(localStorage.getItem(LS_BASE)) || 0; } catch (e) { return 0; } };
@@ -264,25 +270,30 @@
             if (!gateOn) return;
             let g = document.getElementById('link-gate');
             if (!g) { g = document.createElement('div'); g.id = 'link-gate'; g.className = 'fixed inset-0 z-[400] bg-[#0B0A08] flex items-center justify-center p-4 overflow-y-auto'; document.body.appendChild(g); }
+            if (mode === 'signup') { clearTimeout(gateTimer); g.innerHTML = signupHtml(msg); return; }
             const inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-3 text-white text-center';
-            g.innerHTML = `<div class="w-full max-w-sm bg-panelbg border border-bordergold rounded-3xl p-6 space-y-4 text-center"><div class="text-gold font-black text-lg">TOMMY BARBER</div>` + (mode === 'check'
+            g.innerHTML = `<div class="w-full max-w-sm bg-panelbg border border-bordergold rounded-3xl p-6 space-y-4 text-center"><div class="text-gold font-black text-lg">${esc(APP_BRAND)}</div>` + (mode === 'check'
                 ? `<p class="text-gray-300 text-sm">جاري التحقق من ربط الجهاز...</p>`
-                : `<h2 class="text-white font-black">الجهاز ده لازم يتربط الأول</h2><p class="text-gray-400 text-xs leading-relaxed">اكتب إيميل وباسورد الصالون (اللي مع المدير) مرة واحدة. بعدها هتسجّل دخول باسمك وباسوردك عادي.</p>${msg ? `<p class="text-red-400 text-xs font-bold">${msg}</p>` : ''}<input id="gt-e" dir="ltr" type="email" autocomplete="off" placeholder="الإيميل" class="${inp}"><input id="gt-p" dir="ltr" type="password" autocomplete="off" placeholder="الباسورد" class="${inp}"><button type="button" onclick="gateLink()" class="w-full bg-gold text-black font-black py-3 rounded-xl">ربط الجهاز</button><div class="border-t border-bordergold pt-3 space-y-2"><p class="text-gray-400 text-xs">مش معاك الإيميل والباسورد؟ تواصل مع <b class="text-white">فادي سعد</b> عشان يديهولك:</p><div class="grid grid-cols-2 gap-2"><a href="tel:01000746687" class="bg-darkbg border border-bordergold text-gold font-black py-2 rounded-xl text-xs">📞 01000746687</a><a href="https://wa.me/201000746687" target="_blank" rel="noopener" class="bg-darkbg border border-bordergold text-gold font-black py-2 rounded-xl text-xs">واتساب</a></div></div>`) + `</div>`;
+                : `<h2 class="text-white font-black">الجهاز ده لازم يتربط الأول</h2><p class="text-gray-400 text-xs leading-relaxed">اكتب اسم الصالون وباسورده (اللي مع المدير) مرة واحدة. بعدها هتسجّل دخول باسمك وباسوردك عادي.</p>${msg ? `<p class="text-red-400 text-xs font-bold">${msg}</p>` : ''}<input id="gt-e" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="اسم الصالون" class="${inp}"><input id="gt-p" dir="ltr" type="password" autocomplete="off" placeholder="الباسورد" class="${inp}"><button type="button" onclick="gateLink()" class="w-full bg-gold text-black font-black py-3 rounded-xl">ربط الجهاز</button><button type="button" onclick="gateRender('signup')" class="w-full border border-gold text-gold font-black py-3 rounded-xl">إنشاء صالون جديد (تجربة مجانية)</button><div class="border-t border-bordergold pt-3 space-y-2"><p class="text-gray-400 text-xs">مش معاك الإيميل والباسورد؟ تواصل مع <b class="text-white">فادي سعد</b> عشان يديهولك:</p><div class="grid grid-cols-2 gap-2"><a href="tel:01000746687" class="bg-darkbg border border-bordergold text-gold font-black py-2 rounded-xl text-xs">📞 01000746687</a><a href="https://wa.me/201000746687" target="_blank" rel="noopener" class="bg-darkbg border border-bordergold text-gold font-black py-2 rounded-xl text-xs">واتساب</a></div></div>`) + `</div>`;
             clearTimeout(gateTimer); if (mode === 'check') gateTimer = setTimeout(() => gateRender('form', 'مفيش اتصال بالسحابة. اتأكد من النت وجرّب تاني.'), 25000);
         }
         function gateHide() { gateOn = false; clearTimeout(gateTimer); document.getElementById('link-gate')?.remove(); }
         function gateInit() { if (!gateOn) return; gateRender(localStorage.getItem('tb_sync_email') && localStorage.getItem('tb_sync_pass') ? 'check' : 'form'); }
         function gateLink() {
-            const e = document.getElementById('gt-e').value.trim(), p = document.getElementById('gt-p').value;
-            if (!e || !p) { gateRender('form', 'اكتب الإيميل والباسورد'); return; }
+            const e = resolveLogin(document.getElementById('gt-e').value), p = document.getElementById('gt-p').value;
+            if (!document.getElementById('gt-e').value.trim() || !p) { gateRender('form', 'اكتب اسم الصالون والباسورد'); return; }
             // جهاز عمره ما اتربط: بياناته تجريبية أو قديمة، فبنمسحها ونسحب بيانات الصالون من السحابة
             if (!localStorage.getItem('tb_sync_email')) { try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
             localStorage.setItem('tb_sync_email', e); localStorage.setItem('tb_sync_pass', p); gateRender('check'); setTimeout(() => location.reload(), 200);
         }
         function gateAuthFail(err) {
             const bad = /auth\/(invalid-credential|wrong-password|user-not-found|user-disabled|invalid-email|invalid-login-credentials)/.test((err && err.code) || '');
-            if (bad) { try { localStorage.removeItem('tb_linked_ok'); localStorage.removeItem('tb_sync_pass'); } catch (x) { } gateOn = true; gateRender('form', 'الإيميل أو الباسورد غلط، أو الربط اتلغى.'); }
+            if (bad) { try { localStorage.removeItem('tb_linked_ok'); localStorage.removeItem('tb_sync_pass'); } catch (x) { } gateOn = true; gateRender('form', 'اسم الصالون أو الباسورد غلط، أو الربط اتلغى.'); }
             else if (gateOn) gateRender('form', 'تعذر الاتصال بالسحابة. اتأكد من النت وجرّب تاني.');
+        }
+        // حساب صالون جديد بيشتغل على مساره الخاص salons/<uid>. أي حساب تاني (صالون فادي) بيفضل على المسار الأساسي
+        function routeNode(user, em) {
+            if (user && user.uid && isSalonAcct(em)) { cloudNode = 'salons/' + user.uid; cloudRef = db.ref(cloudNode); migTried = true; }
         }
         function initCloudSync() {
             if (typeof firebase === 'undefined' || !firebase.database) { loadFirebase(); return; }
@@ -290,7 +301,7 @@
             if (!cloudRef) return;
             try { db.ref('.info/connected').on('value', s => { cloudOnline = s.val() === true; setSyncUi(); if (cloudOnline && cloudSynced && isDirty()) pushCloud(); }); } catch (e) { }
             const em = localStorage.getItem('tb_sync_email'), pw = localStorage.getItem('tb_sync_pass');
-            if (em && pw && firebase.auth) firebase.auth().signInWithEmailAndPassword(em, pw).then(() => { cloudAuthed = true; attachCloud(); }).catch(err => { gateAuthFail(err); showToast('فشل الربط الآمن: راجع الإيميل والباسورد', 'error'); attachCloud(); });
+            if (em && pw && firebase.auth) firebase.auth().signInWithEmailAndPassword(em, pw).then(cred => { cloudAuthed = true; routeNode(cred && cred.user, em); attachCloud(); }).catch(err => { gateAuthFail(err); showToast('فشل الربط الآمن: راجع الإيميل والباسورد', 'error'); attachCloud(); });
             else if (gateOn) { gateRender('form'); }   // جهاز مش مربوط: مفيش اتصال بالسحابة ولا دخول لحد ما يتربط
             else attachCloud();
         }
@@ -322,7 +333,7 @@
             cloudRef.on('value', (snap) => {
                 const remote = snap.val(), first = !cloudSynced; cloudSynced = true; cloudOnline = true; setSyncUi(); if (cloudAuthed) { try { localStorage.setItem('tb_linked_ok', '1'); } catch (x) { } gateHide(); }
                 if (first) setTimeout(() => { try { bpListen(); bpPublish(); bpBadge(); } catch (e) { } }, 1500);
-                if (!remote) { if (migTried) { if (!startedVirgin || first) saveState(); return; } migTried = true; migrateOld(first, 0); return; }
+                if (!remote) { if (cloudNode !== CLOUD_NODE) { showToast('بيانات الصالون مش موجودة على السحابة', 'error'); return; } if (migTried) { if (!startedVirgin || first) saveState(); return; } migTried = true; migrateOld(first, 0); return; }
                 onRemote(remote, first);
             }, () => { cloudSynced = false; setSyncUi(); if (gateOn) gateRender('form', 'الجهاز مش مربوط. اكتب إيميل وباسورد الصالون.'); showToast('الجهاز مش مربوط بالسحابة (صلاحيات). فعّل الربط الآمن', 'error'); });
             function onRemote(remote, first) {
@@ -607,7 +618,7 @@
             const cb = document.getElementById('perm-partners'), lb = cb && cb.closest('label'); if (lb) lb.classList.toggle('hidden', !on);
             const o = document.querySelector('#edit-user-role option[value="شريك"]'); if (o) { o.hidden = !on; o.disabled = !on && o.value !== document.getElementById('edit-user-role').value; }
             const rc = document.getElementById('set-pt-reset-card'); if (rc) rc.classList.toggle('hidden', !on);
-            renderFeatureCard();
+            renderFeatureCard(); try { suInitCard(); } catch (e) { }
         }
         function renderFeatureCard() {
             const el = document.getElementById('set-feat-card'); if (!el) return;

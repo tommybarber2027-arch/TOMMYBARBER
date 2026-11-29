@@ -98,6 +98,8 @@ measurementId: "G-MQCJCNVDJQ"
 };
 firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
+const SID=(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,64);
+const PUB=SID?'booking_public_s/'+SID:'booking_public',REQ=SID?'booking_requests_s/'+SID:'booking_requests';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -173,11 +175,11 @@ async function submit(){
   const obj={name,phone,barberId:b.id,barberName:b.name,date:sel.date,time:sel.time,dur:t.d,total:t.p,note,services:svcs,createdAt:firebase.database.ServerValue.TIMESTAMP,source:'web'};
   go.disabled=true;go.textContent='جاري الإرسال...';
   let ok=false,last=null;
-  for(let n=1;n<=3&&!ok;n++){try{await db.ref('booking_requests/'+phone+'_'+sel.date+'_'+n).set(obj);ok=true}catch(e){last=e}}
+  for(let n=1;n<=3&&!ok;n++){try{await db.ref(REQ+'/'+phone+'_'+sel.date+'_'+n).set(obj);ok=true}catch(e){last=e}}
   if(!ok){go.disabled=false;go.textContent='تأكيد وإرسال الطلب';er.textContent=(last&&/permission/i.test(last.message||''))?'مش قادرين نستلم طلب جديد منك على اليوم ده (وصلت للحد الأقصى). اتصل بينا.':'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.';return}
   try{localStorage.setItem('bk_'+iso(new Date()),String(cnt+1))}catch(e){}
   document.getElementById('fbar')&&(document.getElementById('fbar').style.display='none');$('app').innerHTML='<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصلنا طلبك</h2><p>'+esc(name)+'، طلبك مع <b>'+esc(b.name)+'</b> يوم <b>'+esc(sel.date)+'</b> الساعة <b>'+t12(toMin(sel.time)<toMin(P.open)?toMin(sel.time)+1440:toMin(sel.time))+'</b> اتبعت.</p><p>هنتواصل معاك لتأكيد الحجز.</p>'+(P.salon.phone?'<p><a dir="ltr" href="tel:'+esc(P.salon.phone)+'">'+esc(P.salon.phone)+'</a></p>':'')+'</div>'}
-db.ref('booking_public').once('value').then(s=>{P=s.val();if(P&&P.salon){$('sn').textContent=P.salon.name||'TOMMY BARBER';$('ss').textContent=P.salon.sub||'';document.title='احجز - '+(P.salon.name||'')}if(P){P.barbers=P.barbers||[];P.services=P.services||[]}render()}).catch(()=>{$('app').innerHTML='<div class="card msg"><p>تعذر تحميل الصفحة. جرّب تاني.</p></div>'});
+db.ref(PUB).once('value').then(s=>{P=s.val();if(P&&P.salon){$('sn').textContent=P.salon.name||'TOMMY BARBER';$('ss').textContent=P.salon.sub||'';document.title='احجز - '+(P.salon.name||'')}if(P){P.barbers=P.barbers||[];P.services=P.services||[]}render()}).catch(()=>{$('app').innerHTML='<div class="card msg"><p>تعذر تحميل الصفحة. جرّب تاني.</p></div>'});
 </script>
 </body>
 </html>
