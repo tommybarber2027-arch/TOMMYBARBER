@@ -39,21 +39,22 @@
             const lateHours = Number((att.chargeMinutes / 60).toFixed(2));
 
             const staffInvs = filteredInvoices.filter(i => i.barberId === staff.id);
-            let regularSales = 0, careSales = 0;
+            let regularSales = 0, careSales = 0, prodSales = 0, prodComm = 0;
 
             staffInvs.forEach(inv => {
                 inv.items.forEach(it => {
                     if (it.category === 'cat_cafe') return;
                     const lineTotal = it.price * it.qty * invFactor(inv);
+                    if (it.kind === 'product') { prodSales += lineTotal; prodComm += lineTotal * (it.commPct !== undefined && it.commPct !== '' ? Number(it.commPct) : Number(appState.prodCommPct || 0)) / 100; return; }
                     if (isCareCat(it.category)) careSales += lineTotal;
                     else regularSales += lineTotal;
                 });
             });
 
-            const totalSales = regularSales + careSales;
+            const totalSales = regularSales + careSales + prodSales;
             const regularComm = payType === 'salary' ? 0 : (regularSales * pct) / 100;
             const careComm = payType === 'salary' ? 0 : (careSales * (skinPct > 0 ? skinPct : pct)) / 100;
-            const totalComm = Number((regularComm + careComm).toFixed(2));
+            const totalComm = Number((regularComm + careComm + prodComm).toFixed(2));
 
             const dailyRate = baseSalary > 0 ? (baseSalary / 30) : 0;
             const absenceDeduction = Math.round(dailyRate * absentDays);
@@ -66,7 +67,7 @@
             const netPayable = Math.max(0, Number((netBaseSalary + totalComm - advancesTotal).toFixed(2)));
 
             return {
-                invCount: staffInvs.length, regularSales, careSales, totalSales,
+                invCount: staffInvs.length, regularSales, careSales, totalSales, prodSales, prodComm: Number(prodComm.toFixed(2)),
                 regularComm: Number(regularComm.toFixed(2)), careComm: Number(careComm.toFixed(2)), totalComm,
                 baseSalary, presentDays: att.present, absentDays, lateMinutes: att.lateMinutes,
                 chargeMinutes: att.chargeMinutes, workMinutes: att.workMinutes, lateDays: att.lateDays, lateHours,

@@ -38,9 +38,10 @@
 
         function renderPOSCatalog() {
             const q = (document.getElementById('pos-search-input')?.value || '').trim().toLowerCase();
+            ensureProducts();
             document.getElementById('pos-categories-grid').innerHTML = appState.categories.map(cat => {
                 const isSel = selectedCategoryId === cat.id && !q;
-                const countInCat = appState.catalog.filter(i => i.category === cat.id && !i.hidden).length;
+                const isP = cat.id === PROD_CAT; if (isP && !prodActive().length) return ''; const countInCat = isP ? prodActive().length : appState.catalog.filter(i => i.category === cat.id && !i.hidden).length;
                 const selectedQty = currentDraft.items.filter(x => x.category === cat.id).reduce((s, x) => s + x.qty, 0);
                 return `
                     <button type="button" onclick="selectCategory('${cat.id}')" class="relative bg-panelbg border ${isSel ? 'border-gold bg-golddark/40' : 'border-bordergold hover:border-gold/40'} rounded-2xl p-3 text-center transition flex flex-col items-center justify-center gap-1.5 min-h-[115px]">
@@ -49,13 +50,14 @@
                             <i class="fa-solid ${cat.icon || 'fa-scissors'}"></i>
                         </div>
                         <span class="text-xs font-black text-white leading-tight">${cat.name}</span>
-                        <span class="text-[10px] text-gray-500">${countInCat} خدمة</span>
+                        <span class="text-[10px] text-gray-500">${countInCat} ${isP ? 'منتج' : 'خدمة'}</span>
                     </button>
                 `;
             }).join('');
 
             const catObj = appState.categories.find(c => c.id === selectedCategoryId);
-            const items = q ? appState.catalog.filter(i => !i.hidden && i.name.toLowerCase().includes(q)) : appState.catalog.filter(i => !i.hidden && i.category === selectedCategoryId);
+            const prodItems = prodActive().map(x => ({ id: x.id, name: x.name, price: x.price, icon: x.icon, category: PROD_CAT, _st: stockAvail(x.id) }));
+            const items = q ? appState.catalog.filter(i => !i.hidden && i.name.toLowerCase().includes(q)).concat(prodItems.filter(i => i.name.toLowerCase().includes(q))) : (selectedCategoryId === PROD_CAT ? prodItems : appState.catalog.filter(i => !i.hidden && i.category === selectedCategoryId));
             document.getElementById('pos-selected-cat-title').textContent = q ? `نتائج البحث: "${q}"` : (catObj ? catObj.name : 'الخدمات');
 
             document.getElementById('pos-items-grid').innerHTML = items.map(item => {
@@ -67,24 +69,27 @@
                             <i class="fa-solid ${item.icon || 'fa-scissors'}"></i>
                         </div>
                         <span class="text-xs font-bold text-white leading-snug">${item.name}</span>
-                        <span class="text-sm font-black text-gold">${item.price}</span>
+                        <span class="text-sm font-black text-gold">${item.price}</span>${item._st !== undefined ? `<span class="text-[10px] ${item._st <= 0 ? 'text-red-400' : 'text-gray-400'}">${item._st <= 0 ? 'خلص' : 'متاح ' + item._st}</span>` : ''}
                     </button>
                 `;
             }).join('');
         }
 
         function addServiceToDraft(itemId) {
-            const item = appState.catalog.find(i => i.id === itemId);
+            let item = appState.catalog.find(i => i.id === itemId), prod = null;
+            if (!item) { prod = prodById(itemId); if (prod) item = { id: prod.id, name: prod.name, category: PROD_CAT, price: prod.price }; }
             if (!item) return;
             const existing = currentDraft.items.find(x => x.itemId === item.id);
+            if (prod && (existing ? existing.qty : 0) + 1 > stockAvail(prod.id)) { showToast('الكمية المتاحة من ' + prod.name + ' خلصت', 'error'); return; }
             if (existing) existing.qty += 1;
-            else currentDraft.items.push({ itemId: item.id, name: item.name, category: item.category, price: Number(item.price), qty: 1 });
+            else currentDraft.items.push(prod ? { itemId: item.id, name: item.name, category: PROD_CAT, price: Number(item.price), qty: 1, kind: 'product', cost: Number(prod.cost || 0), commPct: prodPct(prod) } : { itemId: item.id, name: item.name, category: item.category, price: Number(item.price), qty: 1 });
             renderPOS();
         }
 
         function updateDraftQty(itemId, delta) {
             const idx = currentDraft.items.findIndex(x => x.itemId === itemId);
             if (idx === -1) return;
+            if (delta > 0 && currentDraft.items[idx].kind === 'product' && currentDraft.items[idx].qty + delta > stockAvail(itemId)) { showToast('الكمية المتاحة خلصت', 'error'); return; }
             currentDraft.items[idx].qty += delta;
             if (currentDraft.items[idx].qty <= 0) currentDraft.items.splice(idx, 1);
             renderPOS();

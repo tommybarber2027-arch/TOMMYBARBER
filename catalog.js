@@ -1,6 +1,6 @@
         // 4. CATALOG
         function renderCatalogManagement() {
-            document.getElementById('catalog-manage-list').innerHTML = appState.categories.map(cat => {
+            document.getElementById('catalog-manage-list').innerHTML = appState.categories.filter(c => c.id !== PROD_CAT).map(cat => {
                 const items = appState.catalog.filter(i => i.category === cat.id);
                 return `
                     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">

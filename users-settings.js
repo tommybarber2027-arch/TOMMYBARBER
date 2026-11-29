@@ -290,7 +290,7 @@
             const R = (a, b, cls = '') => `<tr class="${cls}"><td>${a}</td><td class="n">${b}</td></tr>`;
             const stt = r => r.status === 'present' ? `حضور ${r.checkIn || ''}${r.checkOut ? ' - انصراف ' + r.checkOut : ''}${r.lateMinutes > 0 ? ' (تأخير ' + fmtDur(r.lateMinutes) + ')' : ''}` : (r.status === 'absent' ? 'غياب' : 'إجازة');
             const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب ${esc(st.name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:24px;color:#111}h1{margin:0;font-size:22px;letter-spacing:2px}h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #111;padding-bottom:3px}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:5px 6px;border-bottom:1px solid #ccc;text-align:right}.n{text-align:left;white-space:nowrap}.tot td{font-weight:bold;border-top:2px solid #111;font-size:15px}.m{color:#555;font-size:12px}.sg{margin-top:40px;display:flex;justify-content:space-between;font-size:13px}</style></head><body><h1>${esc((appState.salonInfo.name || 'TOMMY BARBER').toUpperCase())}</h1><div class="m">كشف حساب موظف - شهر ${m}</div><h2>${esc(st.name)} - ${esc(roleLabel(st.role || 'barber'))}</h2>
-<table>${R('الراتب الأساسي', fmt(c.baseSalary) + ' ج.م')}${R('عمولة الخدمات', fmt(c.regularComm) + ' ج.م')}${R('عمولة البشرة والعناية', fmt(c.careComm) + ' ج.م')}${R('خصم الغياب (' + c.absentDays + ' يوم)', '- ' + fmt(c.absenceDeduction) + ' ج.م')}${R('تأخير الشهر: ' + fmtDur(c.lateMinutes) + ' (بعد السماح ' + fmtDur(c.chargeMinutes) + ')', '- ' + fmt(c.lateDeduction) + ' ج.م')}${R('السلف (' + advs.length + ')', '- ' + fmt(c.advancesTotal) + ' ج.م')}${R('الصافي المستحق', fmt(c.netPayable) + ' ج.م', 'tot')}</table>
+<table>${R('الراتب الأساسي', fmt(c.baseSalary) + ' ج.م')}${R('عمولة الخدمات', fmt(c.regularComm) + ' ج.م')}${c.prodComm > 0 ? R('عمولة المنتجات', fmt(c.prodComm) + ' ج.م') : ''}${R('عمولة البشرة والعناية', fmt(c.careComm) + ' ج.م')}${R('خصم الغياب (' + c.absentDays + ' يوم)', '- ' + fmt(c.absenceDeduction) + ' ج.م')}${R('تأخير الشهر: ' + fmtDur(c.lateMinutes) + ' (بعد السماح ' + fmtDur(c.chargeMinutes) + ')', '- ' + fmt(c.lateDeduction) + ' ج.م')}${R('السلف (' + advs.length + ')', '- ' + fmt(c.advancesTotal) + ' ج.م')}${R('الصافي المستحق', fmt(c.netPayable) + ' ج.م', 'tot')}</table>
 <h2>السلف والخصومات</h2><table>${advs.map(a => R(a.date + ' - ' + esc(a.reason || 'سلفة'), fmt(a.amount) + ' ج.م')).join('') || R('لا توجد سلف', '-')}</table>
 <h2>سجل الحضور</h2><table>${days.map(([d, mp]) => R(d, stt(mp[id]))).join('') || R('لا يوجد تسجيل', '-')}</table>
 <div class="sg"><span>توقيع الموظف: ________________</span><span>توقيع المدير: ________________</span></div><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
@@ -349,7 +349,8 @@
             try { renderLoginUsers(); } catch (e) {}
             try { applyFeatures(); } catch (e) {}
             document.querySelectorAll('.pm-input').forEach(i => i.value = payrollMonth);
-            renderPOS(); renderInvoicesTable(); renderClientsTable(); renderReports();
+            try { ensureProducts(); renderProducts(); } catch (e) { console.error(e); }
+            renderPOS(); renderInvoicesTable(); renderClientsTable(); renderReports(); try { renderDaySummary(); renderProductReport(); } catch (e) { console.error(e); }
             renderCatalogManagement(); renderBarbersManage(); renderUsersManage(); renderSettings();
-            try { ensureNewPerms(); renderAttendance(); finRefresh(); renderDrawer(); renderPL(); renderBookings(); renderArchive(); renderPartners(); renderFootBar(); } catch (e) { console.error(e); }
+            try { ensureNewPerms(); renderAttendance(); finRefresh(); renderDrawer(); renderPL(); renderDaySummary(); renderBookings(); renderArchive(); renderPartners(); renderFootBar(); } catch (e) { console.error(e); }
         }

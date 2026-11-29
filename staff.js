@@ -128,6 +128,7 @@
                             ${pt !== 'commission' ? `<div class="flex justify-between"><span class="text-gray-400">الراتب الثابت (بعد الغياب والتأخير):</span><span class="font-bold text-white">${fmt(calc.netBaseSalary)} ج.م</span></div>` : ''}
                             ${pt !== 'salary' ? `<div class="flex justify-between"><span class="text-gray-400">عمولة الشغل (${b.commissionPct || 0}%):</span><span class="font-bold text-gold">${fmt(calc.regularComm)} ج.م</span></div>` : ''}
                             <div class="flex justify-between"><span class="text-gray-400">عمولة البشرة والعناية (${b.skinPct || 0}%):</span><span class="font-bold text-gold">${fmt(calc.careComm)} ج.م</span></div>
+                            ${calc.prodSales > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة المنتجات (مبيعات ${fmt(calc.prodSales)}):</span><span class="font-bold text-gold">${fmt(calc.prodComm)} ج.م</span></div>` : ''}
                             <div class="flex justify-between border-t border-bordergold pt-2 text-sm">
                                 <span class="font-black text-white">صافي الباقي له:</span>
                                 <span class="font-black text-gold">${fmt(calc.netPayable)} ج.م</span>
