@@ -162,7 +162,7 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 58, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 59, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -271,10 +271,10 @@
             let g = document.getElementById('link-gate');
             if (!g) { g = document.createElement('div'); g.id = 'link-gate'; g.className = 'fixed inset-0 z-[400] bg-[#0B0A08] flex items-center justify-center p-4 overflow-y-auto'; document.body.appendChild(g); }
             if (mode === 'signup') { clearTimeout(gateTimer); g.innerHTML = signupHtml(msg); return; }
-            const inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-3 text-white text-center';
-            g.innerHTML = `<div class="w-full max-w-sm bg-panelbg border border-bordergold rounded-3xl p-6 space-y-4 text-center"><div class="text-gold font-black text-lg">${esc(APP_BRAND)}</div>` + (mode === 'check'
-                ? `<p class="text-gray-300 text-sm">جاري التحقق من ربط الجهاز...</p>`
-                : `<h2 class="text-white font-black">الجهاز ده لازم يتربط الأول</h2><p class="text-gray-400 text-xs leading-relaxed">اكتب اسم الصالون وباسورده (اللي مع المدير) مرة واحدة. بعدها هتسجّل دخول باسمك وباسوردك عادي.</p>${msg ? `<p class="text-red-400 text-xs font-bold">${msg}</p>` : ''}<input id="gt-e" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="اسم الصالون" class="${inp}"><input id="gt-p" dir="ltr" type="password" autocomplete="off" placeholder="الباسورد" class="${inp}"><button type="button" onclick="gateLink()" class="w-full bg-gold text-black font-black py-3 rounded-xl">ربط الجهاز</button><button type="button" onclick="gateRender('signup')" class="w-full border border-gold text-gold font-black py-3 rounded-xl">إنشاء صالون جديد (تجربة مجانية)</button><div class="border-t border-bordergold pt-3 space-y-2"><p class="text-gray-400 text-xs">مش معاك الإيميل والباسورد؟ تواصل مع <b class="text-white">فادي سعد</b> عشان يديهولك:</p><div class="grid grid-cols-2 gap-2"><a href="tel:01000746687" class="bg-darkbg border border-bordergold text-gold font-black py-2 rounded-xl text-xs">📞 01000746687</a><a href="https://wa.me/201000746687" target="_blank" rel="noopener" class="bg-darkbg border border-bordergold text-gold font-black py-2 rounded-xl text-xs">واتساب</a></div></div>`) + `</div>`;
+            const inp = 'fx-in';
+            g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><div class="fx-brand">${esc(APP_BRAND)}</div>` + (mode === 'check'
+                ? `<p class="text-gray-300 text-sm fx-shim">جاري التحقق...</p>`
+                : `<h2 class="fx-h">ربط الجهاز</h2>${msg ? `<p class="text-red-400 text-xs font-bold">${msg}</p>` : ''}<input id="gt-e" type="text" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="اسم الصالون" class="${inp}"><input id="gt-p" dir="ltr" type="password" autocomplete="off" placeholder="الباسورد" class="${inp}"><button type="button" onclick="gateLink()" class="fx-btn">دخول</button><button type="button" onclick="gateRender('signup')" class="fx-btn2"><span class="fx-shim">✦ ابدأ 14 يوم مجاناً ✦</span></button><a href="https://wa.me/201000746687" target="_blank" rel="noopener" class="fx-wa" aria-label="واتساب"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a>`) + `</div>`;
             clearTimeout(gateTimer); if (mode === 'check') gateTimer = setTimeout(() => gateRender('form', 'مفيش اتصال بالسحابة. اتأكد من النت وجرّب تاني.'), 25000);
         }
         function gateHide() { gateOn = false; clearTimeout(gateTimer); document.getElementById('link-gate')?.remove(); }
@@ -592,7 +592,7 @@
             let firstTab = null;
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 const perm = btn.getAttribute('data-perm');
-                if (user.permissions && user.permissions[perm]) {
+                if (user.permissions && (user.permissions[perm] || user.permissions[btn.getAttribute('data-perm2')])) {
                     btn.classList.remove('hidden');
                     if (!firstTab && !(perm === 'partners' && !partnersOn())) firstTab = perm;
                 } else {
@@ -654,13 +654,13 @@
 
         function switchTab(tabId) {
             if (tabId === 'partners' && !partnersOn()) return;
-            if (currentUser && currentUser.permissions && !currentUser.permissions[tabId]) {
+            if (currentUser && currentUser.permissions && !currentUser.permissions[tabId] && !(tabId === 'finance' && currentUser.permissions.drawer)) {
                 showToast('غير مصرح لك بالدخول لهذه الشاشة', 'error');
                 return;
             }
             document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
             document.querySelectorAll('.nav-btn').forEach(b => {
-                b.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs font-bold text-gray-300 hover:text-gold transition whitespace-nowrap shrink-0' + ((currentUser && currentUser.permissions && !currentUser.permissions[b.getAttribute('data-perm')]) ? ' hidden' : '');
+                b.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs font-bold text-gray-300 hover:text-gold transition whitespace-nowrap shrink-0' + ((currentUser && currentUser.permissions && !currentUser.permissions[b.getAttribute('data-perm')] && !currentUser.permissions[b.getAttribute('data-perm2')]) ? ' hidden' : '');
             });
             document.getElementById(`view-${tabId}`)?.classList.remove('hidden');
             const activeBtn = document.getElementById(`tab-${tabId}`);

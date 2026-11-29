@@ -9,6 +9,7 @@
             initCloudSync();
             try { setSyncUi(); } catch (e) { }
             checkBuild();
+            try { suAutoLogin(); } catch (e) { }
             try { renderFootBar(true); } catch (e) { }
         };
         // يتأكد إن كل الملفات الجديدة اتحمّلت (لو ملف ناقص أو قديم بيظهر تحذير)

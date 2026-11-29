@@ -116,3 +116,37 @@ div:hover>.ic-fx.ic-red,.ic-fx.ic-red:hover{box-shadow:0 0 14px 2px rgba(248,113
 @media (min-width:1024px){#wa-fab{bottom:calc(var(--fb,0px) + 20px)}}
 @media print{#wa-fab{display:none!important}}
 @media (prefers-reduced-motion:reduce){#wa-fab::after{animation:none}}
+
+/* ===== واجهة الدخول: تأثيرات ===== */
+@keyframes fxShim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes fxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes fxGlow{0%,100%{filter:drop-shadow(0 0 8px rgba(212,175,55,.35))}50%{filter:drop-shadow(0 0 22px rgba(255,214,102,.75))}}
+@keyframes fxBg{0%{background-position:0% 0%,100% 100%}100%{background-position:100% 100%,0% 0%}}
+@keyframes fxSweep{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(220%) skewX(-20deg)}}
+@keyframes fxPulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.55)}100%{box-shadow:0 0 0 16px rgba(37,211,102,0)}}
+.fx-bg,#link-gate{background:radial-gradient(circle at 20% 15%,rgba(212,175,55,.16),transparent 45%),radial-gradient(circle at 85% 90%,rgba(212,175,55,.12),transparent 45%),#0B0A08!important;background-size:140% 140%,140% 140%,auto;animation:fxBg 14s ease-in-out infinite alternate}
+.fx-card{position:relative;width:100%;max-width:23rem;padding:1.6rem 1.4rem;border-radius:1.6rem;display:flex;flex-direction:column;gap:.8rem;background:linear-gradient(160deg,rgba(32,28,18,.96),rgba(14,12,8,.97));border:1px solid rgba(212,175,55,.45);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(212,175,55,.12),inset 0 1px 0 rgba(255,236,170,.15);backdrop-filter:blur(6px)}
+.fx-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(120deg,transparent 20%,rgba(255,224,120,.9) 50%,transparent 80%);background-size:300% 100%;animation:fxShim 5s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.fx-logo{width:6.5rem;height:6.5rem;margin:0 auto;animation:fxFloat 4s ease-in-out infinite,fxGlow 3s ease-in-out infinite}
+.fx-brand,.fx-shim{background:linear-gradient(100deg,#b8892b 0%,#ffe9a3 25%,#d4af37 50%,#fff6cf 75%,#b8892b 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:fxShim 3.2s linear infinite;font-weight:900}
+.fx-brand{font-size:1.7rem;letter-spacing:.06em;text-align:center}
+.fx-h{font-size:1.15rem;font-weight:900;text-align:center;margin:0}
+.fx-in{width:100%;background:rgba(10,9,6,.85);border:1px solid rgba(212,175,55,.35);border-radius:.95rem;padding:.8rem .9rem;color:#fff;text-align:center;font-weight:700;outline:none;transition:.25s}
+.fx-in:focus{border-color:#ffd666;box-shadow:0 0 0 3px rgba(212,175,55,.22),0 0 18px rgba(212,175,55,.25);transform:translateY(-1px)}
+.fx-btn,.fx-btn2{position:relative;overflow:hidden;width:100%;border-radius:.95rem;padding:.85rem;font-weight:900;font-size:1rem;cursor:pointer;transition:transform .15s}
+.fx-btn{background:linear-gradient(135deg,#a9791f,#f3d675 45%,#c89a2b);color:#1a1405;border:0;box-shadow:0 8px 22px rgba(212,175,55,.35)}
+.fx-btn::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:fxSweep 3.4s ease-in-out infinite}
+.fx-btn:active,.fx-btn2:active{transform:scale(.97)}
+.fx-btn2{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.55);box-shadow:0 0 22px rgba(212,175,55,.15)}
+.fx-wa{align-self:center;width:3.2rem;height:3.2rem;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;animation:fxPulse 1.8s ease-out infinite}
+.fx-wa svg{width:1.7rem;height:1.7rem;fill:#fff}
+.fx-link{color:#9ca3af;font-size:.8rem;text-decoration:underline;background:none;border:0}
+#auth-screen .ui-ctl{position:absolute;top:12px;left:12px}
+/* ===== أيقونات التنقل: كبيرة وذهبية ===== */
+@keyframes fxIc{0%,100%{filter:drop-shadow(0 0 2px rgba(212,175,55,.4))}50%{filter:drop-shadow(0 0 7px rgba(255,214,102,.9))}}
+.nav-btn .nav-ic{width:30px!important;height:30px!important;stroke:url(#goldGrad);color:#e8c355;animation:fxIc 3s ease-in-out infinite;transition:transform .2s}
+.nav-btn:hover .nav-ic{transform:scale(1.15)}
+.nav-btn.bg-gold .nav-ic{animation:none}
+@media (min-width:1024px){.nav-btn.bg-gold .nav-ic{stroke:#1a1405;color:#1a1405}}
+@media (max-width:1023.98px){.nav-btn .nav-ic{width:31px!important;height:31px!important}.nav-btn:not(.hidden){min-width:66px!important;padding:6px 4px!important}}
+#auth-screen{position:relative}

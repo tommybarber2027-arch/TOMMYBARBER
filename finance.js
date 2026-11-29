@@ -61,8 +61,8 @@
             if (!finMonth) finMonth = getTodayISO().slice(0, 7);
             const inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white', lbl = 'block text-gray-400 mb-1';
             if (!document.getElementById('fin-body')) {
-                root.innerHTML = `<div class="flex flex-wrap items-center gap-2"><h2 class="text-sm font-black text-gold">المالية</h2><button id="fin-t-exp" onclick="finShow('exp')" class="set-pill">مصاريف الصالون</button><button id="fin-t-adv" onclick="finShow('adv')" class="set-pill">السلف والخصومات</button><input type="month" id="fin-month" onchange="finMonth=this.value||finMonth;finRefresh()" class="bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white text-xs"></div>
-                <div id="fin-body">
+                root.innerHTML = `<div class="flex flex-wrap items-center gap-2"><h2 class="text-sm font-black text-gold">المالية</h2><button id="fin-t-exp" onclick="finShow('exp')" class="set-pill">مصاريف الصالون</button><button id="fin-t-adv" onclick="finShow('adv')" class="set-pill">السلف والخصومات</button><button id="fin-t-vault" onclick="finShow('vault')" class="set-pill">الخزنة</button><input type="month" id="fin-month" onchange="finMonth=this.value||finMonth;finRefresh()" class="bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white text-xs"></div>
+                <div id="fin-body"><div id="fin-p-vault" class="space-y-3"></div>
                 <div id="fin-p-exp" class="space-y-3"><div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs"><h3 class="text-sm font-black text-white">إضافة مصروف</h3>
                   <div><label class="${lbl}">البند (إيجار، كهرباء، مياه، نت، أدوات...)</label><input id="fe-item" class="${inp}"></div>
                   <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">المبلغ</label><input id="fe-amt" type="number" min="0" class="${inp}"></div><div><label class="${lbl}">التاريخ</label><input id="fe-date" type="date" class="${inp}"></div></div>
@@ -76,6 +76,11 @@
                 document.getElementById('fe-date').value = document.getElementById('fa-date').value = getTodayISO();
             }
             document.getElementById('fin-month').value = finMonth;
+            const pf = !!currentUser?.permissions?.finance, pv = typeof canVault === 'function' && canVault();
+            if (finTab === 'vault' && !pv) finTab = 'exp'; if (finTab !== 'vault' && !pf && pv) finTab = 'vault';
+            ['exp', 'adv'].forEach(k => document.getElementById('fin-t-' + k).classList.toggle('hidden', !pf)); document.getElementById('fin-t-vault').classList.toggle('hidden', !pv);
+            document.getElementById('fin-p-vault').classList.toggle('hidden', finTab !== 'vault'); document.getElementById('fin-t-vault').classList.toggle('on', finTab === 'vault'); document.getElementById('fin-month').classList.toggle('hidden', finTab === 'vault');
+            if (finTab === 'vault') { document.getElementById('fin-t-exp').classList.remove('on'); document.getElementById('fin-t-adv').classList.remove('on'); document.getElementById('fin-p-exp').classList.add('hidden'); document.getElementById('fin-p-adv').classList.add('hidden'); try { renderDrawer(); } catch (e) { } return; }
             document.getElementById('fin-p-exp').classList.toggle('hidden', finTab !== 'exp'); document.getElementById('fin-p-adv').classList.toggle('hidden', finTab !== 'adv');
             document.getElementById('fin-t-exp').classList.toggle('on', finTab === 'exp'); document.getElementById('fin-t-adv').classList.toggle('on', finTab === 'adv');
             const del = (k, id) => !currentUser?.permissions?.finEdit ? '' : `<button onclick="finDel('${k}','${id}')" class="px-2 py-1 rounded-lg border border-red-800/60 bg-red-950/30 text-red-300 text-xs font-bold">حذف</button>`;

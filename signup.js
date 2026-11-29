@@ -6,7 +6,7 @@ const SU_EG = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الد
 const SU_TRIAL_DAYS = 14;
 
 function suCityControl(country) {
-    const cls = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-3 text-white text-center';
+    const cls = 'fx-in';
     return country === 'مصر'
         ? `<select id="su-city" class="${cls}">${SU_EG.map(g => `<option>${g}</option>`).join('')}</select>`
         : `<input id="su-city" autocomplete="off" placeholder="المدينة" class="${cls}">`;
@@ -17,26 +17,25 @@ function suCountryChanged() {
     const d = document.getElementById('su-dial'); if (d) d.textContent = row[1] ? '+' + row[1] : '+';
 }
 function signupHtml(msg) {
-    const inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-3 text-white text-center';
-    return `<div class="w-full max-w-sm bg-panelbg border border-bordergold rounded-3xl p-6 space-y-3 text-center">
-        <div class="text-gold font-black text-lg">${esc(APP_BRAND)}</div>
-        <h2 class="text-white font-black">إنشاء صالون جديد</h2>
-        <p class="text-gray-400 text-xs leading-relaxed">سجّل بياناتك وابدأ تجربة مجانية ${SU_TRIAL_DAYS} يوم. بياناتك ليك لوحدك ومحدش يقدر يشوفها.</p>
+    const inp = 'fx-in';
+    return `<div class="fx-card text-center">
+        <svg class="app-logo fx-logo"><use href="#logo"/></svg><div class="fx-brand">${esc(APP_BRAND)}</div>
+        <h2 class="fx-h"><span class="fx-shim">✦ ${SU_TRIAL_DAYS} يوم مجاناً ✦</span></h2>
         <p id="su-msg" class="text-red-400 text-xs font-bold">${esc(msg || '')}</p>
         <select id="su-country" onchange="suCountryChanged()" class="${inp}">${SU_COUNTRIES.map(c => `<option>${c[0]}</option>`).join('')}</select>
         <div id="su-city-wrap">${suCityControl('مصر')}</div>
-        <div class="flex gap-2" dir="ltr"><span id="su-dial" class="bg-darkbg border border-bordergold rounded-xl px-3 py-3 text-gold font-black">+20</span><input id="su-wa" type="tel" inputmode="numeric" autocomplete="off" placeholder="رقم الواتساب" class="${inp} text-left"></div>
+        <div class="flex gap-2" dir="ltr"><span id="su-dial" class="fx-in" style="width:auto;flex:none;color:var(--color-gold);font-weight:900">+20</span><input id="su-wa" type="tel" inputmode="numeric" autocomplete="off" placeholder="رقم الواتساب" class="${inp}" style="text-align:left"></div>
         <input id="su-name" autocomplete="off" maxlength="40" placeholder="اسم الصالون" class="${inp}">
         <input id="su-pw" type="password" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور (6 على الأقل)" class="${inp}">
         <input id="su-pw2" type="password" autocomplete="new-password" dir="ltr" placeholder="أكّد كلمة المرور" class="${inp}">
-        <button type="button" id="su-go" onclick="suSubmit()" class="w-full bg-gold text-black font-black py-3 rounded-xl">إنشاء الصالون</button>
-        <button type="button" onclick="gateRender('form')" class="text-xs text-gray-400 underline">عندي صالون بالفعل، ربط الجهاز</button>
+        <button type="button" id="su-go" onclick="suSubmit()" class="fx-btn">ابدأ الآن</button>
+        <button type="button" onclick="gateRender('form')" class="fx-link">رجوع</button>
     </div>`;
 }
 function suMakeState(info, pw) {
     const st = JSON.parse(JSON.stringify(defaultState)), adm = st.users.find(u => u.id === 'u-admin');
     delete adm.password; delete adm.pin; adm.username = 'admin'; adm.displayName = 'المدير'; adm.roleTitle = 'مدير';
-    st.users = [adm]; setUserPass(adm, pw); adm.mustChange = true;       // أول دخول: بيغيّر الباسورد لأرقام ويستلم كود الاسترجاع
+    st.users = [adm]; setUserPass(adm, pw); adm.mustChange = false;      // بعد التسجيل بيدخل مباشرة من غير باسورد جديد ولا كود
     st.salonInfo = { name: info.name, sub: 'صالون رجالي', address: '', phone: info.wa, paymentNumbers: '', country: info.country, city: info.city };
     st.barbers = []; st.clients = []; st.advances = []; st.invoices = []; st.attendanceRecords = {}; st.auditLogs = [];
     st.salonMeta = { createdAt: info.at, trialEnds: info.at + SU_TRIAL_DAYS * 864e5 };
@@ -57,8 +56,8 @@ async function suSubmit() {
     if (pw.length < 6) return bad('كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل');
     if (pw !== pw2) return bad('كلمتين المرور مش متطابقتين');
     if (typeof firebase === 'undefined' || !firebase.auth || !firebase.database) return bad('مفيش اتصال بالنت دلوقتي. جرّب بعد ثواني');
-    suBusy = true; const go = document.getElementById('su-go'); if (go) { go.disabled = true; go.textContent = 'جاري إنشاء الصالون...'; }
-    const fail = m => { suBusy = false; if (go) { go.disabled = false; go.textContent = 'إنشاء الصالون'; } bad(m); };
+    suBusy = true; const go = document.getElementById('su-go'); if (go) { go.disabled = true; go.textContent = 'لحظات...'; }
+    const fail = m => { suBusy = false; if (go) { go.disabled = false; go.textContent = 'ابدأ الآن'; } bad(m); };
     let cred = null;
     try {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -76,7 +75,7 @@ async function suSubmit() {
         try { await cred.user.delete(); } catch (x) { }       // مانسيبش حساب من غير بيانات، عشان الاسم يفضل متاح
         return fail('تعذر حفظ بيانات الصالون. جرّب تاني');
     }
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); localStorage.setItem('tb_sync_email', salonEmail(name)); localStorage.setItem('tb_sync_pass', pw); localStorage.setItem('tb_last_user', 'admin'); } catch (e) { }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); localStorage.setItem('tb_sync_email', salonEmail(name)); localStorage.setItem('tb_sync_pass', pw); localStorage.setItem('tb_last_user', 'admin'); localStorage.setItem('tb_autologin', String(Date.now())); } catch (e) { }
     gateRender('check'); setTimeout(() => location.reload(), 200);
 }
 // قايمة الصالونات المسجّلة: بتظهر لصاحب البرنامج بس (من صالونه الأساسي)
@@ -98,4 +97,17 @@ function suInitCard() {
     const show = isMaster(currentUser) && cloudNode === CLOUD_NODE && !!cloudAuthed;
     el.classList.toggle('hidden', !show); if (!show) return;
     if (!el.dataset.loaded) el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-400">العملاء اللي سجّلوا بأنفسهم في البرنامج.</p><button type="button" onclick="suRenderList()" class="w-full bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl">عرض القايمة</button>';
+}
+
+// بعد التسجيل: دخول تلقائي أول ما بيانات الصالون توصل من السحابة
+function suAutoLogin() {
+    let t = 0; try { t = +localStorage.getItem('tb_autologin') || 0; } catch (e) { }
+    if (!t || Date.now() - t > 120000) { try { localStorage.removeItem('tb_autologin'); } catch (e) { } return; }
+    let n = 0;
+    const iv = setInterval(() => {
+        n++;
+        const u = !gateOn && cloudSynced && (appState.users || []).find(x => x.username === 'admin' && x.passHash);
+        if (u) { clearInterval(iv); try { localStorage.removeItem('tb_autologin'); } catch (e) { } if (!currentUser) completeLogin(u); }
+        else if (n > 60) { clearInterval(iv); try { localStorage.removeItem('tb_autologin'); } catch (e) { } }
+    }, 300);
 }

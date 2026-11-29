@@ -60,7 +60,7 @@
             const m = [];
             if (appState.vaultBase) m.push({ at: '0', label: 'رصيد مرحّل من الأرشيف', amount: Number(appState.vaultBase) });
             bkPayList().filter(x => x.p.kind === 'رد' && x.p.src !== 'drawer').forEach(x => m.push({ at: x.p.at, label: 'رد عربون: ' + x.b.clientName, amount: -Number(x.p.amount) }));
-            shiftsArr().forEach(s => shiftTransfers(s).forEach(t => m.push({ at: t.at, label: `تسليم من الدرج (شيفت ${s.no})${t.by ? ' - استلمه ' + t.by : ''}`, amount: Number(t.amount) })));
+            shiftsArr().forEach(s => shiftTransfers(s).forEach(t => m.push({ at: t.at, label: (Number(t.amount) < 0 ? `ترحيل من الخزنة للدرج (شيفت ${s.no})` : `ترحيل من الدرج للخزنة (شيفت ${s.no})`) + (t.by ? ' - ' + t.by : ''), amount: Number(t.amount) })));
             (appState.vaultAdj || []).forEach(a => m.push({ at: a.at, label: (a.amount >= 0 ? 'إيداع: ' : 'سحب: ') + (a.note || ''), amount: Number(a.amount) }));
             (appState.finExpenses || []).filter(x => x.src !== 'drawer').forEach(x => m.push({ at: x.at || x.date, label: 'مصروف: ' + x.item, amount: -Number(x.amount) }));
             (appState.finAdv || []).filter(x => x.src !== 'drawer').forEach(x => m.push({ at: x.at || x.date, label: `${x.type} - ${x.staffName}`, amount: -Number(x.amount) }));
@@ -109,13 +109,14 @@
         // المدير يسجّل استلام فلوس من الدرج للخزنة (بعدين لو الكاشير سابها في الدرج)
         function drawerToVaultDlg() {
             if (!canVault()) { showToast('مفيش صلاحية للخزنة', 'error'); return; }
-            const s = ensureShift(), st = shiftStats(s);
-            askBox('تسليم من الدرج للخزنة', `<p class="text-gray-300 text-xs leading-relaxed">اللي في الدرج دلوقتي: <b class="text-gold">${dwMoney(st.expected)}</b>. اعدّ الفلوس مع الكاشير واكتب المبلغ اللي استلمته. الدرج هينقص والخزنة هتزيد بنفس المبلغ.</p><input id="dv-amt" type="number" min="0" inputmode="decimal" placeholder="المبلغ" value="${st.expected > 0 ? st.expected : ''}" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white text-center font-black text-lg"><input id="dv-note" placeholder="ملاحظة (اختياري)" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">`, d => {
-                const a = Number(d.querySelector('#dv-amt').value); if (!(a > 0)) { showToast('اكتب المبلغ', 'error'); return false; }
-                const go = () => { (s.transfers = s.transfers || []).push({ id: 'tr' + Date.now().toString(36), at: new Date().toISOString(), amount: a, by: currentUser ? currentUser.displayName : '', note: d.querySelector('#dv-note').value.trim() || 'تسليم من الدرج للخزنة' }); logAudit(`تسليم من الدرج للخزنة: ${a} (شيفت ${s.no})`); saveState(); renderAll(); showToast('تم تسجيل التسليم للخزنة'); };
-                if (a > st.expected) { askConfirm(`المبلغ أكبر من اللي في الدرج (${dwMoney(st.expected)}). تكمل؟`, go, 'كمّل'); return false; }
+            const s = ensureShift(), st = shiftStats(s), vb = vaultBalance(), sel = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white';
+            askBox('ترحيل', `<p class="text-gray-300 text-xs leading-relaxed">في الدرج: <b class="text-gold">${dwMoney(st.expected)}</b> • في الخزنة: <b class="text-gold">${dwMoney(vb)}</b></p><select id="dv-dir" class="${sel}"><option value="1">من الدرج إلى الخزنة</option><option value="-1">من الخزنة إلى الدرج</option></select><input id="dv-amt" type="number" min="0" placeholder="المبلغ" class="${sel}"><input id="dv-note" placeholder="ملاحظة (اختياري)" class="${sel}">`, d => {
+                const a = Number(d.querySelector('#dv-amt').value), dir = Number(d.querySelector('#dv-dir').value); if (!(a > 0)) { showToast('اكتب المبلغ', 'error'); return false; }
+                const have = dir > 0 ? st.expected : vb, from = dir > 0 ? 'الدرج' : 'الخزنة';
+                const go = () => { (s.transfers = s.transfers || []).push({ id: 'tr' + Date.now().toString(36), at: new Date().toISOString(), amount: dir * a, by: currentUser ? currentUser.displayName : '', note: d.querySelector('#dv-note').value.trim() || (dir > 0 ? 'ترحيل من الدرج للخزنة' : 'ترحيل من الخزنة للدرج') }); logAudit(`ترحيل ${dir > 0 ? 'من الدرج للخزنة' : 'من الخزنة للدرج'}: ${a} (شيفت ${s.no})`); saveState(); renderAll(); };
+                if (a > have) { askConfirm(`المبلغ أكبر من اللي في ${from} (${dwMoney(have)}). تكمل؟`, go, 'كمّل'); return false; }
                 go();
-            }, 'سجّل التسليم');
+            }, 'ترحيل');
         }
         function vaultAdjDlg() {
             askBox('تعديل رصيد الخزنة', `<select id="va-type" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><option value="1">إيداع (زيادة)</option><option value="-1">سحب (نقص)</option></select><input id="va-amt" type="number" min="0" placeholder="المبلغ" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><input id="va-note" placeholder="السبب (مثلاً: رصيد أول المدة)" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">`, d => {
@@ -150,7 +151,7 @@
         // ---------- ملخص الدرج (يظهر في فاتورة جديدة) ----------
         function drawerBox(s, st, withBtns) {
             const outsHtml = st.outs.length ? st.outs.map(o => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5"><span class="text-gray-300"><b class="text-white">${esc(o.kind)}</b> ${esc(o.label)}${o.note ? ' • ' + esc(o.note) : ''}</span><b class="text-red-300">- ${dwMoney(o.amount)}</b></div>`).join('') : '';
-            const trHtml = st.transfers.map(x => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5"><span class="text-gray-300"><b class="text-white">تسليم للخزنة</b> ${dwDT(x.at)}${x.by ? ' • ' + esc(x.by) : ''}</span><b class="text-amber-300">- ${dwMoney(x.amount)}</b></div>`).join('');
+            const trHtml = st.transfers.map(x => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5"><span class="text-gray-300"><b class="text-white">${Number(x.amount) < 0 ? 'ترحيل للدرج' : 'ترحيل للخزنة'}</b> ${dwDT(x.at)}${x.by ? ' • ' + esc(x.by) : ''}</span><b class="text-amber-300">- ${dwMoney(x.amount)}</b></div>`).join('');
             return `<div class="flex justify-between items-center"><h3 class="text-sm font-black text-gold">الدرج - شيفت رقم ${s.no}</h3><span class="text-gray-400">فُتح ${dwDT(s.openedAt)} • ${esc(s.cashierName || '')}</span></div>
               <div class="flex justify-between"><span class="text-gray-300">رصيد أول الشيفت${s.openFrom ? ` <span class="text-gray-500">(مُرحَّل من شيفت ${s.openFrom.no}${s.openFrom.name ? ' - ' + esc(s.openFrom.name) : ''})</span>` : ''}</span><b class="text-white">${dwMoney(st.openBal)}</b></div>
               ${Object.keys(st.by).map(m => `<div class="flex justify-between"><span class="text-gray-300">مبيعات ${esc(dwPayLabel(m))}</span><b class="text-white">${dwMoney(st.by[m])}</b></div>`).join('') || '<p class="text-gray-500">مفيش مبيعات في الشيفت ده لسه.</p>'}
@@ -165,14 +166,14 @@
         }
         function renderDrawer() {
             try { renderPosShift(); } catch (e) { console.error(e); }
-            const root = document.getElementById('view-drawer'); if (!root) return;
+            const root = document.getElementById('fin-p-vault') || document.getElementById('view-drawer'); if (!root) return;
             const s = curShift() || ensureShift(), st = shiftStats(s), card = 'bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs';
             const vault = canVault();
             const closed = shiftsArr().filter(x => x.status === 'closed').sort((a, b) => b.no - a.no).slice(0, 30);
             const mv = vault ? vaultMoves().slice(0, 12) : [];
             root.innerHTML = `
             <div class="${card}"><div class="flex justify-between items-center"><span class="text-gray-300">في الدرج دلوقتي (كاش) <span class="text-gray-500">- شيفت ${s.no}</span></span><b class="text-gold text-xl">${dwMoney(st.expected)}</b></div>
-              <p class="text-gray-500">إنهاء الشيفت وتفاصيله وتقريره من شاشة "فاتورة جديدة".</p>${vault ? `<button onclick="drawerToVaultDlg()" class="w-full bg-darkbg border border-amber-700 text-amber-300 font-bold py-2.5 rounded-xl">تسجيل تسليم من الدرج للخزنة</button>` : ''}</div>
+              <p class="text-gray-500">إنهاء الشيفت وتفاصيله وتقريره من شاشة "فاتورة جديدة".</p>${vault ? `<button onclick="drawerToVaultDlg()" class="w-full bg-darkbg border border-amber-700 text-amber-300 font-bold py-2.5 rounded-xl">ترحيل بين الدرج والخزنة</button>` : ''}</div>
             ${vault ? `<div class="${card}"><div class="flex justify-between items-center"><h3 class="text-sm font-black text-gold">الخزنة</h3><b class="text-xl ${vaultBalance() < 0 ? 'text-red-400' : 'text-emerald-400'}">${dwMoney(vaultBalance())}</b></div>
               <button onclick="vaultAdjDlg()" class="w-full bg-darkbg border border-bordergold text-gray-200 font-bold py-2 rounded-xl">إيداع / سحب يدوي</button>
               ${mv.map(m => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5"><span class="text-gray-300">${esc(m.label)} <span class="text-gray-500">${esc(String(m.at).length > 10 ? dwDT(m.at) : m.at)}</span></span><b class="${m.amount < 0 ? 'text-red-300' : 'text-emerald-300'}">${m.amount < 0 ? '-' : '+'} ${dwMoney(Math.abs(m.amount))}</b></div>`).join('') || '<p class="text-gray-500">مفيش حركات في الخزنة لسه.</p>'}</div>
