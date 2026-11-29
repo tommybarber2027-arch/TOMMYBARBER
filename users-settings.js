@@ -347,6 +347,7 @@
         function renderAll() {
             try { ensureCafe(); } catch (e) { console.error(e); }
             try { renderLoginUsers(); } catch (e) {}
+            try { applyFeatures(); } catch (e) {}
             document.querySelectorAll('.pm-input').forEach(i => i.value = payrollMonth);
             renderPOS(); renderInvoicesTable(); renderClientsTable(); renderReports();
             renderCatalogManagement(); renderBarbersManage(); renderUsersManage(); renderSettings();

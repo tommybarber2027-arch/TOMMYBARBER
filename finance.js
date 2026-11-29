@@ -25,6 +25,7 @@
                 if (u.roleTitle === 'مدير' && !u.permissions.partners) { u.permissions.partners = true; ch = true; }
                 if (u.permissions.finance === undefined) { u.permissions.finance = !!u.permissions.settings; ch = true; }
             });
+            if (!appState.features) { const p = appState.partners || {}; appState.features = { partners: !!((p.list || []).length || (p.exp || []).length || (p.tr || []).length || (p.owed || []).length || (p.ext || []).length) }; ch = true; }   // مرة واحدة: لو فيه بيانات شركاء قديمة الميزة تفضل شغالة
             appState.permsV2 = true;
             if (currentUser) { const u = appState.users.find(x => x.id === currentUser.id); if (u) currentUser.permissions = u.permissions; }
             if (ch) saveState(true);

@@ -35,3 +35,5 @@
         @keyframes spBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 button,a,[onclick],select,.b,.d,.s,.svc{touch-action:manipulation}
+
+body.no-partners .nav-btn[data-perm="partners"],body.no-partners #tab-partners{display:none!important}

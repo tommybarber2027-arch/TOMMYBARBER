@@ -162,7 +162,7 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 53, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 54, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false;
         const isDirty = () => { try { return localStorage.getItem(LS_DIRTY) === '1'; } catch (e) { return false; } };
         const setDirty = v => { try { v ? localStorage.setItem(LS_DIRTY, '1') : localStorage.removeItem(LS_DIRTY); } catch (e) { } };
@@ -581,7 +581,7 @@
                 const perm = btn.getAttribute('data-perm');
                 if (user.permissions && user.permissions[perm]) {
                     btn.classList.remove('hidden');
-                    if (!firstTab) firstTab = perm;
+                    if (!firstTab && !(perm === 'partners' && !partnersOn())) firstTab = perm;
                 } else {
                     btn.classList.add('hidden');
                 }
@@ -598,7 +598,49 @@
             document.getElementById('auth-screen').classList.remove('hidden');
         }
 
+        // ---- ميزات اختيارية (الشركاء): مقفولة افتراضياً وبتتفتح بكود تفعيل من صاحب البرنامج ----
+        const FEAT_SALT = 'tb-feat-1', FEAT_HASH = '43371b57767b552c75ca6416fa9109b9572829fac5ae0148a4b04615d77ad642';
+        const partnersOn = () => !!(appState.features && appState.features.partners);
+        let featFails = 0, featLock = 0;
+        function applyFeatures() {
+            const on = partnersOn(); document.body.classList.toggle('no-partners', !on);
+            const cb = document.getElementById('perm-partners'), lb = cb && cb.closest('label'); if (lb) lb.classList.toggle('hidden', !on);
+            const o = document.querySelector('#edit-user-role option[value="شريك"]'); if (o) { o.hidden = !on; o.disabled = !on && o.value !== document.getElementById('edit-user-role').value; }
+            const rc = document.getElementById('set-pt-reset-card'); if (rc) rc.classList.toggle('hidden', !on);
+            renderFeatureCard();
+        }
+        function renderFeatureCard() {
+            const el = document.getElementById('set-feat-card'); if (!el) return;
+            const on = partnersOn(), mst = isMaster(currentUser);
+            el.innerHTML = `<h3 class="text-sm font-black text-gold">ميزة الشركاء (حساب التأسيس والتحويلات)</h3>
+                <p class="text-gray-300 leading-relaxed">الحالة: <b class="${on ? 'text-emerald-400' : 'text-gray-400'}">${on ? 'مفعّلة' : 'مقفولة'}</b>. ${on ? 'لو أخفيتها بياناتها بتفضل محفوظة وتقدر ترجّعها بالكود.' : 'الميزة دي لحسابات الشركاء بس، وبتتفعّل بكود من صاحب البرنامج.'}</p>
+                ${!mst ? '<p class="text-gray-500">المدير الأساسي بس هو اللي يتحكم فيها.</p>' : on
+                    ? '<button type="button" onclick="featHidePartners()" class="w-full bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl">إخفاء الشركاء</button>'
+                    : '<div class="grid grid-cols-3 gap-2"><input id="feat-code" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="كود التفعيل" class="col-span-2 bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-black tracking-widest text-center"><button type="button" onclick="featActivate()" class="bg-gold text-black font-black rounded-xl">تفعيل</button></div>'}`;
+        }
+        function featActivate() {
+            if (!isMaster(currentUser)) { showToast('المدير الأساسي بس', 'error'); return; }
+            if (Date.now() < featLock) { showToast('محاولات كتير غلط، استنى دقيقة', 'error'); return; }
+            const v = String((document.getElementById('feat-code') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (!v) { showToast('اكتب كود التفعيل', 'error'); return; }
+            if (hashPass(v, FEAT_SALT) !== FEAT_HASH) {
+                featFails++; if (featFails >= 5) { featFails = 0; featLock = Date.now() + 60000; }
+                logAudit('محاولة تفعيل الشركاء بكود غلط'); saveState(); showToast('الكود غلط', 'error'); return;
+            }
+            featFails = 0; appState.features = Object.assign({}, appState.features, { partners: true });
+            logAudit('تفعيل ميزة الشركاء'); saveState(); applyFeatures(); try { renderAll(); } catch (e) { } showToast('تم تفعيل الشركاء');
+        }
+        function featHidePartners() {
+            if (!isMaster(currentUser)) { showToast('المدير الأساسي بس', 'error'); return; }
+            askBox('إخفاء الشركاء', '<p class="text-gray-200 text-xs leading-relaxed">التاب هيختفي من البرنامج كله، وبيانات الشركاء هتفضل محفوظة. ترجّعه بكود التفعيل.</p>', () => {
+                appState.features = Object.assign({}, appState.features, { partners: false });
+                logAudit('إخفاء ميزة الشركاء'); saveState(); applyFeatures();
+                const first = [...document.querySelectorAll('.nav-btn')].find(b => !b.classList.contains('hidden') && b.getAttribute('data-perm') !== 'partners'); if (first) switchTab(first.getAttribute('data-perm'));
+            }, 'إخفاء');
+        }
+
         function switchTab(tabId) {
+            if (tabId === 'partners' && !partnersOn()) return;
             if (currentUser && currentUser.permissions && !currentUser.permissions[tabId]) {
                 showToast('غير مصرح لك بالدخول لهذه الشاشة', 'error');
                 return;
