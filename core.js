@@ -162,7 +162,7 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 55, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 57, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -361,12 +361,12 @@
                 ...remote,
                 salonInfo: { ...defaultState.salonInfo, ...(remote.salonInfo || {}) },
                 users: remote.users || defaultState.users,
-                barbers: remote.barbers || defaultState.barbers,
-                clients: remote.clients || defaultState.clients,
+                barbers: remote.barbers || [],   // Firebase بيشيل المصفوفات الفاضية، فمانرجّعش بيانات تجريبية مكانها
+                clients: remote.clients || [],
                 attendanceRecords: remote.attendanceRecords || {},
                 advances: remote.advances || [],
-                categories: remote.categories || defaultState.categories,
-                catalog: remote.catalog || defaultState.catalog,
+                categories: remote.categories || [],
+                catalog: remote.catalog || [],
                 invoices: remote.invoices || [],
                 auditLogs: remote.auditLogs || []
             };

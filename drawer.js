@@ -161,7 +161,7 @@
             const root = document.getElementById('pos-shift-box'); if (!root) return;
             const s = curShift(); if (!s || !currentUser) { root.innerHTML = ''; return; }
             const st = shiftStats(s);
-            root.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs mt-5">${drawerBox(s, st)}${canEndShift() ? `<button onclick="closeShiftDlg()" class="w-full bg-gold text-black font-black py-3 rounded-xl text-sm mt-1">إنهاء الشيفت</button>` : ''}</div>`;
+            root.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs mt-5">${drawerBox(s, st)}<div class="grid ${canEndShift() ? 'grid-cols-2' : 'grid-cols-1'} gap-2 mt-1">${canEndShift() ? `<button onclick="closeShiftDlg()" class="bg-gold text-black font-black py-3 rounded-xl text-sm">إنهاء الشيفت</button>` : ''}<button onclick="openShiftReport('${s.id}')" class="bg-darkbg border border-bordergold text-gray-200 font-bold py-3 rounded-xl text-sm">طباعة تقرير مؤقت</button></div></div>`;
         }
         function renderDrawer() {
             try { renderPosShift(); } catch (e) { console.error(e); }
@@ -171,8 +171,8 @@
             const closed = shiftsArr().filter(x => x.status === 'closed').sort((a, b) => b.no - a.no).slice(0, 30);
             const mv = vault ? vaultMoves().slice(0, 12) : [];
             root.innerHTML = `
-            <div class="${card}">${drawerBox(s, st)}
-              <div class="grid grid-cols-2 gap-2 pt-1">${canEndShift() ? `<button onclick="closeShiftDlg()" class="bg-gold text-black font-black py-2.5 rounded-xl">إنهاء الشيفت</button>` : ''}<button onclick="openShiftReport('${s.id}')" class="bg-darkbg border border-bordergold text-gray-200 font-bold py-2.5 rounded-xl">طباعة تقرير مؤقت</button>${vault ? `<button onclick="drawerToVaultDlg()" class="col-span-2 bg-darkbg border border-amber-700 text-amber-300 font-bold py-2.5 rounded-xl">تسجيل تسليم من الدرج للخزنة</button>` : ''}</div></div>
+            <div class="${card}"><div class="flex justify-between items-center"><span class="text-gray-300">في الدرج دلوقتي (كاش) <span class="text-gray-500">- شيفت ${s.no}</span></span><b class="text-gold text-xl">${dwMoney(st.expected)}</b></div>
+              <p class="text-gray-500">إنهاء الشيفت وتفاصيله وتقريره من شاشة "فاتورة جديدة".</p>${vault ? `<button onclick="drawerToVaultDlg()" class="w-full bg-darkbg border border-amber-700 text-amber-300 font-bold py-2.5 rounded-xl">تسجيل تسليم من الدرج للخزنة</button>` : ''}</div>
             ${vault ? `<div class="${card}"><div class="flex justify-between items-center"><h3 class="text-sm font-black text-gold">الخزنة</h3><b class="text-xl ${vaultBalance() < 0 ? 'text-red-400' : 'text-emerald-400'}">${dwMoney(vaultBalance())}</b></div>
               <button onclick="vaultAdjDlg()" class="w-full bg-darkbg border border-bordergold text-gray-200 font-bold py-2 rounded-xl">إيداع / سحب يدوي</button>
               ${mv.map(m => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5"><span class="text-gray-300">${esc(m.label)} <span class="text-gray-500">${esc(String(m.at).length > 10 ? dwDT(m.at) : m.at)}</span></span><b class="${m.amount < 0 ? 'text-red-300' : 'text-emerald-300'}">${m.amount < 0 ? '-' : '+'} ${dwMoney(Math.abs(m.amount))}</b></div>`).join('') || '<p class="text-gray-500">مفيش حركات في الخزنة لسه.</p>'}</div>
