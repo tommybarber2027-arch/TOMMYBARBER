@@ -160,6 +160,10 @@
 
         // ---- المزامنة: dirty = في تعديلات على الجهاز لسه ماوصلتش للسحابة | base = آخر نسخة معروفة في السحابة ----
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
+        // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
+        // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
+        const APP_BUILD = 52, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        let pushDenied = false, migTried = false;
         const isDirty = () => { try { return localStorage.getItem(LS_DIRTY) === '1'; } catch (e) { return false; } };
         const setDirty = v => { try { v ? localStorage.setItem(LS_DIRTY, '1') : localStorage.removeItem(LS_DIRTY); } catch (e) { } };
         const getBase = () => { try { return Number(localStorage.getItem(LS_BASE)) || 0; } catch (e) { return 0; } };
@@ -170,6 +174,7 @@
             let t, c;
             if (!cloudRef) { t = navigator.onLine === false ? 'أوفلاين - محفوظ على الجهاز' : 'جاري الاتصال...'; c = navigator.onLine === false ? 'text-amber-300' : 'text-gray-400'; }
             else if (!cloudOnline || !cloudSynced) { t = isDirty() ? 'أوفلاين - هيترفع لما النت يرجع' : 'أوفلاين'; c = 'text-amber-300'; }
+            else if (pushDenied) { t = 'الرفع مرفوض - حدّث البرنامج'; c = 'text-red-400'; }
             else if (isDirty()) { t = 'جاري الرفع...'; c = 'text-sky-300'; }
             else { t = 'متزامن ✓'; c = 'text-emerald-400'; }
             el.textContent = t; el.className = 'text-[10px] font-bold whitespace-nowrap ' + c;
@@ -183,7 +188,13 @@
             if (!cloudRef || !cloudSynced) return;
             try {
                 const snap = JSON.parse(JSON.stringify(appState)), ts = snap._ts;
-                cloudRef.set(snap).then(() => { setBase(ts); if ((appState._ts || 0) === ts) setDirty(false); setSyncUi(); }).catch(() => { });
+                snap.appVer = APP_BUILD;   // ختم النسخة: القواعد بترفض الكتابة من غير الرقم ده أو لو أقل من الحد الأدنى
+                cloudRef.set(snap).then(() => { pushDenied = false; setBase(ts); if ((appState._ts || 0) === ts) setDirty(false); setSyncUi(); }).catch(err => {
+                    if (err && /permission/i.test(String(err.code || err.message || ''))) {
+                        const first = !pushDenied; pushDenied = true; setSyncUi();
+                        if (first) askBox('لازم تحدّث البرنامج', '<p class="text-gray-200 leading-relaxed text-xs">السحابة رفضت رفع التعديلات من الصفحة دي لأن نسخة البرنامج قديمة أو الربط اتقفل.<br>اقفل البرنامج وافتحه تاني (أو امسح الكاش / اعمل تحديث للصفحة). لو المشكلة فضلت كلّم الدعم.</p>', () => { try { location.reload(); } catch (e) { } }, 'تحديث الصفحة');
+                    }
+                });
             } catch (e) { }
         }
         function saveState(quiet) {
@@ -275,7 +286,7 @@
         }
         function initCloudSync() {
             if (typeof firebase === 'undefined' || !firebase.database) { loadFirebase(); return; }
-            try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); db = firebase.database(); cloudRef = db.ref('tommy_barber_exact_clone_v7'); } catch (e) { }
+            try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); db = firebase.database(); cloudRef = db.ref(CLOUD_NODE); } catch (e) { }
             if (!cloudRef) return;
             try { db.ref('.info/connected').on('value', s => { cloudOnline = s.val() === true; setSyncUi(); if (cloudOnline && cloudSynced && isDirty()) pushCloud(); }); } catch (e) { }
             const em = localStorage.getItem('tb_sync_email'), pw = localStorage.getItem('tb_sync_pass');
@@ -300,10 +311,21 @@
             const m = mv(r, l); try { keepNewerCreds(m.users, r.users); keepNewerCreds(m.users, l.users); } catch (e) { } m._ts = Math.max(r._ts || 0, l._ts || 0) + 1; return m;
         }
         function attachCloud() {
+            // أول مرة المسار الجديد بيبقى فاضي: ننقل له بيانات المسار القديم مرة واحدة (مع حماية من رفع نسخة قديمة بالغلط)
+            const migrateOld = (first, n) => {
+                db.ref(OLD_NODE).once('value').then(s => {
+                    const o = s.val();
+                    if (o) { try { onRemote(o, first); } catch (e) { console.error('migrate', e); } setDirty(true); pushCloud(); }
+                    else if (!startedVirgin || first) saveState();
+                }, () => { if ((n || 0) < 5) setTimeout(() => migrateOld(first, (n || 0) + 1), 4000); else showToast('تعذر نقل البيانات للمسار الجديد. اتأكد من النت وافتح البرنامج تاني', 'error'); });
+            };
             cloudRef.on('value', (snap) => {
                 const remote = snap.val(), first = !cloudSynced; cloudSynced = true; cloudOnline = true; setSyncUi(); if (cloudAuthed) { try { localStorage.setItem('tb_linked_ok', '1'); } catch (x) { } gateHide(); }
                 if (first) setTimeout(() => { try { bpListen(); bpPublish(); bpBadge(); } catch (e) { } }, 1500);
-                if (!remote) { if (!startedVirgin || first) saveState(); return; }
+                if (!remote) { if (migTried) { if (!startedVirgin || first) saveState(); return; } migTried = true; migrateOld(first, 0); return; }
+                onRemote(remote, first);
+            }, () => { cloudSynced = false; setSyncUi(); if (gateOn) gateRender('form', 'الجهاز مش مربوط. اكتب إيميل وباسورد الصالون.'); showToast('الجهاز مش مربوط بالسحابة (صلاحيات). فعّل الربط الآمن', 'error'); });
+            function onRemote(remote, first) {
                 const rt = remote._ts || 0, lt = appState._ts || 0;
                 if (startedVirgin) { applyRemote(remote); return; }          // جهاز جديد/متمسح: ياخد اللي في السحابة ومايرفعش حاجة فوقها
                 if (rt === lt) { if (isDirty() && rt === getBase()) setDirty(false); setSyncUi(); return; }
@@ -319,7 +341,7 @@
                     return;
                 }
                 applyRemote(remote);
-            }, () => { cloudSynced = false; setSyncUi(); if (gateOn) gateRender('form', 'الجهاز مش مربوط. اكتب إيميل وباسورد الصالون.'); showToast('الجهاز مش مربوط بالسحابة (صلاحيات). فعّل الربط الآمن', 'error'); });
+            }
         }
         function applyRemote(remote) {
             isApplyingRemote = true; const prevUsers = startedVirgin ? null : appState.users; startedVirgin = false;
