@@ -101,3 +101,18 @@ html.light #foot-bar .fb-contact{background:#f6f1e3;color:#5b6272}
 .al-card .al-row{margin-top:4px;color:#ddd}
 html.light .al-card{background:#fff;color:#222}html.light .al-card .al-row{color:#444}
 .today-ring{box-shadow:0 0 0 2px var(--color-gold)}
+
+/* أيقونات دائرية بتأثير */
+.ic-fx{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;color:var(--color-gold);background:radial-gradient(circle at 30% 25%,rgba(212,175,55,.35),rgba(212,175,55,.08));border:1px solid rgba(212,175,55,.45);box-shadow:0 0 0 0 rgba(212,175,55,.35);transition:transform .25s ease,box-shadow .25s ease}
+.ic-fx.ic-red{color:#f87171;background:radial-gradient(circle at 30% 25%,rgba(248,113,113,.35),rgba(248,113,113,.08));border-color:rgba(248,113,113,.5);box-shadow:0 0 0 0 rgba(248,113,113,.35)}
+div:hover>.ic-fx,.ic-fx:hover{transform:scale(1.12) rotate(-6deg);box-shadow:0 0 14px 2px rgba(212,175,55,.35)}
+div:hover>.ic-fx.ic-red,.ic-fx.ic-red:hover{box-shadow:0 0 14px 2px rgba(248,113,113,.35)}
+/* زرار واتساب العائم */
+#wa-fab{position:fixed;left:14px;bottom:calc(var(--fb,0px) + 170px);z-index:110;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(145deg,#2fe27a,#128c4a);box-shadow:0 6px 18px rgba(18,140,74,.55);transition:transform .2s ease}
+#wa-fab.hidden{display:none}
+#wa-fab:hover{transform:scale(1.1) rotate(-6deg)}
+#wa-fab::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(47,226,122,.7);animation:waPulse 2.2s ease-out infinite;pointer-events:none}
+@keyframes waPulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@media (min-width:1024px){#wa-fab{bottom:calc(var(--fb,0px) + 20px)}}
+@media print{#wa-fab{display:none!important}}
+@media (prefers-reduced-motion:reduce){#wa-fab::after{animation:none}}

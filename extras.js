@@ -1,51 +1,60 @@
-        // ===================== EXTRAS: الشريط السفلي + تنبيهات الحجوزات =====================
-        // appState.footBar = {enabled,speed:'slow'|'normal'|'fast',items:[...],contactOn,contactLabel,contactPhone}
+        // ===================== EXTRAS: شريط الحجوزات + تنبيهات الحجوزات =====================
+        // appState.footBar = {enabled,speed:'slow'|'normal'|'fast',days} : شريط متحرك بيفكّر بالعملاء الحاجزين (النهارده وبكرة...). مفيش أرقام ولا جمل ثابتة.
         // appState.alerts  = {enabled,onOpen,hourBefore,lead}
-        const FOOT_DEFAULT = { enabled: false, speed: 'normal', contactOn: false, contactLabel: 'للتواصل مع المهندس', contactPhone: '01000746687', items: [] };
-        const fbCfg = () => { if (!appState.footV2) { appState.footV2 = true; appState.footBar = JSON.parse(JSON.stringify(FOOT_DEFAULT)); } const c = appState.footBar = appState.footBar || JSON.parse(JSON.stringify(FOOT_DEFAULT)); c.items = c.items || []; return c; };
+        const FOOT_DEFAULT = { enabled: true, speed: 'normal', days: 2 };
+        const fbCfg = () => { const c = appState.footBar = appState.footBar || JSON.parse(JSON.stringify(FOOT_DEFAULT)); if (!appState.footV3) { appState.footV3 = true; delete c.contactOn; delete c.contactLabel; delete c.contactPhone; delete c.items; if (c.days === undefined) c.days = 2; } return c; };
         const alCfg = () => (appState.alerts = appState.alerts || { enabled: true, onOpen: true, hourBefore: true, lead: 60 });
         let fbIdx = 0, fbAnim = null, fbLast = '';
         const FB_SPEED = { slow: 38, normal: 70, fast: 120 };
+        const fbIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        function fbDayLabel(iso) {
+            const t = getTodayISO(); if (iso === t) return 'النهارده';
+            const d = new Date(t + 'T00:00:00'); d.setDate(d.getDate() + 1); if (iso === fbIso(d)) return 'بكرة';
+            const x = new Date(iso + 'T00:00:00'); return 'يوم ' + x.toLocaleDateString('ar-EG', { weekday: 'long' }) + ' ' + iso.slice(8, 10) + '/' + iso.slice(5, 7);
+        }
+        // نصوص الشريط: كل حجز جاي (النهارده لحد عدد الأيام المحدد) بصيغة "تذكير: فلان حاجز بكرة الساعة كذا"
+        function fbItems() {
+            if (!currentUser || !currentUser.permissions || !currentUser.permissions.bookings) return [];
+            const c = fbCfg(), days = Math.min(14, Math.max(1, Number(c.days) || 2)), today = getTodayISO(), e = new Date(today + 'T00:00:00'); e.setDate(e.getDate() + days - 1);
+            const last = fbIso(e), now = Date.now();
+            return (appState.bookings || []).filter(b => bkActive(b) && b.date >= today && b.date <= last && !(b.date === today && bkStartMs(b) < now - 30 * 60000))
+                .sort((x, y) => bkStartMs(x) - bkStartMs(y))
+                .map(b => `تذكير: ${b.clientName} حاجز ${fbDayLabel(b.date)} الساعة ${bkTime12(b.time)}${b.barberName ? ' مع ' + b.barberName : ''}`);
+        }
         function renderFootBar(force) {
             const bar = document.getElementById('foot-bar'); if (!bar) return;
-            const c = fbCfg(), sig = JSON.stringify([c.enabled, c.speed, c.contactOn, c.contactLabel, c.contactPhone, c.items]);
+            const c = fbCfg(), items = c.enabled ? fbItems() : [], sig = JSON.stringify([c.enabled, c.speed, items]);
             if (!force && sig === fbLast) return; fbLast = sig;
             if (fbAnim) { try { fbAnim.cancel(); } catch (e) { } fbAnim = null; }
-            document.documentElement.classList.toggle('has-foot', !!c.enabled);
-            if (!c.enabled) { bar.classList.add('hidden'); return; }
-            bar.classList.remove('hidden');
-            const phone = String(c.contactPhone || '').trim();
-            bar.innerHTML = (c.contactOn && phone ? `<div class="fb-contact"><span>${esc(c.contactLabel || 'للتواصل')}</span><a href="tel:${esc(phone)}" dir="ltr">${esc(phone)}</a></div>` : '') + `<div class="fb-track"><span id="fb-text"></span></div>`;
+            document.documentElement.classList.toggle('has-foot', !!items.length);
+            if (!items.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+            bar.classList.remove('hidden'); bar._items = items;
+            bar.innerHTML = `<div class="fb-contact"><span>🔔 حجوزات جاية</span></div><div class="fb-track"><span id="fb-text"></span></div>`;
             fbIdx = 0; fbNext();
         }
         function fbNext() {
-            const c = fbCfg(), el = document.getElementById('fb-text'), tr = el && el.parentElement; if (!el || !c.enabled) return;
-            const items = (c.items || []).filter(x => String(x).trim()); if (!items.length) { el.textContent = ''; return; }
+            const bar = document.getElementById('foot-bar'), el = document.getElementById('fb-text'), tr = el && el.parentElement; if (!bar || !el || !fbCfg().enabled) return;
+            const items = bar._items || []; if (!items.length) { el.textContent = ''; return; }
             el.textContent = items[fbIdx % items.length]; fbIdx++;
-            const w = el.offsetWidth, tw = tr.clientWidth, pps = FB_SPEED[c.speed] || 70;
+            const w = el.offsetWidth, tw = tr.clientWidth, pps = FB_SPEED[fbCfg().speed] || 70;
             if (fbAnim) { try { fbAnim.cancel(); } catch (e) { } }
             fbAnim = el.animate([{ transform: `translateX(${tw}px)` }, { transform: `translateX(${-w}px)` }], { duration: Math.max(3000, (w + tw) / pps * 1000), easing: 'linear' });
             fbAnim.onfinish = fbNext;
         }
         function fbSet(k, v) { fbCfg()[k] = v; saveState(); renderFootBar(); }
-        function fbItem(i, v) { fbCfg().items[i] = v; saveState(); renderFootBar(); }
-        function fbDel(i) { fbCfg().items.splice(i, 1); saveState(); renderFootBar(); renderExtrasSettings(); }
-        function fbAdd() { const e = document.getElementById('fb-new'), v = e.value.trim(); if (!v) return; fbCfg().items.push(v); saveState(); renderFootBar(); renderExtrasSettings(); }
-        function fbReset() { askConfirm('ترجّع الأذكار والإعدادات الافتراضية للشريط؟', () => { appState.footBar = JSON.parse(JSON.stringify(FOOT_DEFAULT)); saveState(); renderFootBar(true); renderExtrasSettings(); }, 'رجّع'); }
+        setInterval(() => { try { renderFootBar(); } catch (e) { } }, 60000);
+        const IC_BELL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>', IC_ALERT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
         function alSet(k, v) { alCfg()[k] = v; saveState(); }
         function renderExtrasSettings() {
             const root = document.getElementById('set-p-extras'); if (!root) return;
             if (!currentUser?.permissions?.settings) { root.innerHTML = ''; return; }
             const c = fbCfg(), a = alCfg(), inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white', card = 'bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs', chk = (on, fn, txt) => `<label class="flex items-center gap-2 text-gray-100"><input type="checkbox" ${on ? 'checked' : ''} onchange="${fn}" class="accent-gold w-4 h-4"> ${txt}</label>`;
             root.innerHTML = `<div class="space-y-3 max-w-2xl">
-              <div class="${card}"><h3 class="text-sm font-black text-gold">الشريط السفلي</h3>${chk(c.enabled, "fbSet('enabled',this.checked)", 'تشغيل الشريط')}
-                <div class="grid grid-cols-2 gap-2"><div><label class="block text-gray-400 mb-1">سرعة الحركة</label><select onchange="fbSet('speed',this.value)" class="${inp}"><option value="slow" ${c.speed === 'slow' ? 'selected' : ''}>بطيئة</option><option value="normal" ${c.speed === 'normal' ? 'selected' : ''}>متوسطة</option><option value="fast" ${c.speed === 'fast' ? 'selected' : ''}>سريعة</option></select></div></div>
-                ${chk(c.contactOn, "fbSet('contactOn',this.checked)", 'إظهار رقم التواصل ثابت في الشريط')}
-                <div class="grid grid-cols-2 gap-2"><input value="${esc(c.contactLabel)}" onchange="fbSet('contactLabel',this.value.trim())" placeholder="عنوان (مثلاً: للتواصل مع المهندس)" class="${inp}"><input dir="ltr" value="${esc(c.contactPhone)}" onchange="fbSet('contactPhone',this.value.trim())" placeholder="رقم التواصل" class="${inp}"></div>
-                <div class="space-y-2"><b class="text-white">الجمل المتحركة (بتتبدل واحدة واحدة)</b>${c.items.map((t, i) => `<div class="flex gap-2"><input value="${esc(t)}" onchange="fbItem(${i},this.value.trim())" class="${inp}"><button onclick="fbDel(${i})" class="px-3 rounded-xl border border-red-800 text-red-300 font-black">حذف</button></div>`).join('') || '<p class="text-gray-500">مفيش جمل. الشريط هيعرض رقم التواصل بس.</p>'}
-                  <div class="flex gap-2"><input id="fb-new" placeholder="اكتب جملة جديدة..." class="${inp}"><button onclick="fbAdd()" class="px-4 bg-gold text-black font-black rounded-xl">إضافة</button></div></div>
-                <button onclick="fbReset()" class="w-full bg-darkbg border border-bordergold text-gray-300 font-bold py-2 rounded-xl">رجّع الافتراضي</button></div>
-              <div class="${card}"><h3 class="text-sm font-black text-gold">تنبيهات الحجوزات</h3>${chk(a.enabled, "alSet('enabled',this.checked)", 'تشغيل التنبيهات')}${chk(a.onOpen, "alSet('onOpen',this.checked)", 'تنبيه حجوزات النهارده أول ما أفتح البرنامج')}${chk(a.hourBefore, "alSet('hourBefore',this.checked)", 'تنبيه قبل كل ميعاد')}
+              <div class="${card}"><div class="flex items-center gap-2"><span class="ic-fx">${IC_BELL}</span><h3 class="text-sm font-black text-gold">شريط الحجوزات</h3></div>
+                <p class="text-gray-400 leading-relaxed">شريط متحرك تحت الشاشة بيفكّرك بالعملاء الحاجزين، مثلاً: "تذكير: أحمد حاجز بكرة الساعة 5:00 م". بيظهر بس لو في حجوزات جاية، ولمن عنده صلاحية الحجوزات.</p>${chk(c.enabled, "fbSet('enabled',this.checked)", 'تشغيل الشريط')}
+                <div class="grid grid-cols-2 gap-2"><div><label class="block text-gray-400 mb-1">سرعة الحركة</label><select onchange="fbSet('speed',this.value)" class="${inp}"><option value="slow" ${c.speed === 'slow' ? 'selected' : ''}>بطيئة</option><option value="normal" ${c.speed === 'normal' ? 'selected' : ''}>متوسطة</option><option value="fast" ${c.speed === 'fast' ? 'selected' : ''}>سريعة</option></select></div>
+                <div><label class="block text-gray-400 mb-1">يعرض حجوزات كام يوم</label><input type="number" min="1" max="14" value="${Number(c.days) || 2}" onchange="fbSet('days',Math.min(14,Math.max(1,Number(this.value)||2)))" class="${inp}"></div></div></div>
+              <div class="${card}"><div class="flex items-center gap-2"><span class="ic-fx">${IC_ALERT}</span><h3 class="text-sm font-black text-gold">تنبيهات الحجوزات (نوافذ منبثقة)</h3></div>${chk(a.enabled, "alSet('enabled',this.checked)", 'تشغيل التنبيهات')}${chk(a.onOpen, "alSet('onOpen',this.checked)", 'تنبيه حجوزات النهارده أول ما أفتح البرنامج')}${chk(a.hourBefore, "alSet('hourBefore',this.checked)", 'تنبيه قبل كل ميعاد')}
                 <div><label class="block text-gray-400 mb-1">قبل الميعاد بـ (دقيقة)</label><input type="number" min="5" max="240" value="${a.lead}" onchange="alSet('lead',Number(this.value)||60)" class="${inp}" style="max-width:120px"></div>
                 <p class="text-gray-500 leading-relaxed">التنبيهات بتشتغل طول ما البرنامج مفتوح على الجهاز ومسجّل دخول بمستخدم عنده صلاحية الحجوزات.</p></div></div>`;
         }

@@ -162,7 +162,7 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 57, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 58, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -492,6 +492,8 @@
             const b = document.getElementById('app-brand'); if (b) b.textContent = APP_BRAND;
             const t = document.getElementById('app-tagline'); if (t) t.textContent = APP_TAGLINE;
             const w = document.getElementById('lg-wa'); if (w) w.href = 'https://wa.me/' + SUPPORT_WA;
+            const f = document.getElementById('wa-fab');
+            if (f) { f.href = 'https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، محتاج مساعدة في برنامج الصالون' + ((appState.salonInfo && appState.salonInfo.name) ? ' (' + appState.salonInfo.name + ')' : '')); f.classList.toggle('hidden', !currentUser); }
             let last = ''; try { last = localStorage.getItem('tb_last_user') || ''; } catch (e) { }
             if (!u.value) u.value = last;
         }
@@ -623,7 +625,7 @@
         function renderFeatureCard() {
             const el = document.getElementById('set-feat-card'); if (!el) return;
             const on = partnersOn(), mst = isMaster(currentUser);
-            el.innerHTML = `<h3 class="text-sm font-black text-gold">ميزة الشركاء (حساب التأسيس والتحويلات)</h3>
+            el.innerHTML = `<div class="flex items-center gap-2"><span class="ic-fx"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><path d="M17 11a3 3 0 1 0 0-6M21 20c0-2.5-1.8-4-4-4.6"/></svg></span><h3 class="text-sm font-black text-gold">ميزة الشركاء (حساب التأسيس والتحويلات)</h3></div>
                 <p class="text-gray-300 leading-relaxed">الحالة: <b class="${on ? 'text-emerald-400' : 'text-gray-400'}">${on ? 'مفعّلة' : 'مقفولة'}</b>. ${on ? 'لو أخفيتها بياناتها بتفضل محفوظة وتقدر ترجّعها بالكود.' : 'الميزة دي لحسابات الشركاء بس، وبتتفعّل بكود من صاحب البرنامج.'}</p>
                 ${!mst ? '<p class="text-gray-500">المدير الأساسي بس هو اللي يتحكم فيها.</p>' : on
                     ? '<button type="button" onclick="featHidePartners()" class="w-full bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl">إخفاء الشركاء</button>'

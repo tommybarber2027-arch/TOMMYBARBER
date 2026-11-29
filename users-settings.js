@@ -149,7 +149,7 @@
         function openResetOperationalModal() {
             if (!isMaster(currentUser)) { showToast('المسح والتصفير للمدير الأساسي بس', 'error'); return; }
             if (!currentUser?.permissions?.settings) { showToast('غير مصرح لك بتنفيذ هذه العملية', 'error'); return; }
-            confirmDanger('بداية جديدة: هيتمسح كل الفواتير (والترقيم يرجع لـ1)، والشيفتات والدرج والخزنة، والمصاريف والسلف، والحضور، والحجوزات، وسجل المراجعة. هيفضل زي ما هو: الحلاقين، العملاء، الخدمات والأسعار، المستخدمين، الإعدادات، والأرشيف.', executeOperationalReset, 'ابدأ من جديد');
+            confirmDanger('حذف جميع الفواتير والمعاملات: هيتمسح كل الفواتير (والترقيم يرجع لـ1)، والشيفتات والدرج والخزنة، والمصاريف والسلف، والحضور، والحجوزات، وسجل المراجعة. هيفضل زي ما هو: الحلاقين، العملاء، الخدمات والأسعار، المستخدمين، الإعدادات، والأرشيف.', executeOperationalReset, 'احذف الكل');
         }
 
         function executeOperationalReset() {
@@ -160,10 +160,10 @@
             appState.shifts = []; appState.vaultAdj = []; appState.vaultBase = 0; appState.bookings = [];
             appState.auditLogs = [];
             window.__handover = false;
-            logAudit('بداية جديدة: تصفير الفواتير والشيفتات والخزنة والمصاريف والحجوزات مع الاحتفاظ بالأساسيات');
+            logAudit('حذف جميع الفواتير والمعاملات مع الاحتفاظ بالأساسيات');
             try { ensureShift(); } catch (e) { }
             saveState(); resetCurrentInvoice(); renderAll(); closeModal('reset-ops-modal');
-            showToast('تمت البداية الجديدة. الأساسيات محفوظة والباقي اتصفّر');
+            showToast('تم حذف الفواتير والمعاملات. الأساسيات محفوظة');
         }
 
         function downloadFullBackup() {

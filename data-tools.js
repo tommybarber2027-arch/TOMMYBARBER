@@ -36,11 +36,13 @@
         function factoryReset() {
             if (!isMaster(currentUser)) { showToast('المسح والتصفير للمدير الأساسي بس', 'error'); return; }
             if (!currentUser?.permissions?.settings) { showToast('غير مصرح لك بتنفيذ هذه العملية', 'error'); return; }
-            confirmDanger('هيتم مسح كل شيء وإرجاع البرنامج لحالته الأولى. حساب المدير وكلمة مروره وكود الاسترجاع بيفضلوا زي ما هم.', () => {
+            confirmDanger('ضبط المصنع: هيتمسح كل المعاملات والأرشيف وأسماء الحلاقين والعملاء والشركاء. هيفضل بس: الخدمات والأقسام، حساب المدير، وبيانات الصالون.', () => {
+                const keep = { catalog: appState.catalog, categories: appState.categories, salonInfo: appState.salonInfo, salonMeta: appState.salonMeta, features: appState.features };
                 const fresh = JSON.parse(JSON.stringify(defaultState));
                 fresh.invoices = []; fresh.clients = []; fresh.advances = []; fresh.auditLogs = []; fresh.barbers = []; fresh.attendanceRecords = {};
                 fresh.expenses = []; fresh.finExpenses = []; fresh.finAdv = []; fresh.attendanceLog = {}; fresh.shifts = []; fresh.vaultAdj = []; fresh.vaultBase = 0; fresh.bookings = []; fresh.archive = []; fresh.lastInvId = 0;
                 fresh.users = appState.users.filter(isMgrUser); fresh.authVersion = 3; fresh._ts = Date.now();
+                fresh.catalog = keep.catalog || []; fresh.categories = keep.categories || []; if (keep.salonInfo) fresh.salonInfo = keep.salonInfo; if (keep.salonMeta) fresh.salonMeta = keep.salonMeta; if (keep.features) fresh.features = keep.features;
                 appState = fresh; migrateAuth();
                 selectedBarberId = null; selectedCategoryId = appState.categories[0]?.id || 'cat_cut';
                 currentUser = null; currentDraft = { items: [], paymentMethod: 'cash', discount: 0 };
