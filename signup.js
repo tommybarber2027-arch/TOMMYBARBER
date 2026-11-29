@@ -85,10 +85,10 @@ function suRenderList() {
     el.classList.toggle('hidden', !show); if (!show) return; el.dataset.loaded = '1';
     el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-400">جاري التحميل...</p>';
     firebase.database().ref('signups').once('value').then(s => {
-        const o = s.val() || {}, rows = Object.keys(o).map(k => o[k]).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const o = s.val() || {}, rows = Object.keys(o).map(k => Object.assign({ uid: k }, o[k])).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         el.innerHTML = `<h3 class="text-sm font-black text-gold">الصالونات المسجّلة (${rows.length})</h3>` + (rows.length ? rows.map(r => {
             const d = new Date(r.createdAt || 0), left = Math.ceil(((r.trialEnds || 0) - Date.now()) / 864e5);
-            return `<div class="border-t border-bordergold/40 pt-2 flex items-center justify-between gap-2"><div><b class="text-white">${esc(r.name)}</b><div class="text-gray-400">${esc(r.country)} - ${esc(r.city)} • ${d.toLocaleDateString('en-GB')} • ${left > 0 ? 'باقي ' + left + ' يوم تجربة' : 'انتهت التجربة'}</div></div><a href="https://wa.me/${String(r.wa || '').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" dir="ltr" class="text-[#25D366] font-bold shrink-0">${esc(r.wa)}</a></div>`;
+            return `<div class="border-t border-bordergold/40 pt-2 flex items-center justify-between gap-2"><div><b class="text-white">${esc(r.name)}</b><div class="text-gray-400">${esc(r.country)} - ${esc(r.city)} • ${d.toLocaleDateString('en-GB')} • ${left > 0 ? 'باقي ' + left + ' يوم تجربة' : 'انتهت التجربة'}</div></div><div class="shrink-0 text-left" dir="ltr"><a href="https://wa.me/${String(r.wa || '').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" class="text-[#25D366] font-bold">${esc(r.wa)}</a><div class="text-gold font-black select-all">${actCode(r.uid)}</div></div></div>`;
         }).join('') : '<p class="text-gray-500">لسه مفيش صالونات اتسجلت.</p>');
     }).catch(() => { el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-500">مش قادر أقرا القايمة. اتأكد من نشر القواعد الجديدة.</p>'; });
 }
