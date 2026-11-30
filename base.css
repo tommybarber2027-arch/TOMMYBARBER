@@ -55,3 +55,26 @@ body.acc-in .nav-btn[data-perm="partners"]{display:none!important}
 .pm-b.on .pm-ic{border-color:#d4af37;box-shadow:0 0 0 2px rgba(212,175,55,.3),0 6px 14px rgba(212,175,55,.28);transform:translateY(-1px)}
 .pm-b.on .pm-l{color:#f0d77a}
 .pm-b.on:before{content:"\2713";position:absolute;top:0;right:calc(50% - 38px);z-index:2;width:15px;height:15px;border-radius:50%;background:#d4af37;color:#000;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+/* مقدمة التطبيق v9.6: مقص بيقص ← اللوجو ← الاسم */
+#splash .isc{position:absolute;top:calc(50% - 150px);left:50%;width:150px;height:150px;margin-left:-75px;fill:#D8B454;stroke:#D8B454;stroke-width:3;z-index:3;animation:iscOut .5s 1.9s forwards;filter:drop-shadow(0 0 10px rgba(216,180,84,.5))}
+#splash .isc circle{fill:none}#splash .isc .pv{fill:#0b0a07;stroke:#ffe9a3}
+#splash .isc .b{transform-origin:100px 100px;transform-box:view-box}
+#splash .isc .b1{animation:snip1 .9s .2s ease-in-out 2 both,iscIn .5s both}
+#splash .isc .b2{animation:snip2 .9s .2s ease-in-out 2 both,iscIn .5s both}
+@keyframes snip1{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(-26deg)}}
+@keyframes snip2{0%,100%{transform:rotate(2deg)}50%{transform:rotate(26deg)}}
+@keyframes iscIn{from{opacity:0}to{opacity:1}}
+@keyframes iscOut{to{opacity:0;transform:translateY(-14px) scale(.8)}}
+#splash .isp{position:absolute;top:calc(50% - 76px);left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#ffe9a3,transparent);transform:scaleX(0);animation:cutLine .7s 1.1s ease-out forwards;z-index:2}
+@keyframes cutLine{0%{transform:scaleX(0);opacity:1}70%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+#splash .sp-ring{opacity:0;transform:scale(.6);animation:ringIn .8s 1.5s cubic-bezier(.2,.9,.25,1.2) forwards,spRot 6s linear infinite}
+@keyframes ringIn{to{opacity:1;transform:scale(1)}}
+#splash .iword{display:flex;gap:4px;align-items:center;direction:ltr;margin-top:22px;font:900 30px/1 Georgia,'Times New Roman',serif;color:#D8B454;letter-spacing:.08em}
+#splash .iword span{opacity:0;transform:translateY(16px);animation:ltr .5s calc(2.2s + var(--i)*.07s) cubic-bezier(.2,.9,.3,1) forwards}
+#splash .iword em{width:10px}
+@keyframes ltr{to{opacity:1;transform:none}}
+#splash .ipole{width:130px;height:9px;border-radius:9px;margin-top:14px;border:1px solid #D8B454;background:repeating-linear-gradient(115deg,#D8B454 0 8px,#0b0a07 8px 16px,#f2e3b0 16px 24px,#0b0a07 24px 32px);background-size:46px 9px;opacity:0;animation:ltr .5s 3s forwards,pole .8s linear infinite}
+@keyframes pole{to{background-position:46px 0}}
+#splash .sp-tag{opacity:0;animation:fxShim 3.2s linear infinite,ltr .6s 3.2s forwards!important}
+#splash .bar i{animation-duration:4.6s!important}

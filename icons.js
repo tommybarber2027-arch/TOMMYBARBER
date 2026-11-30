@@ -7,7 +7,7 @@
         })();
 
         // Splash Screen Controller
-        (function(){const s=document.getElementById('splash');if(!s)return;let d=0;const go=()=>{if(d)return;d=1;s.classList.add('out');setTimeout(()=>s.remove(),750)};s.addEventListener('click',go);setTimeout(go,2300)})();
+        (function(){const s=document.getElementById('splash');if(!s)return;let d=0;const go=()=>{if(d)return;d=1;s.classList.add('out');setTimeout(()=>s.remove(),750)};s.addEventListener('click',go);setTimeout(go,4700)})();
 
         // PWA: service worker is registered only when served over https (see sw.js)
         (function(){ if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function(){}); })();
