@@ -13,7 +13,7 @@
         const bpS = s => { const c = bpCfg(); return c.services[s.id] = c.services[s.id] || { show: true, price: '', dur: 30 }; };
         const bpSvcDur = id => { const s = bpCfg().services[id]; return s && Number(s.dur) > 0 ? Number(s.dur) : 60; };
         function bpSid() { return cloudNode !== CLOUD_NODE ? cloudNode.slice('salons/'.length) : ''; }
-        const bpPubPath = () => bpSid() ? 'booking_public_s/' + bpSid() : 'booking_public', bpReqPath = () => bpSid() ? 'booking_requests_s/' + bpSid() : 'booking_requests';
+        const bpPubPath = () => bpSid() ? 'booking_public_s/' + bpSid() : 'booking_public', bpReqPath = () => bpSid() ? 'booking_requests_s/' + bpSid() : 'booking_requests', bpRatePath = () => bpSid() ? 'barber_ratings_s/' + bpSid() : 'barber_ratings';
         function bpLink() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'book.html' + (bpSid() ? '?s=' + bpSid() : ''); }
         const BP_SOC = [['insta', 'انستجرام', 'اسم الحساب أو الرابط', h => 'https://instagram.com/' + h.replace(/^@/, '')], ['tiktok', 'تيك توك', 'اسم الحساب أو الرابط', h => 'https://www.tiktok.com/@' + h.replace(/^@/, '')], ['facebook', 'فيسبوك', 'رابط الصفحة', h => 'https://facebook.com/' + h], ['youtube', 'يوتيوب', 'رابط القناة', h => 'https://youtube.com/' + h], ['gpage', 'صفحتنا على جوجل', 'رابط صفحة النشاط على جوجل', h => h], ['google', 'تقييم جوجل (قيّمنا)', 'رابط التقييم على جوجل', h => h], ['whatsapp', 'واتساب', 'رقم واتساب', h => 'https://wa.me/' + (String(h).replace(/\D/g, '').replace(/^0/, '20'))], ['maps', 'الموقع على الخريطة', 'رابط جوجل ماب', h => h]];
         function bpSocial() { const s = (bpCfg().social = bpCfg().social || {}), o = {}; BP_SOC.forEach(([k, , , f]) => { const v = String(s[k] || '').trim(); if (!v) return; const u = /^https?:\/\//i.test(v) ? v : f(v); if (/^https?:\/\//i.test(u)) o[k] = u; }); return o; }
@@ -37,7 +37,7 @@
         // ---------- receive customer requests ----------
         function bpListen() {
             if (!db || bpListening) return; bpListening = true;
-            db.ref(bpReqPath()).on('value', snap => bpImport(snap.val() || {}), () => { showToast('مش قادر أقرا طلبات الحجز من السحابة. راجع الربط الآمن أو القواعد', 'error'); });
+            db.ref(bpRatePath()).on('value', snap => { try { bpRateImport(snap.val() || {}); } catch (e) { console.error(e); } }, () => { }); db.ref(bpReqPath()).on('value', snap => bpImport(snap.val() || {}), () => { showToast('مش قادر أقرا طلبات الحجز من السحابة. راجع الربط الآمن أو القواعد', 'error'); });
         }
         function bpPull() {
             if (!db) { showToast('مفيش اتصال بالسحابة', 'error'); return; }
@@ -217,3 +217,28 @@ function bpSave() {
     appState.bookingPage = d; saveState(); try { renderAll(); } catch (e) { } renderBookingSettings(); bpPublish(true); showToast('تم حفظ إعدادات الحجز ونشرها');
 }
 function bpCancel() { bpD = null; renderBookingSettings(); showToast('اتلغت التعديلات'); }
+
+// ---------- تقييمات العملاء للحلاقين من صفحة الحجز ----------
+function bpRateImport(all) {
+    appState.ratings = appState.ratings || []; appState.rtSeen = appState.rtSeen || []; let added = 0, pend = 0;
+    Object.keys(all).forEach(k => {
+        if (appState.rtSeen.includes(k)) return; const r = all[k] || {}, stars = Number(r.stars);
+        if (!(stars >= 1 && stars <= 5) || !r.barberId || !r.phone) return;
+        const verified = appState.invoices.some(i => !i.deleted && i.barberId === r.barberId && String(i.clientPhone || '').replace(/\D/g, '') === String(r.phone).replace(/\D/g, ''));
+        appState.ratings.push({ id: k, barberId: String(r.barberId).slice(0, 40), stars, comment: bpClean(r.comment || '', 200), name: bpClean(r.name || '', 60), phone: String(r.phone), at: new Date(Number(r.createdAt) || Date.now()).toISOString(), ok: verified, web: true });
+        appState.rtSeen.push(k); added++; if (!verified) pend++;
+    });
+    if (appState.rtSeen.length > 1500) appState.rtSeen = appState.rtSeen.slice(-1000);
+    if (added) { saveState(); showToast(pend ? `وصل ${added} تقييم (${pend} منتظر موافقتك)` : `وصل ${added} تقييم جديد`); try { renderAll(); bpSchedule(); } catch (e) { } }
+}
+function bpRtAct(id, ok) { const a = appState.ratings || [], x = a.find(z => z.id === id); if (!x) return; if (ok) x.ok = true; else a.splice(a.indexOf(x), 1); saveState(); try { renderBookingSettings(); bpSchedule(); renderAll(); } catch (e) { } }
+(function () {
+    const r = window.renderBookingSettings; if (typeof r !== 'function') return;
+    window.renderBookingSettings = renderBookingSettings = function () {
+        const out = r.apply(this, arguments); const root = document.getElementById('bk-set-root'); if (!root || !root.firstElementChild || !currentUser?.permissions?.settings) return out;
+        const pend = (appState.ratings || []).filter(x => !x.ok), ok = (appState.ratings || []).filter(x => x.ok).slice(-6).reverse(), nm = id => (appState.barbers.find(b => b.id === id) || {}).name || '؟';
+        const row = (x, p) => `<div class="border-t border-bordergold/40 pt-2 space-y-1"><div class="flex justify-between"><b class="text-white">${esc(nm(x.barberId))}</b><span class="text-gold">${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}</span></div><div class="text-gray-400">${esc(x.name || x.phone)}${x.comment ? ' - ' + esc(x.comment) : ''}</div>${p ? `<div class="flex gap-2"><button onclick="bpRtAct('${x.id}',true)" class="px-3 py-1 rounded-lg bg-emerald-950/60 text-emerald-300 font-black">قبول</button><button onclick="bpRtAct('${x.id}',false)" class="px-3 py-1 rounded-lg border border-red-900/60 text-red-300 font-black">حذف</button></div>` : `<button onclick="bpRtAct('${x.id}',false)" class="text-[11px] text-red-300">حذف</button>`}</div>`;
+        root.firstElementChild.insertAdjacentHTML('beforeend', `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs"><h3 class="text-sm font-black text-white">تقييمات العملاء للحلاقين</h3><p class="text-gray-400 leading-relaxed">العميل بيقيّم الحلاق من صفحة الحجز. التقييم من عميل زاره فعلاً (رقمه عنده فاتورة مع الحلاق ده) بيتحسب لوحده، والباقي بيستنى موافقتك هنا.</p>${pend.length ? `<div class="text-amber-300 font-bold">منتظرة موافقتك (${pend.length})</div>${pend.map(x => row(x, true)).join('')}` : '<div class="text-gray-500">مفيش تقييمات منتظرة.</div>'}${ok.length ? `<div class="text-gray-300 font-bold pt-2">آخر التقييمات المعتمدة</div>${ok.map(x => row(x, false)).join('')}` : ''}</div>`);
+        try { bpBar(); } catch (e) { } return out;
+    };
+})();

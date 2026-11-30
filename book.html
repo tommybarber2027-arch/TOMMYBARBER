@@ -43,6 +43,10 @@ h1{margin:8px 0 0;font-size:21px;font-weight:900;color:var(--gold);letter-spacin
 .soc a.si{display:flex;flex-direction:column;align-items:center;gap:5px;width:58px;text-decoration:none;color:var(--mut);font-size:11px;font-weight:700}
 .soc .ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .soc a.no{opacity:.55}
+.b .rb{display:inline-block;margin-top:6px;font-size:11.5px;color:var(--gold);border:1px solid var(--gold2);border-radius:999px;padding:3px 12px;font-weight:700;background:none;font-family:inherit}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line2);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.stars{display:flex;justify-content:center;gap:8px;direction:ltr;font-size:40px;margin:10px 0 14px}.stars span{cursor:pointer;color:#555}.stars span.on{color:var(--gold)}
 .svc img{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:0 0 auto}
 .svc{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:8px;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;cursor:pointer;transition:.2s}
 .svc .ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:transparent;font-size:14px;font-weight:900}
@@ -143,6 +147,16 @@ maps:'<svg viewBox="0 0 24 24" width="22" height="22" fill="#ea4335"><path d="M1
 const L=[['facebook','فيسبوك','#1877F2'],['instagram','انستجرام','linear-gradient(45deg,#f9a03c,#e1306c,#833ab4)'],['tiktok','تيك توك','#111'],['youtube','يوتيوب','#e00'],['whatsapp','واتساب','#25D366'],['google','جوجل','#fff'],['review','قيّمنا','#1b1608'],['maps','الموقع','#fff']];
 const key={instagram:'insta',review:'google',google:'gpage'};
 $('soc').innerHTML=L.map(x=>{const k=key[x[0]]||x[0];let u=s[k]||'';const ok=/^https?:\/\//.test(u);return '<a class="si'+(ok?'':' no')+'" '+(ok?'href="'+esc(u)+'" target="_blank" rel="noopener"':'href="#" onclick="return false"')+'><span class="ic" style="background:'+x[2]+(x[0]==='review'?';border:1.5px solid #D9B44A':'')+'">'+I[x[0]]+'</span><span class="lb">'+x[1]+'</span></a>'}).join('')}
+const RT=SID?'barber_ratings_s/'+SID:'barber_ratings';
+function rateDlg(id){const b=(P.barbers||[]).find(x=>x.id===id);if(!b)return;let st=0;const o=document.createElement('div');o.className='ov';
+  o.innerHTML='<div class="sheet"><h2 style="margin:0;font-size:18px;font-weight:900;text-align:center">قيّم '+esc(b.name)+'</h2><div class="hint mut" style="margin-top:4px">رأيك بيساعدنا ويساعد غيرك</div><div class="stars" id="rs">'+[1,2,3,4,5].map(n=>'<span data-n="'+n+'">★</span>').join('')+'</div><input class="t" id="rn" placeholder="اسمك" maxlength="60"><input class="t" id="rp" placeholder="رقم الموبايل (01xxxxxxxxx)" inputmode="tel" dir="ltr" maxlength="14"><textarea class="t" id="rc" rows="2" placeholder="تعليق (اختياري)" maxlength="200"></textarea><div class="err" id="re"></div><button class="btn full" id="rg">إرسال التقييم</button><button class="back" id="rx" style="width:100%;text-align:center;margin-top:8px">إلغاء</button></div>';
+  document.body.appendChild(o);o.querySelectorAll('#rs span').forEach(s=>s.onclick=()=>{st=Number(s.dataset.n);o.querySelectorAll('#rs span').forEach(x=>x.classList.toggle('on',Number(x.dataset.n)<=st))});
+  o.querySelector('#rx').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+  o.querySelector('#rg').onclick=async()=>{const er=o.querySelector('#re'),name=o.querySelector('#rn').value.trim(),phone=digits(o.querySelector('#rp').value).replace(/[\s-]/g,''),comment=o.querySelector('#rc').value.trim();er.textContent='';
+    if(!st){er.textContent='اختار عدد النجوم';return}if(!/^01[0-9]{9}$/.test(phone)){er.textContent='اكتب رقم موبايل صحيح من 11 رقم';return}
+    const g=o.querySelector('#rg');g.disabled=true;g.textContent='جاري الإرسال...';
+    try{await db.ref(RT+'/'+phone+'_'+id).set({phone,barberId:id,name,stars:st,comment,createdAt:firebase.database.ServerValue.TIMESTAMP});o.querySelector('.sheet').innerHTML='<div class="msg"><div class="big">🙏</div><h2 style="color:var(--ok)">شكراً لتقييمك</h2><p class="mut">وصل تقييمك لـ '+esc(b.name)+'.</p><button class="btn full" onclick="this.closest(\'.ov\').remove()">تمام</button></div>'}
+    catch(e){g.disabled=false;g.textContent='إرسال التقييم';er.textContent=/permission/i.test(e.message||'')?'إنت قيّمت الحلاق ده قبل كده. شكراً ليك.':'حصلت مشكلة. جرّب تاني بعد شوية.'}}}
 const STEPS=['الحلاق','الخدمة','الموعد','بياناتك'];let step=1;
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const hasSvc=()=>Object.keys(sel.svc).some(k=>sel.svc[k]);
@@ -158,7 +172,7 @@ function render(){
   if(step>1)h+='<button class="back" id="bk">→ رجوع</button>';
   let foot='';
   if(step===1){
-    h+='<div class="card"><h2>اختار الحلاق</h2><div class="hint">اضغط على الحلاق اللي تحب تحجز معاه</div><div class="barbers">'+bs.map(b=>{const off=!b.available;return '<div class="b'+(sel.barber===b.id?' on':'')+(off?' off':'')+'" data-b="'+esc(b.id)+'">'+(b.photo?'<img src="'+esc(b.photo)+'" alt="">':'<div class="ph">'+esc((b.name||'?').charAt(0))+'</div>')+'<div class="n">'+esc(b.name)+'</div>'+(b.ratingN?'<div class="rt">★ '+Number(b.rating).toFixed(1)+' <small>('+b.ratingN+' تقييم)</small></div>':'')+(off?'<div class="tag">مش متاح حالياً</div>':(b.bio?'<div class="bio">'+esc(b.bio)+'</div>':''))+'</div>'}).join('')+'</div></div>';
+    h+='<div class="card"><h2>اختار الحلاق</h2><div class="hint">اضغط على الحلاق اللي تحب تحجز معاه</div><div class="barbers">'+bs.map(b=>{const off=!b.available;return '<div class="b'+(sel.barber===b.id?' on':'')+(off?' off':'')+'" data-b="'+esc(b.id)+'">'+(b.photo?'<img src="'+esc(b.photo)+'" alt="">':'<div class="ph">'+esc((b.name||'?').charAt(0))+'</div>')+'<div class="n">'+esc(b.name)+'</div>'+(b.ratingN?'<div class="rt">★ '+Number(b.rating).toFixed(1)+' <small>('+b.ratingN+' تقييم)</small></div>':'')+(off?'<div class="tag">مش متاح حالياً</div>':(b.bio?'<div class="bio">'+esc(b.bio)+'</div>':''))+'<button class="rb" data-r="'+esc(b.id)+'">★ قيّمه</button></div>'}).join('')+'</div></div>';
   }else if(step===2){
     h+='<div class="card"><h2>اختار الخدمة</h2><div class="hint">تقدر تختار أكتر من خدمة</div>'+sv.map(s=>'<div class="svc'+(sel.svc[s.id]?' on':'')+'" data-s="'+esc(s.id)+'"><span class="ck">✓</span>'+(s.photo?'<img src="'+esc(s.photo)+'" alt="">':'')+'<span class="nm">'+esc(s.name)+'<div class="du">'+(Number(s.dur)||30)+' دقيقة</div></span><span class="pr">'+(Number(s.price)||0)+' <small>ج.م</small></span></div>').join('')+'</div>';
     foot='<div class="tot">'+(hasSvc()?t.d+' دقيقة<b>'+t.p+' ج.م</b>':'اختار خدمة للمتابعة')+'</div><button class="btn" id="nx"'+(hasSvc()?'':' disabled')+'>التالي</button>';
@@ -178,6 +192,7 @@ function render(){
   fb.style.display=foot?'block':'none';fb.innerHTML=foot?'<div class="in">'+foot+'</div>':'';
   A.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{const g=Number(e.dataset.g);if(g<step){step=g;render()}});
   const bk=$('bk');if(bk)bk.onclick=()=>{step--;render();scrollTo(0,0)};
+  A.querySelectorAll('[data-r]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();rateDlg(e.dataset.r)});
   A.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const b=bs.find(x=>x.id===e.dataset.b);if(!b.available)return;if(sel.barber!==b.id){sel.date=sel.time=null}sel.barber=b.id;step=2;render();scrollTo(0,0)});
   A.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{sel.svc[e.dataset.s]=!sel.svc[e.dataset.s];sel.time=null;sel.date=null;render()});
   const nx=document.getElementById('nx');if(nx)nx.onclick=()=>{step=3;render();scrollTo(0,0)};

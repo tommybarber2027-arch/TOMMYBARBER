@@ -26,7 +26,7 @@ function phDemo(key, kind) { phDemoUrl(Math.floor(Math.random() * 20), kind, u =
 function phClear(key) { phSet(key, ''); }
 const phImg = (o, s, kind) => { s = s || 40; const u = o && o.photo; return u ? `<img src="${u}" style="width:${s}px;height:${s}px;border-radius:${kind === 'item' ? '10px' : '12px'};object-fit:cover;flex:0 0 auto">` : ''; };
 // تقييم الحلاق من الفواتير
-function phRate(bid) { const r = appState.invoices.filter(i => !i.deleted && i.barberId === bid && Number(i.rating) > 0); const n = r.length; return { n, avg: n ? r.reduce((s, i) => s + Number(i.rating), 0) / n : 0 }; }
+function phRate(bid) { const r = appState.invoices.filter(i => !i.deleted && i.barberId === bid && Number(i.rating) > 0).map(i => Number(i.rating)).concat((appState.ratings || []).filter(x => x.ok && x.barberId === bid).map(x => Number(x.stars))); const n = r.length; return { n, avg: n ? r.reduce((s, v) => s + v, 0) / n : 0 }; }
 const phStars = a => a ? '★'.repeat(Math.round(a)) + '☆'.repeat(5 - Math.round(a)) : '';
 function phRateDlg(id) {
     const inv = appState.invoices.find(i => i.id === id); if (!inv) return;
