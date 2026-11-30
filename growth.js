@@ -80,7 +80,9 @@ function gwFinCard() {
 // ---------- ربح بعد مرتبات وعمولات الفريق (بيستخدمه توزيع الأرباح) ----------
 function gwPayrollCost(from, to) {
     const inR = x => x && String(x).slice(0, 10) >= from && String(x).slice(0, 10) <= to, invs = appState.invoices.filter(i => !i.deleted && inR(i.date));
-    const months = Math.max(0.0333, (new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 864e5 / 30 + 0.0333);
+    // عدد الشهور بالتقويم: كل شهر بنسبة الأيام اللي في الفترة من أيامه (شهر كامل = 1 بالظبط سواء 28 أو 30 أو 31 يوم)
+    let months = 0; for (let d = new Date(from + 'T12:00:00'), end = new Date(to + 'T12:00:00'); d <= end; d.setDate(d.getDate() + 1)) months += 1 / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    months = Math.max(Math.round(months * 1e6) / 1e6, 0.001);
     let comm = 0, base = 0;
     (appState.barbers || []).forEach(b => { try { const r = calculateStaffPayroll(b, invs); comm += r.totalComm; } catch (e) { } if ((b.payType || '') === 'salary' || Number(b.baseSalary) > 0) base += Number(b.baseSalary || 0) * months; });
     const advs = (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B0A08">
+<title>Fingo Admin - لوحة التحكم</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{--bg:#0b0a08;--card:#14120e;--line:rgba(212,175,55,.28);--gold:#e8c660;--txt:#f3efe4;--mut:#9b9582;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:0 16px 60px}
+button,input,select{font:inherit}
+.wrap{max-width:860px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:18px 0;border-bottom:1px solid var(--line);margin-bottom:16px}
+header img{width:38px;height:38px;border-radius:10px}header h1{font-size:17px;margin:0;color:var(--gold)}header small{display:block;color:var(--mut);font-size:11px}
+header .sp{flex:1}
+.btn{background:#0f0d09;border:1px solid var(--line);color:#ddd;border-radius:10px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer}
+.btn.g{background:var(--gold);color:#000;border-color:var(--gold)}.btn.r{color:var(--bad);border-color:rgba(248,113,113,.5)}.btn:hover{border-color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+input,select{width:100%;background:#0f0d09;border:1px solid var(--line);border-radius:12px;color:#fff;padding:10px 12px}
+label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
+.login{max-width:380px;margin:60px auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.stat b{display:block;font-size:20px;color:var(--gold)}.stat span{font-size:11px;color:var(--mut)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#0f0d09;color:#ccc;font-size:12px;font-weight:700;cursor:pointer}.tab.on{background:var(--gold);color:#000;border-color:var(--gold)}
+.row{border-top:1px solid rgba(212,175,55,.15);padding:12px 0}.row:first-child{border-top:0}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.nm{font-weight:900;font-size:15px}.sub{color:var(--mut);font-size:12px;margin-top:2px;line-height:1.7}
+.st{font-weight:800;font-size:12px}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.chip{display:inline-block;padding:2px 9px;border:1px solid var(--line);border-radius:999px;color:var(--gold);font-size:11px;margin:2px}
+.msg{color:var(--mut);text-align:center;padding:24px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg{background:#12100c;border:1px solid var(--gold);border-radius:18px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+.dlg h3{margin:0 0 10px;color:var(--gold);font-size:15px}.err{color:var(--bad);font-size:12px;margin-top:8px;min-height:16px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#12100c;border:1px solid var(--gold);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;z-index:99;display:none}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="icon-192.png" alt=""><div><h1>Fingo Admin</h1><small>لوحة تحكم صاحب البرنامج</small></div><div class="sp"></div><button class="btn" id="out" style="display:none">خروج</button></header>
+
+<div id="login" class="card login" style="display:none">
+  <h3 style="margin:0 0 6px;color:var(--gold)">تسجيل الدخول</h3>
+  <p style="color:var(--mut);font-size:12px;margin:0 0 6px">الدخول بحساب صاحب البرنامج فقط.</p>
+  <label>الإيميل</label><input id="em" type="email" dir="ltr" autocomplete="username">
+  <label>الباسورد</label><input id="pw" type="password" dir="ltr" autocomplete="current-password">
+  <div class="err" id="lerr"></div>
+  <button class="btn g" id="lgo" style="width:100%;margin-top:6px;padding:11px">دخول</button>
+</div>
+
+<div id="app" style="display:none">
+  <div class="stats" id="stats"></div>
+  <div class="card"><input id="q" placeholder="🔎 ابحث بالاسم أو الإيميل أو التليفون أو المحافظة"><div class="tabs" id="tabs"></div></div>
+  <div class="card" id="list"><div class="msg">جاري التحميل...</div></div>
+</div>
+</div>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyD3NFgHKlVKJbZ4_tBaYQbreDOTdK6QI3I",authDomain:"tommy-barber.firebaseapp.com",databaseURL:"https://tommy-barber-default-rtdb.firebaseio.com",projectId:"tommy-barber",storageBucket:"tommy-barber.firebasestorage.app",messagingSenderId:"401586383604",appId:"1:401586383604:web:f3da40e6960cbe86c44ca1"};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.database(),ADMIN='salon@tommy.com',FOREVER=4102444800000;
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DATA={},TAB='all',Q='';
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)}
+function state(r){const u=Number(r.activeUntil||0);if(!u)return{k:'wait',t:'مستني التفعيل',c:'warn'};if(u>=FOREVER-1e9)return{k:'on',t:'مفعّل دائم',c:'ok'};const d=Math.ceil((u-Date.now())/864e5);return d>0?{k:'on',t:'مفعّل: باقي '+d+' يوم',c:'ok'}:{k:'end',t:'انتهى الاشتراك',c:'bad'}}
+function dlg(html,wire){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="dlg">'+html+'</div>';o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o);wire&&wire(o);return o}
+function parentsMap(){const par={};Object.keys(DATA).forEach(m=>Object.keys(DATA[m].branches||{}).forEach(b=>{(par[b]=par[b]||[]).push(m)}));return par}
+function load(){return db.ref('signups').once('value').then(s=>{DATA=s.val()||{};render()}).catch(e=>{$('list').innerHTML='<div class="msg bad">مش قادر أقرا القايمة. تأكد إنك داخل بحساب صاحب البرنامج وإن القواعد منشورة.</div>'})}
+function render(){
+  const par=parentsMap(),all=Object.keys(DATA).map(k=>Object.assign({uid:k},DATA[k])),mains=all.filter(r=>!par[r.uid]),nb=all.length-mains.length;
+  const cnt=k=>mains.filter(r=>state(r).k===k).length;
+  $('stats').innerHTML=[['الصالونات',mains.length],['مفعّلة',cnt('on')],['مستنية التفعيل',cnt('wait')],['الفروع',nb]].map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+  const tabs=[['all','الكل'],['wait','مستني التفعيل'],['on','مفعّل'],['end','منتهي']];
+  $('tabs').innerHTML=tabs.map(t=>'<button class="tab'+(TAB===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>').join('');
+  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
+  const q=Q.trim().toLowerCase();
+  const rows=mains.filter(r=>(TAB==='all'||state(r).k===TAB)&&(!q||[r.name,r.owner,r.email,r.wa,r.city,r.country].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),n=Object.keys(r.branches||{}).filter(k=>DATA[k]).length,d=new Date(r.createdAt||0);
+    return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div>'+
+    '<div class="acts"><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="7">+أسبوع</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="30">+شهر</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="365">+سنة</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="-1">دائم</button><button class="btn r" data-a="act" data-u="'+r.uid+'" data-d="0">إيقاف</button></div>'+
+    '<div class="acts"><button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
+  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='act')activate(u,Number(b.dataset.d));else if(a==='br')branchDlg(u);else del(u)});
+}
+function activate(uid,days){
+  const cur=Number((DATA[uid]||{}).activeUntil||0),ref=db.ref('signups/'+uid+'/activeUntil');
+  if(days===0)return ref.remove().then(()=>{toast('تم الإيقاف');load()}).catch(()=>toast('فشل. تأكد من القواعد'));
+  const v=days<0?FOREVER:Math.max(Date.now(),cur>=FOREVER-1e9?0:cur)+days*864e5;
+  ref.set(v).then(()=>{toast('تم التفعيل');load()}).catch(()=>toast('فشل. تأكد من القواعد'));
+}
+function branchDlg(uid){
+  const me=DATA[uid]||{},cur=me.branches||{},par=parentsMap(),taken=new Set(Object.keys(par));
+  const others=Object.keys(DATA).filter(k=>k!==uid&&!cur[k]&&!taken.has(k)&&!Object.keys(DATA[k].branches||{}).length);
+  const rows=Object.keys(cur).map(k=>{const r=DATA[k]||{},st=state(r);return '<div class="row"><div class="top"><div><b>'+esc(String(cur[k]))+'</b><div class="sub">'+esc(r.name||k)+(r.email?' • '+esc(r.email):'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div><div class="acts"><button class="btn" data-x="act" data-k="'+k+'" data-d="30">+شهر</button><button class="btn" data-x="act" data-k="'+k+'" data-d="365">+سنة</button><button class="btn" data-x="act" data-k="'+k+'" data-d="-1">دائم</button><button class="btn r" data-x="act" data-k="'+k+'" data-d="0">إيقاف</button><button class="btn" data-x="un" data-k="'+k+'">فك الربط</button><button class="btn r" data-x="del" data-k="'+k+'">🗑 حذف</button></div></div>'}).join('')||'<div class="msg">مفيش فروع مربوطة.</div>';
+  dlg('<h3>🏢 فروع '+esc(me.name||'')+'</h3>'+rows+'<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:6px"><label>أضف فرع (صالون مسجّل مش تابع لحد)</label><select id="bp"><option value="">— اختار الصالون —</option>'+others.map(k=>'<option value="'+k+'">'+esc(DATA[k].name||k)+(DATA[k].email?' - '+esc(DATA[k].email):'')+' ('+state(DATA[k]).t+')</option>').join('')+'</select><label>اسم الفرع</label><input id="bn" placeholder="مثلاً: فرع المنصورة"><div class="acts" style="margin-top:10px"><button class="btn g" id="badd">ربط</button><button class="btn" id="bx">إغلاق</button></div></div>',o=>{
+    o.querySelector('#bx').onclick=()=>o.remove();
+    o.querySelector('#badd').onclick=()=>{const k=o.querySelector('#bp').value,n=o.querySelector('#bn').value.trim();if(!k||!n)return toast('اختار الصالون واكتب اسم الفرع');db.ref('signups/'+uid+'/branches/'+k).set(n).then(()=>{toast('تم ربط الفرع');o.remove();load().then(()=>branchDlg(uid))}).catch(()=>toast('فشل. انشر القواعد الجديدة'))};
+    o.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,x=b.dataset.x;if(x==='act'){const days=Number(b.dataset.d),c=Number((DATA[k]||{}).activeUntil||0),ref=db.ref('signups/'+k+'/activeUntil');(days===0?ref.remove():ref.set(days<0?FOREVER:Math.max(Date.now(),c>=FOREVER-1e9?0:c)+days*864e5)).then(()=>{toast('تم');o.remove();load().then(()=>branchDlg(uid))}).catch(()=>toast('فشل'))}else if(x==='un'){db.ref('signups/'+uid+'/branches/'+k).remove().then(()=>{toast('تم فك الربط');o.remove();load()})}else{o.remove();del(k)}});
+  });
+}
+function del(uid){
+  const me=DATA[uid]||{},kids=Object.keys(me.branches||{}).filter(k=>DATA[k]);
+  dlg('<h3>🗑 حذف '+esc(me.name||'')+'</h3><p style="color:var(--bad);font-size:13px;line-height:1.8">هيتمسح الصالون نهائيًا: بياناته وفواتيره وحجوزاته وصفحة حجزه، وبيتشال من القايمة. مفيش رجوع.</p>'+(kids.length?'<label style="display:flex;gap:8px;align-items:center;color:#fff"><input type="checkbox" id="dk" style="width:18px"> احذف فروعه ('+kids.length+') كمان</label>':'')+'<label>اكتب <b style="color:var(--gold)">حذف</b> للتأكيد</label><input id="dc"><div class="acts" style="margin-top:12px"><button class="btn r" id="dok">حذف نهائي</button><button class="btn" id="dx">إلغاء</button></div>',o=>{
+    o.querySelector('#dx').onclick=()=>o.remove();
+    o.querySelector('#dok').onclick=()=>{if(o.querySelector('#dc').value.trim()!=='حذف')return toast('اكتب كلمة حذف');const all=[uid].concat(o.querySelector('#dk')&&o.querySelector('#dk').checked?kids:[]),up={};
+      all.forEach(u=>{['signups/','salons/','booking_public_s/','booking_requests_s/','barber_ratings_s/'].forEach(p=>{up[p+u]=null});Object.keys(DATA).forEach(m=>{if((DATA[m].branches||{})[u]&&!all.includes(m))up['signups/'+m+'/branches/'+u]=null})});
+      db.ref().update(up).then(()=>{toast('تم الحذف');o.remove();load()}).catch(()=>toast('فشل الحذف. انشر ملف القواعد الجديد الأول'))};
+  });
+}
+$('q').oninput=e=>{Q=e.target.value;render()};
+$('out').onclick=()=>auth.signOut();
+$('lgo').onclick=()=>{$('lerr').textContent='';auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value).catch(()=>{$('lerr').textContent='الإيميل أو الباسورد غلط'})};
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lgo').click()});
+auth.onAuthStateChanged(u=>{
+  if(u&&u.email===ADMIN){$('login').style.display='none';$('app').style.display='block';$('out').style.display='';load()}
+  else{$('app').style.display='none';$('out').style.display=u?'':'none';$('login').style.display='block';if(u){$('lerr').textContent='الحساب ده مش حساب صاحب البرنامج';auth.signOut()}}
+});
+</script>
+</body>
+</html>

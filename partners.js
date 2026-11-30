@@ -103,6 +103,17 @@
             const out = (appState.finExpenses || []).filter(e => inR(e.date) && !e.draw).reduce((t, e) => t + Number(e.amount), 0) + (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
             return { income: ptR(income), out: ptR(out), net: ptR(income - out) };
         }
+        function ptDistRows(v) {
+            const mode = (byId('pd-mode') || {}).value || 'auto', val = id => Number((byId('pd-m-' + id) || {}).value) || 0;
+            if (mode === 'pct') return ptShares().map(s => ({ id: s.id, name: s.name, pct: val(s.id), amt: ptR(v * val(s.id) / 100) }));
+            if (mode === 'amt') return ptShares().map(s => { const a = val(s.id); return { id: s.id, name: s.name, pct: v ? a / v * 100 : 0, amt: ptR(a) }; });
+            return ptShares().map(s => ({ id: s.id, name: s.name, pct: s.pct, amt: ptR(v * s.pct / 100) }));
+        }
+        function ptDistMode() {
+            const mode = byId('pd-mode').value, box = byId('pd-man'); const pe = byId('pd-profit'); if (pe) { if (pe.dataset.mode === 'amt' && mode !== 'amt') pe.dataset.edited = ''; pe.dataset.mode = mode; }
+            const sh = ptShares(); box.innerHTML = mode === 'auto' ? '' : `<div class="space-y-1.5">${sh.map(s => `<div class="flex items-center gap-2"><span class="text-white flex-1">${esc(s.name)}</span><input id="pd-m-${s.id}" type="number" inputmode="decimal" min="0" value="${mode === 'pct' ? ptR(s.pct) : ''}" placeholder="${mode === 'pct' ? '%' : 'مبلغ'}" oninput="ptDistPrev()" class="${ptInp}" style="width:110px"><span class="text-gray-400 w-8">${mode === 'pct' ? '%' : 'ج.م'}</span></div>`).join('')}</div>`;
+            ptDistPrev();
+        }
         function ptDistPrev() {
             const f = byId('pd-from').value, t = byId('pd-to').value, pr = ptProfit(f, t), el = byId('pd-profit');
             const pc = byId('pd-pay').checked ? gwPayrollCost(f, t) : null; if (document.activeElement !== el && !el.dataset.edited) el.value = ptR(pr.net - (pc ? pc.extra : 0));
@@ -110,7 +121,10 @@
             const v = Number(el.value) || 0;
             let cash = 0; try { cash = vaultBalance() + shiftStats(curShift() || ensureShift()).expected; } catch (e) { }
             const over = v - cash; byId('pd-cash').innerHTML = `الفلوس الموجودة فعلاً دلوقتي (خزنة + درج): <b class="text-white">${ptM(cash)}</b>` + (over > 0.5 ? `<div class="text-red-300 mt-1">⚠ الربح اللي هتوزعه أكبر من الفلوس الموجودة بـ ${ptM(over)}. غالباً في مصاريف أو مرتبات لسه مش متسجلة في الفترة دي، أو فلوس اتصرفت قبل كده. راجع قبل ما تعتمد.</div>` : '');
-            byId('pd-rows').innerHTML = ptShares().map(s => `<div class="flex justify-between bg-darkbg rounded-xl px-3 py-2"><span class="text-white">${esc(s.name)} <span class="text-gray-500">(${s.pct.toFixed(1)}%)</span></span><span class="text-left"><b class="${v < 0 ? 'text-red-300' : 'text-gold'}">${ptM(v * s.pct / 100)}</b>${ptOut(s.id) > 0 ? `<div class="text-[11px] text-gray-400">سحب ${ptM(Math.min(Math.max(v * s.pct / 100, 0), ptOut(s.id)))} → يستلم ${ptM(v * s.pct / 100 - Math.min(Math.max(v * s.pct / 100, 0), ptOut(s.id)))}</div>` : ''}</span></div>`).join('');
+            const mode = (byId('pd-mode') || {}).value || 'auto'; let rowsL = ptDistRows(v);
+            if (mode === 'amt') { const sum = ptR(rowsL.reduce((s, x) => s + x.amt, 0)); el.value = sum; el.dataset.edited = '1'; el.readOnly = true; rowsL = ptDistRows(sum); } else el.readOnly = false;
+            const vv = Number(el.value) || 0, pctSum = rowsL.reduce((s, x) => s + x.pct, 0);
+            byId('pd-rows').innerHTML = rowsL.map(s => `<div class="flex justify-between bg-darkbg rounded-xl px-3 py-2"><span class="text-white">${esc(s.name)} <span class="text-gray-500">(${s.pct.toFixed(1)}%)</span></span><span class="text-left"><b class="${vv < 0 ? 'text-red-300' : 'text-gold'}">${ptM(s.amt)}</b>${ptOut(s.id) > 0 ? `<div class="text-[11px] text-gray-400">سحب ${ptM(Math.min(Math.max(s.amt, 0), ptOut(s.id)))} → يستلم ${ptM(s.amt - Math.min(Math.max(s.amt, 0), ptOut(s.id)))}</div>` : ''}</span></div>`).join('') + (mode === 'pct' && pctSum > 100.01 ? `<div class="text-red-300">⚠ مجموع النسب ${pctSum.toFixed(1)}% أكبر من 100%</div>` : '') + (mode === 'pct' && pctSum < 99.99 ? `<div class="text-gray-400">الباقي ${(100 - pctSum).toFixed(1)}% مش هيتوزع (${ptM(vv * (100 - pctSum) / 100)}) ويفضل في الصالون.</div>` : '');
         }
         function ptDistDlg() {
             if (!ptSuper()) { showToast('للمدير الأساسي بس', 'error'); return; }
@@ -118,13 +132,17 @@
             const t = getTodayISO(), m1 = t.slice(0, 8) + '01';
             askBox('توزيع أرباح', `<div class="space-y-2 text-xs"><div class="grid grid-cols-2 gap-2"><div><label class="${ptLbl}">من</label><input id="pd-from" type="date" class="${ptInp}" value="${m1}" onchange="byId('pd-profit').dataset.edited='';ptDistPrev()"></div><div><label class="${ptLbl}">إلى</label><input id="pd-to" type="date" class="${ptInp}" value="${t}" onchange="byId('pd-profit').dataset.edited='';ptDistPrev()"></div></div>
               <label class="flex items-center gap-2 text-gray-200"><input type="checkbox" id="pd-pay" class="accent-gold" checked onchange="byId('pd-profit').dataset.edited='';ptDistPrev()"> اخصم عمولات ومرتبات الفريق (السلف مخصومة قبل كده)</label><p id="pd-info" class="text-gray-300"></p><div><label class="${ptLbl}">الربح اللي هيتوزع (عدّله لو عايز تحسبه بعد المرتبات والعمولات)</label><input id="pd-profit" type="number" inputmode="decimal" class="${ptInp}" oninput="this.dataset.edited='1';ptDistPrev()"></div>
+              <div><label class="${ptLbl}">طريقة التوزيع</label><select id="pd-mode" onchange="ptDistMode()" class="${ptInp}"><option value="auto">تلقائي (حسب رأس المال / الحصص)</option><option value="pct">يدوي: أحدد نسبة كل شريك %</option><option value="amt">يدوي: أحدد مبلغ كل شريك</option></select><div id="pd-man" class="mt-2"></div></div>
               <div class="space-y-1.5" id="pd-rows"></div><p id="pd-cash" class="text-gray-300 bg-darkbg rounded-xl p-2"></p><p class="text-gray-500 leading-relaxed">المبلغ اللي جنب كل اسم = نصيبه من الربح اللي هيتوزع (مش فلوس موجودة في الخزنة). الربح الافتراضي = كسبت − صرفت (من التقارير) − عمولات ومرتبات الفريق لو العلامة متعلمة. النسب حسب ${d.basis === 'target' ? 'الحصص المتفق عليها' : 'اللي كل شريك دفعه فعلاً في رأس المال'}.</p></div>`, () => {
                 const f = byId('pd-from').value, to = byId('pd-to').value, v = ptR(byId('pd-profit').value);
                 if (!f || !to || f > to) { showToast('راجع التواريخ', 'error'); return false; }
                 if (!v) { showToast('مفيش ربح يتوزع', 'error'); return false; }
                 if (d.dist.some(x => f <= x.to && to >= x.from)) { showToast('الفترة دي (أو جزء منها) اتوزعت قبل كده', 'error'); return false; }
-                const rows = ptShares().map(s => { const amt = ptR(v * s.pct / 100), ded = ptR(Math.min(Math.max(amt, 0), Math.max(0, ptOut(s.id)))); return { id: s.id, pct: ptR(s.pct), amt, ded, pay: ptR(amt - ded), paid: false }; });
-                d.dist.unshift({ id: ptId(), at: new Date().toISOString(), from: f, to, profit: v, basis: d.basis === 'target' ? 'target' : 'paid', rows });
+                const mode = byId('pd-mode').value, dr = ptDistRows(v), pSum = dr.reduce((s, x) => s + x.pct, 0);
+                if (mode === 'pct' && pSum > 100.01) { showToast('مجموع النسب أكبر من 100%', 'error'); return false; }
+                if (mode !== 'auto' && dr.every(x => !x.amt)) { showToast('اكتب النسب أو المبالغ', 'error'); return false; }
+                const rows = dr.map(s => { const amt = s.amt, ded = ptR(Math.min(Math.max(amt, 0), Math.max(0, ptOut(s.id)))); return { id: s.id, pct: ptR(s.pct), amt, ded, pay: ptR(amt - ded), paid: false }; });
+                d.dist.unshift({ id: ptId(), at: new Date().toISOString(), from: f, to, profit: v, basis: mode === 'auto' ? (d.basis === 'target' ? 'target' : 'paid') : 'manual-' + mode, rows });
                 ptLog(`اعتماد توزيع أرباح ${v} عن ${f} → ${to}`); ptSave('تم اعتماد التوزيع');
             }, 'اعتماد التوزيع');
             setTimeout(ptDistPrev, 0);
