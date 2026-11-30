@@ -85,7 +85,7 @@ function gwPayrollCost(from, to) {
     months = Math.max(Math.round(months * 1e6) / 1e6, 0.001);
     let comm = 0, base = 0;
     (appState.barbers || []).forEach(b => { try { const r = calculateStaffPayroll(b, invs); comm += r.totalComm; } catch (e) { } if ((b.payType || '') === 'salary' || Number(b.baseSalary) > 0) base += Number(b.baseSalary || 0) * months; });
-    const advs = (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
+    const advs = (appState.finAdv || []).concat(appState.advances || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
     return { comm: Math.round(comm), base: Math.round(base), advs, extra: Math.max(0, Math.round(comm + base - advs)) };
 }
 // ---------- تنبيهات المالك (فوق ملخص اليوم) ----------

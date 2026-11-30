@@ -12,7 +12,18 @@
             const records = appState.attendanceRecords || {};
             let present = 0, absent = 0, lateMinutes = 0, chargeMinutes = 0, lateDays = 0, workMinutes = 0;
             const st0 = appState.barbers.find(b => b.id === staffId);
+            const live = appState.attendanceLog || {};
+            // تبويب الحضور (attendanceLog) هو المصدر الأساسي؛ السجل القديم بيتحسب بس للأيام اللي مش مسجلة فيه
+            Object.keys(live).forEach(dateKey => {
+                const r = dateKey.startsWith(monthPrefix) && live[dateKey] && live[dateKey][staffId]; if (!r || !r.st) return;
+                if (r.st === 'absent') { absent++; return; }
+                present++;
+                const late = r.in ? calcLateMinutes((st0 && st0.shiftStart) || '12:00', r.in) : 0;
+                lateMinutes += late; chargeMinutes += chargeMin(late, st0); if (late > 0) lateDays++;
+                if (r.in && r.out) { let d = toMin(r.out) - toMin(r.in); if (d < 0) d += 1440; workMinutes += d; }
+            });
             Object.entries(records).forEach(([dateKey, dayMap]) => {
+                if (live[dateKey] && live[dateKey][staffId] && live[dateKey][staffId].st) return;
                 if (dateKey.startsWith(monthPrefix) && dayMap && dayMap[staffId]) {
                     const r = dayMap[staffId];
                     if (r.status === 'present') {

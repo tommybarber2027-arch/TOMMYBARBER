@@ -3,7 +3,7 @@
         const finMoney = n => Number(n || 0).toLocaleString('en-US') + ' ج.م';
         const finId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         function finAdvTotal(staffId, month) {
-            return (appState.finAdv || []).filter(a => a.staffId === staffId && (a.date || '').startsWith(month || finMonth)).reduce((s, a) => s + Number(a.amount || 0), 0);
+            const m = month || finMonth; return (appState.finAdv || []).concat(appState.advances || []).filter(a => a.staffId === staffId && (a.date || '').startsWith(m)).reduce((s, a) => s + Number(a.amount || 0), 0);
         }
         function ensureNewPerms() {
             appState.finExpenses = appState.finExpenses || []; appState.finAdv = appState.finAdv || []; appState.attendanceLog = appState.attendanceLog || {};
@@ -54,7 +54,7 @@
         }
         function finDel(kind, id) {
             if (!currentUser?.permissions?.finEdit) { showToast('حذف السجلات المالية محتاج صلاحية خاصة من المدير', 'error'); return; }
-            askConfirm('تحذف السجل ده؟', () => { const k = kind === 'exp' ? 'finExpenses' : 'finAdv'; appState[k] = appState[k].filter(x => x.id !== id); saveState(); finRefresh(); }, 'احذف');
+            askConfirm('تحذف السجل ده؟', () => { const k = kind === 'exp' ? 'finExpenses' : 'finAdv'; appState[k] = appState[k].filter(x => x.id !== id); if (kind !== 'exp') { appState.advances = (appState.advances || []).filter(x => x.id !== id); appState.expenses = (appState.expenses || []).filter(e => e.advId !== id); } saveState(); finRefresh(); }, 'احذف');
         }
         function finRefresh() {
             const root = document.getElementById('view-finance'); if (!root) return;
@@ -90,7 +90,7 @@
             const sel = document.getElementById('fa-staff'), cur = sel.value; sel.innerHTML = appState.barbers.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join(''); if (cur) sel.value = cur;
             const invs = appState.invoices.filter(i => !i.deleted && (i.date || '').startsWith(finMonth));
             document.getElementById('fin-adv-list').innerHTML = appState.barbers.map(b => {
-                const c = calculateStaffPayroll(b, invs), earn = Number((c.netBaseSalary + c.totalComm).toFixed(2)), mine = appState.finAdv.filter(a => a.staffId === b.id && (a.date || '').startsWith(finMonth)), ded = mine.reduce((s, a) => s + a.amount, 0), rem = earn - ded;
+                const c = calculateStaffPayroll(b, invs), earn = Number((c.netBaseSalary + c.totalComm).toFixed(2)), mine = appState.finAdv.concat(appState.advances || []).map(a => a.type ? a : Object.assign({}, a, { type: a.reason && a.reason.indexOf('تأخير') >= 0 ? 'خصم تأخير' : 'سلفة', note: a.reason || '', src: 'home', noDel: true })).filter(a => a.staffId === b.id && (a.date || '').startsWith(finMonth)), ded = mine.reduce((s, a) => s + a.amount, 0), rem = earn - ded;
                 return `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs space-y-1.5"><div class="flex justify-between"><b class="text-white text-sm">${esc(b.name)}</b><b class="${rem < 0 ? 'text-red-400' : 'text-emerald-400'}">المتبقي: ${finMoney(rem)}</b></div>
                   <div class="flex justify-between text-gray-300"><span>المستحق (الراتب + العمولة)</span><span>${finMoney(earn)}</span></div><div class="flex justify-between text-gray-300"><span>السلف والخصومات</span><span>${finMoney(ded)}</span></div>` +
                     mine.map(a => `<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-bordergold/40"><span class="text-gray-300"><b class="text-white">${esc(a.type)}</b> ${esc(a.date)} • ${a.src === 'drawer' ? 'من الدرج' : 'من الخزنة'}${a.note ? ' • ' + esc(a.note) : ''}</span><span class="flex items-center gap-2"><b class="text-white">${finMoney(a.amount)}</b>${del('adv', a.id)}</span></div>`).join('') + '</div>';
