@@ -30,3 +30,26 @@ function brMainName() { const c = bpCfg(); return (c.mainBranchName || '').trim(
         return out;
     };
 })();
+
+// ===== من داخل البرنامج (حساب صاحب البرنامج بس): ربط الصالونات المسجّلة كفروع =====
+function brAdminDlg(uid) {
+    const db = firebase.database();
+    db.ref('signups').once('value').then(s => {
+        const o = s.val() || {}, me = o[uid] || {}, cur = me.branches || {};
+        const others = Object.keys(o).filter(k => k !== uid && !cur[k]).map(k => ({ k, n: o[k].name || k, w: o[k].owner || '' }));
+        const curRows = Object.keys(cur).map(k => `<div class="flex items-center justify-between gap-2 border-t border-bordergold/40 pt-2"><span class="text-white font-bold">${esc(String(cur[k]))} <span class="text-gray-500 text-[10px]">(${esc((o[k] || {}).name || k)})</span></span><button type="button" data-rm="${esc(k)}" class="text-red-400 px-2">حذف</button></div>`).join('') || '<p class="text-gray-500">مفيش فروع مربوطة لسه.</p>';
+        askBox('🏢 فروع ' + esc(me.name || ''), `<div class="space-y-2 text-xs">${curRows}<div class="border-t border-bordergold pt-3 space-y-2"><label class="block text-gray-400">أضف فرع (من الصالونات المسجّلة)</label><select id="br-pick" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><option value="">— اختار الصالون —</option>${others.map(x => `<option value="${esc(x.k)}">${esc(x.n)}${x.w ? ' - ' + esc(x.w) : ''}</option>`).join('')}</select><input id="br-nm" placeholder="اسم الفرع (مثلاً: فرع المنصورة)" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"></div></div>`, d => {
+            const k = d.querySelector('#br-pick').value, n = d.querySelector('#br-nm').value.trim();
+            if (!k || !n) { showToast('اختار الصالون واكتب اسم الفرع', 'error'); return false; }
+            db.ref('signups/' + uid + '/branches/' + k).set(n).then(() => showToast('تم ربط الفرع')).catch(() => showToast('مش قادر أسجّل. انشر القواعد الجديدة الأول', 'error'));
+        }, 'ربط');
+        document.querySelectorAll('#ask-box [data-rm]').forEach(b => b.onclick = () => { db.ref('signups/' + uid + '/branches/' + b.dataset.rm).remove().then(() => { showToast('تم حذف الفرع'); document.getElementById('ask-box')?.remove(); }); });
+    }).catch(() => showToast('مش قادر أقرا القايمة', 'error'));
+}
+(function () {
+    const sr = window.suRenderList; if (typeof sr === 'function') window.suRenderList = suRenderList = function () {
+        const r = sr.apply(this, arguments);
+        const add = () => { const el = document.getElementById('set-signups-card'); if (!el) return; el.querySelectorAll('button[onclick^="suActivate"]').forEach(b => { const uid = (b.getAttribute('onclick').match(/'([^']+)'/) || [])[1], box = b.parentElement; if (uid && box && !box.querySelector('.br-b')) box.insertAdjacentHTML('beforeend', `<button class="br-b px-2.5 py-1 rounded-lg border border-gold text-gold font-bold" onclick="brAdminDlg('${uid}')">🏢 فروع</button>`); }); };
+        [600, 1500, 3000].forEach(t => setTimeout(add, t)); return r;
+    };
+})();
