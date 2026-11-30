@@ -69,18 +69,19 @@
                     clientMap.set(inv.clientPhone, existing);
                 }
             });
-            const list = Array.from(clientMap.values()).filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q));
+            const list = Array.from(clientMap.values()).filter(c => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q)).filter(c => !gwMinDays || (c.lastVisit && c.lastVisit !== '-' && gwClientInfo(c.phone).days >= gwMinDays));
             tbody.innerHTML = list.length === 0
                 ? `<tr><td colspan="6" class="p-6 text-center text-gray-500">لا يوجد عملاء مسجلين مطابقين للبحث</td></tr>`
                 : list.map(c => `
                     <tr class="hover:bg-white/[0.02]">
-                        <td class="p-3 font-black text-white">${c.name}</td>
-                        <td class="p-3 font-mono text-gold" dir="ltr">${c.phone}</td>
+                        <td class="p-3 font-black text-white">${esc(c.name)}${gwPoints(c.phone, c.spent) ? ` <span class="text-[10px] text-amber-300 font-bold">⭐ ${gwPoints(c.phone, c.spent)}</span>` : ''}</td>
+                        <td class="p-3 font-mono text-gold" dir="ltr">${esc(c.phone)}</td>
                         <td class="p-3 text-center font-bold text-emerald-400">${c.visits} زيارة</td>
                         <td class="p-3 text-center font-black text-white">${fmt(c.spent)} ج.م</td>
-                        <td class="p-3 text-center font-mono text-gray-400">${c.lastVisit}</td>
+                        <td class="p-3 text-center font-mono text-gray-400">${c.lastVisit}${(() => { const d = gwClientInfo(c.phone).days; return d > 20 ? `<div class="text-[10px] text-amber-300">غايب ${d} يوم</div>` : ''; })()}</td>
                         <td class="p-3 text-left whitespace-nowrap space-x-1 space-x-reverse">
                             <button data-n="${esc(c.name)}" data-p="${esc(c.phone)}" onclick="startInvoiceForClient(this.dataset.n, this.dataset.p)" class="px-2.5 py-1 rounded-lg bg-gold text-black font-black hover:bg-goldhover transition">فاتورة</button>
+                            <button onclick="gwWaDlg('${c.phone}')" title="واتساب" style="background:#25D366;color:#fff;display:inline-flex;align-items:center;gap:4px" class="px-2.5 py-1 rounded-lg font-black">${GW_WA} واتساب</button>${gwPoints(c.phone, c.spent) >= gwLoy().pts ? `<button onclick="gwRedeem('${c.phone}')" class="px-2.5 py-1 rounded-lg border border-amber-600 bg-amber-950/30 text-amber-300 font-bold">استبدال نقاط</button>` : ''}
                             <button onclick="openClientModal('${c.phone}')" class="px-2.5 py-1 rounded-lg border border-bordergold text-gray-300 hover:border-gold font-bold">تعديل</button>
                             <button onclick="deleteClient('${c.phone}')" class="px-2.5 py-1 rounded-lg border border-red-900/50 bg-red-950/30 text-red-400 hover:bg-red-900/50 font-bold">حذف</button>
                         </td>

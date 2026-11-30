@@ -17,7 +17,7 @@
                         <div class="divide-y divide-bordergold/40 text-xs">
                             ${items.map(it => `
                                 <div class="py-2.5 flex items-center justify-between ${it.hidden ? 'opacity-50' : ''}">
-                                    <span class="font-bold text-white">${it.name}${it.hidden ? ' <span class="text-[10px] text-amber-300 font-bold">(مخفية)</span>' : ''}</span>
+                                    <span class="font-bold text-white">${it.name}${it.noComm ? ' <span class="text-[10px] text-sky-300 font-bold">(بدون عمولة)</span>' : ''}${it.hidden ? ' <span class="text-[10px] text-amber-300 font-bold">(مخفية)</span>' : ''}</span>
                                     <div class="flex items-center gap-4">
                                         <span class="font-black text-gold">${it.price} ج.م</span>
                                         <button onclick="openItemModal('${cat.id}', '${it.id}')" class="px-3 py-1 rounded-lg border border-bordergold bg-darkbg hover:border-gold text-gray-300 font-bold">تعديل</button>
@@ -63,11 +63,11 @@
                 const it = appState.catalog.find(x => x.id === itemId);
                 document.getElementById('edit-item-id').value = it.id;
                 document.getElementById('edit-item-name').value = it.name;
-                document.getElementById('edit-item-price').value = it.price;
+                document.getElementById('edit-item-price').value = it.price; document.getElementById('edit-item-nocomm').checked = !!it.noComm;
             } else {
                 document.getElementById('edit-item-id').value = '';
                 document.getElementById('edit-item-name').value = '';
-                document.getElementById('edit-item-price').value = '';
+                document.getElementById('edit-item-price').value = ''; document.getElementById('edit-item-nocomm').checked = false;
             }
             svcModalBtns();
             document.getElementById('item-modal').classList.remove('hidden');
@@ -91,8 +91,8 @@
             const category = document.getElementById('edit-item-cat').value;
             const name = document.getElementById('edit-item-name').value.trim();
             const price = Number(document.getElementById('edit-item-price').value);
-            const catObj = appState.categories.find(c => c.id === category);
-            if (id) { Object.assign(appState.catalog.find(x => x.id === id), { name, price }); logAudit(`تعديل خدمة: ${name}`); }
-            else { appState.catalog.push({ id: 's-' + Date.now(), category, name, price, icon: catObj?.icon || 'fa-scissors' }); logAudit(`إضافة خدمة: ${name}`); }
+            const catObj = appState.categories.find(c => c.id === category), noComm = document.getElementById('edit-item-nocomm').checked;
+            if (id) { Object.assign(appState.catalog.find(x => x.id === id), { name, price, noComm }); logAudit(`تعديل خدمة: ${name}`); }
+            else { appState.catalog.push({ id: 's-' + Date.now(), category, name, price, noComm, icon: catObj?.icon || 'fa-scissors' }); logAudit(`إضافة خدمة: ${name}`); }
             saveState(); closeModal('item-modal'); renderAll(); showToast('تم حفظ الخدمة');
         }

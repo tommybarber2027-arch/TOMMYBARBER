@@ -35,13 +35,13 @@
                     <td class="p-3 text-gray-300 text-[11px]"><span class="font-mono">${inv.date}</span><br><span class="text-gold font-bold">${formatTime12(inv.time)}</span></td>
                     <td class="p-3 font-bold text-white">${inv.barberName}</td>
                     <td class="p-3 text-gray-200">
-                        <div class="space-y-0.5">${inv.items.map(i => `<div class="flex items-center justify-between gap-2"><span>• ${i.name} ${i.qty > 1 ? `(×${i.qty})` : ''}</span><span class="text-gold/80 font-mono text-[11px]">${i.price * i.qty} ج.م</span></div>`).join('')}</div>
+                        <div class="space-y-0.5">${inv.items.map(i => `<div class="flex items-center justify-between gap-2"><span>• ${esc(i.name)} ${i.qty > 1 ? `(×${i.qty})` : ''}</span><span class="text-gold/80 font-mono text-[11px]">${i.price * i.qty} ج.م</span></div>`).join('')}</div>
                         <div class="flex flex-wrap gap-2 mt-1 text-[11px] text-gray-400">
-                            ${inv.clientName ? `<span>العميل: <b class="text-gray-300">${inv.clientName}</b></span>` : ''}
-                            ${inv.clientPhone ? `<span dir="ltr">(${inv.clientPhone})</span>` : ''}
+                            ${inv.clientName ? `<span>العميل: <b class="text-gray-300">${esc(inv.clientName)}</b></span>` : ''}
+                            ${inv.clientPhone ? `<span dir="ltr">(${esc(inv.clientPhone)})</span>` : ''}
                             ${inv.discount > 0 ? `<span class="text-red-400">خصم: ${inv.discount} ج.م</span>` : ''}
                             ${inv.prepaid > 0 ? `<span class="text-emerald-300">مدفوع مقدماً (عربون): ${fmt(inv.prepaid)} • اتدفع وقت الزيارة: ${fmt(inv.total - inv.prepaid)} ج.م</span>` : ''}
-                            ${inv.notes ? `<span class="text-gold">ملاحظة: ${inv.notes}</span>` : ''}
+                            ${inv.notes ? `<span class="text-gold">ملاحظة: ${esc(inv.notes)}</span>` : ''}
                         </div>
                     </td>
                     <td class="p-3 text-gray-300">${payLabels[inv.paymentMethod] || inv.paymentMethod}</td>

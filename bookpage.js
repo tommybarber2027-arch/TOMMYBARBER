@@ -40,6 +40,8 @@
             if (!db) { showToast('مفيش اتصال بالسحابة', 'error'); return; }
             db.ref(bpReqPath()).once('value').then(s => { const n = (appState.bookings || []).length; bpImport(s.val() || {}); showToast((appState.bookings || []).length > n ? 'وصلت طلبات جديدة' : 'مفيش طلبات جديدة'); }).catch(() => showToast('مش قادر أقرا طلبات الحجز. راجع الربط الآمن أو القواعد', 'error'));
         }
+        // تنضيف أي نص جاي من العميل في صفحة الحجز العامة (منع حقن أكواد في برنامج المالك)
+        const bpClean = (s, n) => String(s || '').replace(/[<>"'`&\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
         function bpImport(all) {
             {
                 let added = 0;
@@ -51,8 +53,8 @@
                     const items = (Array.isArray(r.services) ? r.services : Object.values(r.services || {})).map(s => { const cat = appState.catalog.find(x => x.id === s.id); const x = cat ? c.services[cat.id] : null; return { cid: s.id, name: cat ? cat.name : String(s.name || '').slice(0, 60), price: cat ? (x && Number(x.price) > 0 ? Number(x.price) : Number(cat.price)) : Number(s.price) || 0, qty: 1, category: cat ? cat.category : ((appState.categories[0] || {}).id || 'cat_cut') }; });
                     const bar = appState.barbers.find(b => b.id === r.barberId);
                     const total = items.reduce((t, i) => t + i.price, 0);
-                    (appState.bookings = appState.bookings || []).unshift({ id: 'w' + k, no: appState.bookings.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1, source: 'web', status: 'انتظار', type: 'عادي', clientName: String(r.name).slice(0, 60), phone: String(r.phone).slice(0, 15), barberId: bar ? bar.id : String(r.barberId || ''), barberName: bar ? bar.name : String(r.barberName || ''), date: String(r.date).slice(0, 10), time: String(r.time).slice(0, 5), total, items, pkgName: items.map(i => i.name).join(' + '), dur: Number(r.dur) || 0, notes: String(r.note || '').slice(0, 200), pays: [], reqAt: r.createdAt || 0 });
-                    appState.bpSeen.push(k); added++; logAudit('طلب حجز جديد من الصفحة: ' + String(r.name).slice(0, 40));
+                    (appState.bookings = appState.bookings || []).unshift({ id: 'w' + k, no: appState.bookings.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1, source: 'web', status: 'انتظار', type: 'عادي', clientName: bpClean(r.name, 60), phone: String(r.phone).replace(/\D/g, '').slice(0, 15), barberId: bar ? bar.id : String(r.barberId || ''), barberName: bar ? bar.name : bpClean(r.barberName || '', 60), date: String(r.date).slice(0, 10), time: String(r.time).slice(0, 5), total, items, pkgName: items.map(i => i.name).join(' + '), dur: Number(r.dur) || 0, notes: bpClean(r.note || '', 200), pays: [], reqAt: r.createdAt || 0 });
+                    appState.bpSeen.push(k); added++; logAudit('طلب حجز جديد من الصفحة: ' + bpClean(r.name, 40));
                 });
                 if (appState.bpSeen.length > 800) appState.bpSeen = appState.bpSeen.slice(-500);
                 if (added) { saveState(); showToast(added === 1 ? 'وصلك طلب حجز جديد من صفحة الحجز' : `وصلك ${added} طلبات حجز جديدة`); try { renderBookings(); } catch (e) { } }

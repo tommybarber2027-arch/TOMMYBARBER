@@ -105,8 +105,8 @@
         }
         function ptDistPrev() {
             const f = byId('pd-from').value, t = byId('pd-to').value, pr = ptProfit(f, t), el = byId('pd-profit');
-            if (document.activeElement !== el && !el.dataset.edited) el.value = pr.net;
-            byId('pd-info').innerHTML = `كسبت <b class="text-emerald-300">${ptM(pr.income)}</b> • صرفت <b class="text-red-300">${ptM(pr.out)}</b> • الباقي <b class="text-gold">${ptM(pr.net)}</b>`;
+            const pc = byId('pd-pay').checked ? gwPayrollCost(f, t) : null; if (document.activeElement !== el && !el.dataset.edited) el.value = ptR(pr.net - (pc ? pc.extra : 0));
+            byId('pd-info').innerHTML = `كسبت <b class="text-emerald-300">${ptM(pr.income)}</b> • صرفت <b class="text-red-300">${ptM(pr.out)}</b> • الباقي <b class="text-gold">${ptM(pr.net)}</b>${pc ? `<br>عمولات ومرتبات الفريق (بعد السلف): <b class="text-red-300">${ptM(pc.extra)}</b>` : ''}`;
             const v = Number(el.value) || 0;
             byId('pd-rows').innerHTML = ptShares().map(s => `<div class="flex justify-between bg-darkbg rounded-xl px-3 py-2"><span class="text-white">${esc(s.name)} <span class="text-gray-500">(${s.pct.toFixed(1)}%)</span></span><b class="${v < 0 ? 'text-red-300' : 'text-gold'}">${ptM(v * s.pct / 100)}</b></div>`).join('');
         }
@@ -115,8 +115,8 @@
             const d = ptData(); if (d.list.length < 1) { showToast('سجّل الشركاء الأول', 'error'); return; }
             const t = getTodayISO(), m1 = t.slice(0, 8) + '01';
             askBox('توزيع أرباح', `<div class="space-y-2 text-xs"><div class="grid grid-cols-2 gap-2"><div><label class="${ptLbl}">من</label><input id="pd-from" type="date" class="${ptInp}" value="${m1}" onchange="byId('pd-profit').dataset.edited='';ptDistPrev()"></div><div><label class="${ptLbl}">إلى</label><input id="pd-to" type="date" class="${ptInp}" value="${t}" onchange="byId('pd-profit').dataset.edited='';ptDistPrev()"></div></div>
-              <p id="pd-info" class="text-gray-300"></p><div><label class="${ptLbl}">الربح اللي هيتوزع (عدّله لو عايز تحسبه بعد المرتبات والعمولات)</label><input id="pd-profit" type="number" inputmode="decimal" class="${ptInp}" oninput="this.dataset.edited='1';ptDistPrev()"></div>
-              <div class="space-y-1.5" id="pd-rows"></div><p class="text-gray-500 leading-relaxed">الربح الافتراضي = كسبت − صرفت في الفترة من التقارير. النسب حسب ${d.basis === 'target' ? 'الحصص المتفق عليها' : 'اللي كل شريك دفعه فعلاً في رأس المال'}.</p></div>`, () => {
+              <label class="flex items-center gap-2 text-gray-200"><input type="checkbox" id="pd-pay" class="accent-gold" checked onchange="byId('pd-profit').dataset.edited='';ptDistPrev()"> اخصم عمولات ومرتبات الفريق (السلف مخصومة قبل كده)</label><p id="pd-info" class="text-gray-300"></p><div><label class="${ptLbl}">الربح اللي هيتوزع (عدّله لو عايز تحسبه بعد المرتبات والعمولات)</label><input id="pd-profit" type="number" inputmode="decimal" class="${ptInp}" oninput="this.dataset.edited='1';ptDistPrev()"></div>
+              <div class="space-y-1.5" id="pd-rows"></div><p class="text-gray-500 leading-relaxed">الربح الافتراضي = كسبت − صرفت (من التقارير) − عمولات ومرتبات الفريق لو العلامة متعلمة. النسب حسب ${d.basis === 'target' ? 'الحصص المتفق عليها' : 'اللي كل شريك دفعه فعلاً في رأس المال'}.</p></div>`, () => {
                 const f = byId('pd-from').value, to = byId('pd-to').value, v = ptR(byId('pd-profit').value);
                 if (!f || !to || f > to) { showToast('راجع التواريخ', 'error'); return false; }
                 if (!v) { showToast('مفيش ربح يتوزع', 'error'); return false; }

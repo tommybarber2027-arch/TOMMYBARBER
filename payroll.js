@@ -50,7 +50,7 @@
                 inv.items.forEach(it => {
                     if (it.category === 'cat_cafe') return;
                     const lineTotal = it.price * it.qty * invFactor(inv);
-                    if (it.kind === 'product') return;
+                    if (it.kind === 'product' || it.noComm) return;
                     if (isCareCat(it.category)) careSales += lineTotal;
                     else regularSales += lineTotal;
                 });
