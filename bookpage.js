@@ -84,7 +84,7 @@
         }
         function bpCopy() { const l = bpLink(); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => showToast('تم نسخ الرابط'), () => askBox('رابط صفحة الحجز', `<input dir="ltr" readonly value="${esc(l)}" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold" onclick="this.select()">`, () => { }, 'تمام')); }
         function renderBookingSettings() {
-            const root = (typeof bkFilter !== 'undefined' && bkFilter === 'settings' && document.getElementById('bk-set-root')) || document.getElementById('set-p-booking'); if (!root) return;
+            const root = (typeof bkFilter !== 'undefined' && bkFilter === 'settings' && document.getElementById('bk-set-root')) ; if (!root) return;
             if (!currentUser?.permissions?.settings) { root.innerHTML = ''; return; }
             const c = bpCfg(), inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white', lbl = 'block text-gray-400 mb-1', card = 'bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs';
             const times = bkSlots().map(t => `<option value="${t}">${bkTime12(t)}</option>`).join('');
