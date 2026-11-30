@@ -17,7 +17,7 @@ function whPick() {
 function whSvg(P) {
     const n = P.length, R = 150, C = 160, step = 360 / n, pt = (a, r) => { const t = (a - 90) * Math.PI / 180; return [C + r * Math.cos(t), C + r * Math.sin(t)]; };
     return P.map((p, i) => { const a0 = i * step, a1 = (i + 1) * step, [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [tx, ty] = pt(a0 + step / 2, R * 0.66), mid = a0 + step / 2;
-        return `<path d="M${C} ${C} L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="${p.c}" stroke="#0B0A08" stroke-width="2"/><g transform="translate(${tx} ${ty}) rotate(${mid})"><text text-anchor="middle" y="-6" font-size="22">${p.e}</text><text text-anchor="middle" y="14" font-size="10" font-weight="700" fill="#fff">${p.n.length > 14 ? p.n.split(' ').slice(0, 2).join(' ') : p.n}</text></g>`; }).join('');
+        return `<path d="M${C} ${C} L${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} Z" fill="${p.c}" stroke="#0B0A08" stroke-width="2"/><g transform="translate(${C} ${C}) rotate(${mid - 90 + (mid > 180 ? 180 : 0)})"><text direction="ltr" x="${mid > 180 ? -34 : 34}" y="5" text-anchor="${mid > 180 ? 'end' : 'start'}" font-size="12" font-weight="800" fill="#fff" stroke="#000" stroke-width=".5" paint-order="stroke">${mid > 180 ? `‫${p.n.length > 16 ? p.n.split(' ').slice(0, 2).join(' ') : p.n}‬ ${p.e}` : `${p.e} ‫${p.n.length > 16 ? p.n.split(' ').slice(0, 2).join(' ') : p.n}‬`}</text></g>`; }).join('');
 }
 let whBusy = false;
 function whOpen(phone) {
