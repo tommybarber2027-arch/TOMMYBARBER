@@ -15,7 +15,7 @@
         function ptData() {
             const p = appState.partners = appState.partners || {};
             if (!p.list) p.list = [];
-            p.exp = p.exp || []; p.tr = p.tr || []; p.owed = p.owed || []; p.ext = p.ext || []; p.log = p.log || []; p.trash = p.trash || []; p.dist = p.dist || [];
+            p.exp = p.exp || []; p.tr = p.tr || []; p.owed = p.owed || []; p.ext = p.ext || []; p.log = p.log || []; p.trash = p.trash || []; p.dist = p.dist || []; p.draws = p.draws || [];
             // المحذوف يفضل محذوف حتى لو جهاز قديم رجّعه في المزامنة (إلا لو اتعمل له استرجاع)
             if (p.trash.length) { const gone = new Set(p.trash.map(x => x.kind + ':' + x.id)); ['exp', 'tr', 'owed', 'ext'].forEach(k => { if (p[k].some(x => gone.has(k + ':' + x.id))) p[k] = p[k].filter(x => !gone.has(k + ':' + x.id)); }); }
             return p;
@@ -100,7 +100,7 @@
             const inR = x => x && String(x).slice(0, 10) >= from && String(x).slice(0, 10) <= to;
             const bk = (typeof bkIncomeIn === 'function') ? bkIncomeIn(inR) : { income: 0 };
             const income = appState.invoices.filter(i => !i.deleted && inR(i.date)).reduce((t, i) => t + Number(i.total || 0), 0) + (bk.income || 0);
-            const out = (appState.finExpenses || []).filter(e => inR(e.date)).reduce((t, e) => t + Number(e.amount), 0) + (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
+            const out = (appState.finExpenses || []).filter(e => inR(e.date) && !e.draw).reduce((t, e) => t + Number(e.amount), 0) + (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
             return { income: ptR(income), out: ptR(out), net: ptR(income - out) };
         }
         function ptDistPrev() {
@@ -108,7 +108,7 @@
             const pc = byId('pd-pay').checked ? gwPayrollCost(f, t) : null; if (document.activeElement !== el && !el.dataset.edited) el.value = ptR(pr.net - (pc ? pc.extra : 0));
             byId('pd-info').innerHTML = `كسبت <b class="text-emerald-300">${ptM(pr.income)}</b> • صرفت <b class="text-red-300">${ptM(pr.out)}</b> • الباقي <b class="text-gold">${ptM(pr.net)}</b>${pc ? `<br>عمولات ومرتبات الفريق (بعد السلف): <b class="text-red-300">${ptM(pc.extra)}</b>` : ''}`;
             const v = Number(el.value) || 0;
-            byId('pd-rows').innerHTML = ptShares().map(s => `<div class="flex justify-between bg-darkbg rounded-xl px-3 py-2"><span class="text-white">${esc(s.name)} <span class="text-gray-500">(${s.pct.toFixed(1)}%)</span></span><b class="${v < 0 ? 'text-red-300' : 'text-gold'}">${ptM(v * s.pct / 100)}</b></div>`).join('');
+            byId('pd-rows').innerHTML = ptShares().map(s => `<div class="flex justify-between bg-darkbg rounded-xl px-3 py-2"><span class="text-white">${esc(s.name)} <span class="text-gray-500">(${s.pct.toFixed(1)}%)</span></span><span class="text-left"><b class="${v < 0 ? 'text-red-300' : 'text-gold'}">${ptM(v * s.pct / 100)}</b>${ptOut(s.id) > 0 ? `<div class="text-[11px] text-gray-400">سحب ${ptM(Math.min(Math.max(v * s.pct / 100, 0), ptOut(s.id)))} → يستلم ${ptM(v * s.pct / 100 - Math.min(Math.max(v * s.pct / 100, 0), ptOut(s.id)))}</div>` : ''}</span></div>`).join('');
         }
         function ptDistDlg() {
             if (!ptSuper()) { showToast('للمدير الأساسي بس', 'error'); return; }
@@ -120,7 +120,8 @@
                 const f = byId('pd-from').value, to = byId('pd-to').value, v = ptR(byId('pd-profit').value);
                 if (!f || !to || f > to) { showToast('راجع التواريخ', 'error'); return false; }
                 if (!v) { showToast('مفيش ربح يتوزع', 'error'); return false; }
-                const rows = ptShares().map(s => ({ id: s.id, pct: ptR(s.pct), amt: ptR(v * s.pct / 100), paid: false }));
+                if (d.dist.some(x => f <= x.to && to >= x.from)) { showToast('الفترة دي (أو جزء منها) اتوزعت قبل كده', 'error'); return false; }
+                const rows = ptShares().map(s => { const amt = ptR(v * s.pct / 100), ded = ptR(Math.min(Math.max(amt, 0), Math.max(0, ptOut(s.id)))); return { id: s.id, pct: ptR(s.pct), amt, ded, pay: ptR(amt - ded), paid: false }; });
                 d.dist.unshift({ id: ptId(), at: new Date().toISOString(), from: f, to, profit: v, basis: d.basis === 'target' ? 'target' : 'paid', rows });
                 ptLog(`اعتماد توزيع أرباح ${v} عن ${f} → ${to}`); ptSave('تم اعتماد التوزيع');
             }, 'اعتماد التوزيع');
@@ -137,12 +138,60 @@
         }
         function ptDistHtml() {
             const d = ptData(), sup = ptSuper(), sh = ptShares(), byT = d.basis === 'target', pill = (k, l) => `<button onclick="ptSetBasis('${k}')" class="set-pill ${(byT ? 'target' : 'paid') === k ? 'on' : ''}">${l}</button>`;
-            const hist = d.dist.map(x => `<div class="bg-darkbg rounded-xl p-3 space-y-1.5"><div class="flex items-center justify-between"><b class="text-white">${esc(x.from)} → ${esc(x.to)}</b><b class="text-gold">${ptM(x.profit)}</b></div>${x.rows.map(r => `<div class="flex items-center justify-between gap-2"><span class="text-gray-300">${esc(ptName(r.id))} <span class="text-gray-500">(${r.pct}%)</span></span><span class="flex items-center gap-2"><b class="text-white">${ptM(r.amt)}</b><button onclick="ptDistPaid('${x.id}','${r.id}')" class="px-2 py-0.5 rounded-lg text-[11px] font-black ${r.paid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-amber-950/60 text-amber-300'}">${r.paid ? 'اتسلّم ✓' : 'لسه'}</button></span></div>`).join('')}${sup ? `<button onclick="ptDistDel('${x.id}')" class="text-red-300 text-[11px]">مسح التوزيع</button>` : ''}</div>`).join('');
+            const hist = d.dist.map(x => `<div class="bg-darkbg rounded-xl p-3 space-y-1.5"><div class="flex items-center justify-between"><b class="text-white">${esc(x.from)} → ${esc(x.to)}</b><b class="text-gold">${ptM(x.profit)}</b></div>${x.rows.map(r => `<div class="flex items-center justify-between gap-2"><span class="text-gray-300">${esc(ptName(r.id))} <span class="text-gray-500">(${r.pct}%)</span></span><span class="flex items-center gap-2"><b class="text-white">${ptM(r.amt)}</b>${r.ded ? `<span class="text-[11px] text-gray-400">− سحب ${ptM(r.ded)} = <b class="text-gold">${ptM(r.amt - r.ded)}</b></span>` : ''}<button onclick="ptDistPaid('${x.id}','${r.id}')" class="px-2 py-0.5 rounded-lg text-[11px] font-black ${r.paid ? 'bg-emerald-950/60 text-emerald-300' : 'bg-amber-950/60 text-amber-300'}">${r.paid ? 'اتسلّم ✓' : 'لسه'}</button></span></div>`).join('')}${sup ? `<button onclick="ptDistDel('${x.id}')" class="text-red-300 text-[11px]">مسح التوزيع</button>` : ''}</div>`).join('');
             return `<div class="${ptCard}"><div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-white">نسب الأرباح</h3>${sup ? `<button onclick="ptDistDlg()" class="${ptBtnG}">+ توزيع أرباح</button>` : ''}</div>
               <p class="text-gray-400 leading-relaxed">النسبة بتتحسب لوحدها من رأس المال: اللي دفع أكتر نسبته أعلى. مثال: 200,000 و100,000 يطلعوا 66.7% و33.3%.</p>
               ${sup ? `<div class="flex flex-wrap gap-2">${pill('paid', 'حسب اللي اتدفع فعلاً')}${pill('target', 'حسب الحصص المتفق عليها')}</div>` : ''}
               ${sh.map(s => `<div class="space-y-1"><div class="flex justify-between"><span class="text-white font-bold">${esc(s.name)}</span><span><b class="text-gold">${s.pct.toFixed(1)}%</b> <span class="text-gray-500">(${ptM(s.base)})</span></span></div><div class="h-2 rounded-full bg-darkbg overflow-hidden"><div class="h-full bg-gold" style="width:${s.pct}%"></div></div></div>`).join('')}
               ${hist ? `<b class="text-white text-sm block pt-2">توزيعات الأرباح</b>${hist}` : '<p class="text-gray-500">لسه مفيش توزيع أرباح.</p>'}</div>`;
+        }
+
+        // ===== سند صرف للشريك (سحب على الحساب) =====
+        const ptDrawn = pid => ptData().draws.filter(x => x.pid === pid && !x.void).reduce((s, x) => s + Number(x.amt), 0);
+        const ptDeducted = pid => ptData().dist.reduce((s, x) => s + (x.rows.find(r => r.id === pid)?.ded || 0), 0);
+        const ptOut = pid => ptR(ptDrawn(pid) - ptDeducted(pid));
+        function ptVoucherDlg(pid) {
+            if (!ptSuper()) { showToast('السندات للمدير الأساسي بس', 'error'); return; }
+            askBox('سند صرف: ' + esc(ptName(pid)), `<div class="space-y-2 text-xs"><div class="grid grid-cols-2 gap-2"><div><label class="${ptLbl}">المبلغ</label><input id="pv-amt" type="number" inputmode="decimal" class="${ptInp}"></div><div><label class="${ptLbl}">التاريخ</label><input id="pv-date" type="date" class="${ptInp}" value="${getTodayISO()}"></div></div><div><label class="${ptLbl}">بيتصرف من</label><select id="pv-src" class="${ptInp}"><option value="vault">الخزنة</option><option value="drawer">الدرج</option></select></div><div><label class="${ptLbl}">ملاحظة</label><input id="pv-note" class="${ptInp}"></div><p class="text-gray-500 leading-relaxed">ده سحب على حساب نصيبه من الأرباح، مش مصروف على الصالون. بيتخصم من نصيبه لما الأرباح تتوزع.</p></div>`, () => {
+                const amt = ptR(byId('pv-amt').value), date = byId('pv-date').value || getTodayISO(), src = byId('pv-src').value, note = byId('pv-note').value.trim();
+                if (!(amt > 0)) { showToast('اكتب المبلغ', 'error'); return false; }
+                dwCheckDrawer(src, amt, () => {
+                    const d = ptData(), no = d.draws.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1, id = ptId(), eid = 'dw_' + id;
+                    appState.finExpenses = appState.finExpenses || [];
+                    appState.finExpenses.unshift({ id: eid, date, item: `سند صرف رقم ${no} - ${ptName(pid)}`, amount: amt, note: note || 'سحب شريك على الحساب', src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString(), draw: true, pid });
+                    d.draws.unshift({ id, no, pid, amt, date, note, src, at: new Date().toISOString(), by: currentUser ? currentUser.displayName : '', expId: eid });
+                    ptLog(`سند صرف رقم ${no} لـ ${ptName(pid)}: ${amt} (من ${src === 'drawer' ? 'الدرج' : 'الخزنة'})`); ptSave('تم تسجيل السند رقم ' + no); try { renderDrawer(); } catch (e) { }
+                    setTimeout(() => ptVoucherPrint(id), 300);
+                });
+            }, 'تسجيل السند');
+        }
+        function ptVoucherVoid(id) {
+            if (!ptSuper()) return; const d = ptData(), v = d.draws.find(x => x.id === id); if (!v || v.void) return;
+            if (ptOut(v.pid) < v.amt) { showToast('السند ده اتخصم من أرباح اتوزعت، مينفعش يتلغى', 'error'); return; }
+            askBox('إلغاء سند رقم ' + v.no, `<div><label class="${ptLbl}">سبب الإلغاء</label><input id="pv-why" class="${ptInp}"></div><p class="text-gray-500 text-xs mt-2">بيتسجل قيد عكسي والسند الأصلي بيفضل ظاهر ملغي.</p>`, () => {
+                const why = byId('pv-why').value.trim(); if (!why) { showToast('اكتب السبب', 'error'); return false; }
+                v.void = true; v.voidWhy = why; v.voidAt = new Date().toISOString();
+                appState.finExpenses.unshift({ id: 'dwv_' + v.id, date: getTodayISO(), item: `إلغاء سند صرف رقم ${v.no}`, amount: -v.amt, note: why, src: v.src, shiftId: v.src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString(), draw: true, pid: v.pid });
+                ptLog(`إلغاء سند ${v.no}: ${why}`); ptSave('اتلغى السند'); try { renderDrawer(); } catch (e) { }
+            }, 'إلغاء السند');
+        }
+        function ptVoucherText(v) { const salon = (appState.salonInfo && appState.salonInfo.name) || 'الصالون'; return `سند صرف رقم ${v.no}
+${salon}
+التاريخ: ${v.date}
+السيد/ ${ptName(v.pid)}
+المبلغ: ${ptM(v.amt)}
+البيان: سحب على حساب الأرباح${v.note ? ' - ' + v.note : ''}
+من: ${v.src === 'drawer' ? 'الدرج' : 'الخزنة'}
+رصيد السحوبات المتبقي عليه: ${ptM(ptOut(v.pid))}`; }
+        function ptVoucherWa(id) { const v = ptData().draws.find(x => x.id === id); if (v) window.open('https://wa.me/?text=' + encodeURIComponent(ptVoucherText(v)), '_blank'); }
+        function ptVoucherPrint(id) {
+            const v = ptData().draws.find(x => x.id === id); if (!v) return; const salon = (appState.salonInfo && appState.salonInfo.name) || 'الصالون';
+            const w = window.open('', '_blank'); if (!w) { showToast('اسمح بالنوافذ المنبثقة عشان تطبع', 'error'); return; }
+            w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سند صرف ${v.no}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:28px;color:#111;max-width:420px;margin:auto}h1{font-size:20px;text-align:center;margin:0}h2{font-size:15px;text-align:center;margin:4px 0 16px}table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px dashed #999;font-size:14px}td:last-child{font-weight:bold;text-align:left}.sg{display:flex;justify-content:space-between;margin-top:36px;font-size:13px}</style></head><body><h1>${esc(salon)}</h1><h2>سند صرف رقم ${v.no}${v.void ? ' (ملغي)' : ''}</h2><table><tr><td>التاريخ</td><td>${esc(v.date)}</td></tr><tr><td>اسم الشريك</td><td>${esc(ptName(v.pid))}</td></tr><tr><td>المبلغ</td><td>${ptM(v.amt)}</td></tr><tr><td>البيان</td><td>سحب على حساب الأرباح${v.note ? ' - ' + esc(v.note) : ''}</td></tr><tr><td>صُرف من</td><td>${v.src === 'drawer' ? 'الدرج' : 'الخزنة'}</td></tr><tr><td>المتبقي عليه من السحوبات</td><td>${ptM(ptOut(v.pid))}</td></tr></table><div class="sg"><span>توقيع المستلم: ........</span><span>المحاسب: ........</span></div><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close();
+        }
+        function ptVouchersHtml() {
+            const d = ptData(), sup = ptSuper(); if (!d.draws.length) return '';
+            return `<div class="${ptCard}"><h3 class="text-sm font-black text-white">سندات صرف الشركاء</h3>${d.draws.map(v => `<div class="bg-darkbg rounded-xl px-3 py-2 ${v.void ? 'opacity-50' : ''}"><div class="flex items-center justify-between"><span class="text-white font-bold">#${v.no} • ${esc(ptName(v.pid))}${v.void ? ' <span class="text-red-300 text-[11px]">(ملغي: ' + esc(v.voidWhy) + ')</span>' : ''}</span><b class="text-gold">${ptM(v.amt)}</b></div><div class="text-gray-500 text-[11px]">${esc(v.date)} • من ${v.src === 'drawer' ? 'الدرج' : 'الخزنة'}${v.note ? ' • ' + esc(v.note) : ''}</div><div class="flex gap-1.5 pt-1.5"><button onclick="ptVoucherPrint('${v.id}')" class="${ptBtn}">🖨 طباعة</button><button onclick="ptVoucherWa('${v.id}')" class="${ptBtn}">واتساب</button>${sup && !v.void ? `<button onclick="ptVoucherVoid('${v.id}')" class="${ptBtn}">إلغاء</button>` : ''}</div></div>`).join('')}</div>`;
         }
         function renderPartners() {
             const root = document.getElementById('view-partners'); if (!root) return;
@@ -153,8 +202,8 @@
             const cards = c.rows.map(r => { const pct = r.p.target > 0 ? Math.max(0, Math.min(100, Math.round(r.net / r.p.target * 100))) : 100, can = ptCan(r.p.id);
                 return `<div class="${ptCard}"><div class="flex items-center justify-between"><b class="text-white text-sm">${esc(r.p.name)}${r.p.mgr ? ' <span class="text-[10px] bg-gold/20 text-gold rounded px-1.5 py-0.5">الشريك الإداري</span>' : ''}${me === r.p.id ? ' <span class="text-[10px] text-gold">(إنت)</span>' : ''}</b><span class="px-2 py-0.5 rounded-lg text-[11px] font-black ${r.rem <= 0 ? 'bg-emerald-950/60 text-emerald-300' : 'bg-amber-950/60 text-amber-300'}">${r.rem <= 0 ? (r.rem < 0 ? 'زيادة ' + ptM(-r.rem) : 'خلّص حصته ✓') : 'متبقي ' + ptM(r.rem)}</span></div>
                 <div class="grid grid-cols-2 gap-2 text-center"><div class="bg-darkbg rounded-xl p-2"><div class="text-gray-400">مساهمته الصافية</div><b class="text-gold">${ptM(r.net)}</b></div><div class="bg-darkbg rounded-xl p-2"><div class="text-gray-400">حصته</div><b class="text-white">${ptM(r.p.target)}</b></div></div>
-                <div class="text-gray-400 leading-relaxed">دفع للموردين <b class="text-white">${ptM(r.paid)}</b>${r.sent ? ` • سلّم لشركاء <b class="text-white">${ptM(r.sent)}</b>` : ''}${r.recv ? ` • استلم <b class="text-white">${ptM(r.recv)}</b>` : ''}</div><div class="h-2.5 rounded-full bg-darkbg overflow-hidden"><div class="h-full bg-gold" style="width:${pct}%"></div></div><div class="text-gray-500 text-[11px]">${pct}% من حصته اتسدد</div>${(() => { const pr = d.dist.reduce((s, x) => { const q = x.rows.find(z => z.id === r.p.id); return q ? [s[0] + q.amt, s[1] + (q.paid ? q.amt : 0)] : s; }, [0, 0]); return pr[0] ? `<div class="text-emerald-300">أرباحه المعتمدة ${ptM(pr[0])} • اتسلّم ${ptM(pr[1])}</div>` : ''; })()}${r.unconf ? `<div class="text-amber-300">${r.unconf} تحويل لسه ما أكدش استلامه</div>` : ''}
-                <div class="flex flex-wrap gap-1.5 pt-1"><button onclick="ptView('${r.p.id}')" class="${ptBtnG}">كشف الحساب</button>${can ? `<button onclick="ptAddExp(null,'${r.p.id}')" class="${ptBtn}">+ بند</button><button onclick="ptNote('${r.p.id}')" class="${ptBtn}">📝 دفتر</button><button onclick="ptAddTr(null,'${r.p.id}')" class="${ptBtn}">+ تحويل</button>` : ''}<button onclick="ptPrint('${r.p.id}')" class="${ptBtn}">🖨</button></div></div>`; }).join('');
+                <div class="text-gray-400 leading-relaxed">دفع للموردين <b class="text-white">${ptM(r.paid)}</b>${r.sent ? ` • سلّم لشركاء <b class="text-white">${ptM(r.sent)}</b>` : ''}${r.recv ? ` • استلم <b class="text-white">${ptM(r.recv)}</b>` : ''}</div><div class="h-2.5 rounded-full bg-darkbg overflow-hidden"><div class="h-full bg-gold" style="width:${pct}%"></div></div><div class="text-gray-500 text-[11px]">${pct}% من حصته اتسدد</div><div class="grid grid-cols-3 gap-1.5 text-center pt-1">${(() => { const ent = d.dist.reduce((s, x) => s + (x.rows.find(z => z.id === r.p.id)?.amt || 0), 0), due = d.dist.reduce((s, x) => { const q = x.rows.find(z => z.id === r.p.id); return s + (q && !q.paid ? (q.pay !== undefined ? q.pay : q.amt) : 0); }, 0); return `<div class="bg-darkbg rounded-xl p-1.5"><div class="text-gray-400 text-[10px]">نصيبه من الأرباح</div><b class="text-white">${ptM(ent)}</b></div><div class="bg-darkbg rounded-xl p-1.5"><div class="text-gray-400 text-[10px]">سحب بسندات (لسه عليه)</div><b class="text-amber-300">${ptM(ptOut(r.p.id))}</b></div><div class="bg-darkbg rounded-xl p-1.5"><div class="text-gray-400 text-[10px]">مستحق يستلمه</div><b class="text-emerald-300">${ptM(due)}</b></div>`; })()}</div>${(() => { const pr = d.dist.reduce((s, x) => { const q = x.rows.find(z => z.id === r.p.id); return q ? [s[0] + q.amt, s[1] + (q.paid ? q.amt : 0)] : s; }, [0, 0]); return pr[0] ? `<div class="text-emerald-300">أرباحه المعتمدة ${ptM(pr[0])} • اتسلّم ${ptM(pr[1])}</div>` : ''; })()}${r.unconf ? `<div class="text-amber-300">${r.unconf} تحويل لسه ما أكدش استلامه</div>` : ''}
+                <div class="flex flex-wrap gap-1.5 pt-1"><button onclick="ptView('${r.p.id}')" class="${ptBtnG}">كشف الحساب</button>${sup ? `<button onclick="ptVoucherDlg('${r.p.id}')" class="${ptBtnG}">سند صرف</button>` : ''}${can ? `<button onclick="ptAddExp(null,'${r.p.id}')" class="${ptBtn}">+ بند</button><button onclick="ptNote('${r.p.id}')" class="${ptBtn}">📝 دفتر</button><button onclick="ptAddTr(null,'${r.p.id}')" class="${ptBtn}">+ تحويل</button>` : ''}<button onclick="ptPrint('${r.p.id}')" class="${ptBtn}">🖨</button></div></div>`; }).join('');
             const settle = c.settle.length ? c.settle.map(s => `<div class="flex justify-between bg-darkbg rounded-xl px-3 py-2"><span><b class="text-white">${esc(ptName(s.from))}</b> يدفع لـ <b class="text-white">${esc(ptName(s.to))}</b></span><b class="text-gold">${ptM(s.amt)}</b></div>`).join('') : '<p class="text-emerald-300">الحسابات متساوية.</p>';
             const owedG = ptGroupBy(d.owed, 'payee'), owedTot = d.owed.reduce((s, x) => s + (Number(x.amt) || 0), 0), extTot = d.ext.reduce((s, x) => s + (Number(x.amt) || 0), 0);
             const gm = ptGroupBy(d.exp, 'item').map(g => `<div class="flex justify-between bg-darkbg rounded-xl px-3 py-2"><span class="text-white">${esc(g.name)} <span class="text-gray-500">(${g.n})</span></span><b class="text-gold">${ptM(g.sum)}</b></div>`).join('');
@@ -163,6 +212,7 @@
               ${ptHero(c, owedTot, extTot)}
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">${cards}</div>
               ${d.list.length ? ptDistHtml() : ''}
+              ${ptVouchersHtml()}
               <div class="${ptCard}"><div class="flex items-center justify-between"><h3 class="text-sm font-black text-white">المتبقي عند الصنايعية والموردين (${ptM(owedTot)})</h3><button onclick="ptAddOwed()" class="${ptBtn} text-gold">+ إضافة</button></div>
                 ${owedG.map(g => `<div class="flex justify-between bg-gold/10 rounded-xl px-3 py-1.5"><b class="text-white">${esc(g.name)}</b><b class="text-amber-300">${ptM(g.sum)}</b></div>`).join('')}
                 ${d.owed.map(x => { const cn = sup || (!!me && x.own === me); return `<div class="flex items-center justify-between gap-2 bg-darkbg rounded-xl px-3 py-2"><div class="min-w-0"><div class="text-white font-bold truncate">${esc(x.item)}</div><div class="text-gray-500">${esc(x.payee || 'غير محدد')}${x.note ? ' • ' + esc(x.note) : ''}</div></div><div class="flex items-center gap-2 shrink-0"><b class="text-amber-300">${ptM(x.amt)}</b>${me || sup ? `<button onclick="ptPayOwed('${x.id}')" class="${ptBtnG} !px-2 !py-1">تم الدفع</button>` : ''}${cn ? `<button onclick="ptDel('owed','${x.id}')" class="text-red-400 font-black">×</button>` : ''}</div></div>`; }).join('') || '<p class="text-gray-500">مفيش مستحقات متبقية.</p>'}<p class="text-gray-500">لما تدفع جزء من المستحق بيتسجل كمصروف على حسابك والمتبقي بيقل.</p></div>
@@ -311,7 +361,7 @@
         }
         function ptResetData() {
             if (!ptSuper()) { showToast('للمدير الأساسي بس', 'error'); return; }
-            confirmDanger('هيتمسح كل البنود والتحويلات والمستحقات والمدفوعات الخارجية وسلة المحذوفات وسجل الشركاء. الشركاء وحصصهم هيفضلوا.', () => { const d = ptData(); d.exp = []; d.tr = []; d.owed = []; d.ext = []; d.trash = []; d.log = []; d.dist = []; d.noSeed = true; d.seeded = false; ptOpen = null; ptLog('تصفير حركات الشركاء'); ptSave('تم التصفير'); });
+            confirmDanger('هيتمسح كل البنود والتحويلات والمستحقات والمدفوعات الخارجية وسلة المحذوفات وسجل الشركاء. الشركاء وحصصهم هيفضلوا.', () => { const d = ptData(); d.exp = []; d.tr = []; d.owed = []; d.ext = []; d.trash = []; d.log = []; d.dist = []; d.draws = []; d.noSeed = true; d.seeded = false; ptOpen = null; ptLog('تصفير حركات الشركاء'); ptSave('تم التصفير'); });
         }
         function ptResetAll() {
             if (!ptSuper()) { showToast('للمدير الأساسي بس', 'error'); return; }

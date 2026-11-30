@@ -77,7 +77,7 @@ function renderDaySummary() {
     const dep = collectedDeposits(d => d === today); ['cash', 'visa', 'wallet'].forEach(m => { pay[m] += dep[m] || 0; });
     const prepaidIn = invs.reduce((t, i) => t + Number(i.prepaid || 0), 0), collected = pay.cash + pay.visa + pay.wallet;
     let pSales = 0, pQty = 0, pProfit = 0, comm = 0; invs.forEach(inv => (inv.items || []).forEach(it => { if (it.kind === 'product') { const t = it.price * it.qty * invFactor(inv); pSales += t; pQty += it.qty; pProfit += t - Number(it.cost || 0) * it.qty; } }));
-    const exp = (appState.finExpenses || []).filter(e => e.date === today).reduce((s, e) => s + Number(e.amount || 0), 0), adv = (appState.finAdv || []).filter(a => a.date === today).reduce((s, a) => s + Number(a.amount || 0), 0);
+    const exp = (appState.finExpenses || []).filter(e => e.date === today && !e.draw).reduce((s, e) => s + Number(e.amount || 0), 0), adv = (appState.finAdv || []).filter(a => a.date === today).reduce((s, a) => s + Number(a.amount || 0), 0);
     let drawer = null; try { drawer = shiftStats(curShift() || ensureShift()).expected; } catch (e) { }
     const tile = (t, val, c) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${c || 'text-white'} font-black text-base">${val}</div></div>`;
     box.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3"><div class="flex justify-between items-center"><h2 class="text-base font-black fx-shim">ملخص اليوم</h2><span class="text-gray-400 text-xs">${today}</span></div>

@@ -197,7 +197,7 @@
             const [from, to] = plRange(), inR = d => d && String(d).slice(0, 10) >= from && String(d).slice(0, 10) <= to;
             const bkInc = (typeof bkIncomeIn === 'function') ? bkIncomeIn(inR) : { income: 0, held: 0 };
             const income = appState.invoices.filter(i => !i.deleted && inR(i.date)).reduce((t, i) => t + Number(i.total || 0), 0) + bkInc.income;
-            const exps = (appState.finExpenses || []).filter(e => inR(e.date)).reduce((t, e) => t + Number(e.amount), 0);
+            const exps = (appState.finExpenses || []).filter(e => inR(e.date) && !e.draw).reduce((t, e) => t + Number(e.amount), 0);
             const advs = (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
             const out = exps + advs, net = income - out;
             const sh = shiftsArr().filter(x => inR(x.openedAt ? dwBiz(x.openedAt) : '')).sort((a, b) => b.no - a.no);

@@ -18,7 +18,7 @@
         function arSummary(d, m) {
             const inR = x => arMonthOf(x) === m;
             const inc = d.invoices.filter(i => !i.deleted).reduce((t, i) => t + Number(i.total || 0), 0) + d.bookings.filter(b => b.status === 'ملغي').reduce((t, b) => t + bkNet(b), 0);
-            const exp = d.finExpenses.reduce((t, e) => t + Number(e.amount), 0), adv = d.finAdv.reduce((t, a) => t + Number(a.amount), 0);
+            const exp = d.finExpenses.filter(e => !e.draw).reduce((t, e) => t + Number(e.amount), 0), adv = d.finAdv.reduce((t, a) => t + Number(a.amount), 0);
             return { income: inc, out: exp + adv, net: inc - exp - adv, invCount: d.invoices.filter(i => !i.deleted).length, shiftCount: d.shifts.length };
         }
         function arVaultDelta(d) {
