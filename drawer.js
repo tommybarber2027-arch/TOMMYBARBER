@@ -62,7 +62,7 @@
             bkPayList().filter(x => x.p.kind === 'رد' && x.p.src !== 'drawer').forEach(x => m.push({ at: x.p.at, label: 'رد عربون: ' + x.b.clientName, amount: -Number(x.p.amount) }));
             shiftsArr().forEach(s => shiftTransfers(s).forEach(t => m.push({ at: t.at, label: (Number(t.amount) < 0 ? `ترحيل من الخزنة للدرج (شيفت ${s.no})` : `ترحيل من الدرج للخزنة (شيفت ${s.no})`) + (t.by ? ' - ' + t.by : ''), amount: Number(t.amount) })));
             (appState.vaultAdj || []).forEach(a => m.push({ at: a.at, label: (a.amount >= 0 ? 'إيداع: ' : 'سحب: ') + (a.note || ''), amount: Number(a.amount) }));
-            (appState.finExpenses || []).filter(x => x.src !== 'drawer').forEach(x => m.push({ at: x.at || x.date, label: 'مصروف: ' + x.item, amount: -Number(x.amount) }));
+            (appState.finExpenses || []).filter(x => x.src !== 'drawer' && x.src !== 'none').forEach(x => m.push({ at: x.at || x.date, label: 'مصروف: ' + x.item, amount: -Number(x.amount) }));
             (appState.finAdv || []).filter(x => x.src !== 'drawer').forEach(x => m.push({ at: x.at || x.date, label: `${x.type} - ${x.staffName}`, amount: -Number(x.amount) }));
             return m.sort((a, b) => String(b.at).localeCompare(String(a.at)));
         }
