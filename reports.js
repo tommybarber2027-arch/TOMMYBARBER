@@ -1,4 +1,13 @@
         // 3. REPORTS
+        // المحصّل فعلاً من حجوزات: العربون بيتحسب يوم ما اتدفع، ورد العربون بيتخصم (المتبقي بيتحسب مع الفاتورة يوم الزيارة)
+        function collectedDeposits(inR) {
+            const o = { cash: 0, visa: 0, wallet: 0 };
+            (typeof bkPayList === 'function' ? bkPayList() : []).forEach(x => {
+                const d = localISO(new Date(new Date(x.p.at).getTime() - BIZ_SHIFT)); if (!inR(d)) return;
+                const m = x.p.method === 'instapay' ? 'wallet' : (x.p.method || 'cash'); o[m] = (o[m] || 0) + (x.p.kind === 'رد' ? -1 : 1) * Number(x.p.amount || 0);
+            });
+            return o;
+        }
         function setRepPeriod(period) {
             document.querySelectorAll('.rep-period-btn').forEach(b => b.className = 'rep-period-btn px-3 py-1.5 rounded-xl bg-darkbg border border-bordergold text-xs font-bold text-gray-300');
             const active = document.getElementById(`rep-btn-${period}`);
@@ -40,11 +49,14 @@
                 const calc = calculateStaffPayroll(b, invs);
                 return { name: b.name, count: calc.invCount, sales: calc.totalSales, comm: calc.totalComm, pct: b.commissionPct, payType: b.payType };
             }).sort((a, b) => b.sales - a.sales);
+            let salonSales = 0, salonCnt = 0;
+            invs.forEach(inv => { let had = false; (inv.items || []).forEach(it => { const sl = it.kind === 'product' && it.sellerId !== undefined ? it.sellerId : inv.barberId; if (!sl) { salonSales += it.price * it.qty * invFactor(inv); had = true; } }); if (had) salonCnt++; });
+            if (salonSales > 0) barberRows.push({ name: 'الصالون', count: salonCnt, sales: salonSales, comm: 0, sub: 'بدون عمولة' });
             const maxBarberSales = Math.max(1, ...barberRows.map(r => r.sales));
 
             document.getElementById('rep-by-barber').innerHTML = barberRows.map(r => {
                 const barW = Math.round((r.sales / maxBarberSales) * 100);
-                const subLabel = r.payType === 'salary' ? 'راتب ثابت' : `(${r.pct || 0}%)`;
+                const subLabel = r.sub || (r.payType === 'salary' ? 'راتب ثابت' : `(${r.pct || 0}%)`);
                 return `
                     <div class="py-2.5 grid grid-cols-12 items-center gap-1">
                         <span class="col-span-3 font-bold text-white truncate">${r.name}</span>
@@ -97,9 +109,11 @@
             `).join('');
 
             const payLabels = { cash: 'كاش', visa: 'إنستا باي', wallet: 'محفظة' };
+            const from0 = document.getElementById('rep-date-from')?.value || '', to0 = document.getElementById('rep-date-to')?.value || '';
+            const dep = collectedDeposits(d => (!from0 || d >= from0) && (!to0 || d <= to0));
             const payRows = ['cash', 'visa', 'wallet'].map(m => {
                 const sub = invs.filter(i => i.paymentMethod === m || (m === 'wallet' && i.paymentMethod === 'instapay'));
-                return { name: payLabels[m], count: sub.length, sales: sub.reduce((s, i) => s + i.total, 0) };
+                return { name: payLabels[m], count: sub.length, sales: sub.reduce((s, i) => s + i.total - Number(i.prepaid || 0), 0) + (dep[m] || 0) };
             });
             const maxPay = Math.max(1, ...payRows.map(r => r.sales));
             document.getElementById('rep-by-payment').innerHTML = payRows.map(r => `

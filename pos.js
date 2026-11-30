@@ -51,7 +51,7 @@
             const shopBtn = `<button type="button" onclick="selectBarber('${SHOP}')" class="relative bg-panelbg border ${shopSel ? 'border-gold bg-golddark/40' : 'border-bordergold hover:border-gold/40'} rounded-2xl p-3.5 text-center transition flex flex-col items-center gap-1.5">
                         ${shopQ ? `<span class="absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-black text-[10px] font-black flex items-center justify-center">${shopQ}</span>` : ''}
                         <div class="w-12 h-12 rounded-full border ${shopSel ? 'border-gold text-gold' : 'border-bordergold text-gray-400'} flex items-center justify-center text-lg"><i class="fa-solid fa-store"></i></div>
-                        <span class="text-xs font-black ${shopSel ? 'text-gold' : 'text-white'}">بدون حلاق</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-darkbg text-gray-400">منتجات المحل</span></button>`;
+                        <span class="text-xs font-black ${shopSel ? 'text-gold' : 'text-white'}">الصالون</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-darkbg text-gray-400">بدون عمولة</span></button>`;
             document.getElementById('pos-barbers-grid').innerHTML = shopBtn + activeBarbers.map(b => {
                 const isSel = selectedBarberId === b.id;
                 const isSkin = (b.role || 'barber') !== 'barber';
@@ -171,9 +171,9 @@
 
         function sellerSelect(it) {
             const cur = it.sellerId === undefined ? 'inv' : (it.sellerId === '' ? (selectedBarberId === SHOP ? 'inv' : 'shop') : it.sellerId), sh = selectedBarberId === SHOP;
-            const invB = sh ? 'المحل (بدون عمولة)' : 'عن طريق ' + ((appState.barbers.find(b => b.id === selectedBarberId) || {}).name || '');
+            const invB = sh ? 'الصالون (بدون عمولة)' : 'عن طريق ' + ((appState.barbers.find(b => b.id === selectedBarberId) || {}).name || '');
             const opts = [`<option value="inv" ${cur === 'inv' ? 'selected' : ''}>${esc(invB)}</option>`];
-            if (!sh) opts.push(`<option value="shop" ${cur === 'shop' ? 'selected' : ''}>المحل (بدون عمولة)</option>`);
+            if (!sh) opts.push(`<option value="shop" ${cur === 'shop' ? 'selected' : ''}>الصالون (بدون عمولة)</option>`);
             appState.barbers.filter(b => isPerf(b) && !b.hidden && b.id !== selectedBarberId).forEach(b => opts.push(`<option value="${b.id}" ${cur === b.id ? 'selected' : ''}>عن طريق ${esc(b.name)}</option>`));
             return `<select onchange="setItemSeller('${it.itemId}', this.value)" style="margin-top:4px;background:#0f0d09;border:1px solid rgba(212,175,55,.35);color:#e8c355;border-radius:8px;padding:2px 6px;font-size:11px;max-width:170px">${opts.join('')}</select>`;
         }
@@ -184,7 +184,7 @@
         }
         function renderInvoicePanel() {
             const nextId = editingInvoiceId || (appState.invoices.length > 0 ? Math.max(...appState.invoices.map(i => i.id)) + 1 : 1);
-            const barberName = selectedBarberId === SHOP ? 'بدون حلاق (المحل)' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
+            const barberName = selectedBarberId === SHOP ? 'الصالون (بدون عمولة)' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
             document.getElementById('inv-panel-title').textContent = editingInvoiceId ? `تعديل فاتورة رقم ${editingInvoiceId}` : `فاتورة جديدة رقم ${nextId}`;
             document.getElementById('inv-panel-barber-name').textContent = selectedBarberId === SHOP ? barberName : `الحلاق: ${barberName}`;
 
@@ -232,13 +232,12 @@
 
         function saveInvoice(shouldPrint) {
             if (currentDraft.items.length === 0) { showToast('اختر خدمة أو منتج واحد على الأقل', 'error'); return; }
-            if (selectedBarberId === SHOP && currentDraft.items.some(i => i.kind !== 'product')) { showToast('الخدمات لازم حلاق. اختار حلاق أو شيل الخدمات', 'error'); return; }
             const lack = currentDraft.items.find(i => i.kind === 'product' && i.qty > stockAvail(i.itemId)); if (lack) { showToast('الكمية المتاحة من ' + lack.name + ' مش كفاية', 'error'); return; }
             stashFields();
             const subtotal = currentDraft.items.reduce((s, i) => s + (i.price * i.qty), 0);
             const discount = Math.max(0, Number(currentDraft.discount) || 0);
             const total = Math.max(0, subtotal - discount);
-            const isShop = selectedBarberId === SHOP, bId = isShop ? '' : selectedBarberId, barberName = isShop ? 'المحل' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
+            const isShop = selectedBarberId === SHOP, bId = isShop ? '' : selectedBarberId, barberName = isShop ? 'الصالون' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
             const clientName = document.getElementById('inv-client-name').value.trim();
             const clientPhone = document.getElementById('inv-client-phone').value.trim();
             const notes = document.getElementById('inv-notes').value.trim();
