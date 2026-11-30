@@ -33,7 +33,7 @@
             const address = (S.address || '').trim() || si.address || '';
             const phone = (S.phone || '').trim() || si.phone || '';
             const payNums = ov.payNumbers != null ? ov.payNumbers : (si.paymentNumbers || '');
-            const payLabels = { cash: 'كاش', visa: 'إنستا باي', wallet: 'محفظة', instapay: 'محفظة' };
+            const payLabels = PAYLBL;
             const fs = { sm: 10, md: 12, lg: 14 }[S.font] || 12;
             const lw = { sm: 12, md: 16, lg: 22 }[S.logo] || 16;
             const dash = 'border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;';
@@ -77,7 +77,7 @@
         function updateInvPreview() {
             const el = document.getElementById('inv-preview'); if (!el) return;
             const S = readInvForm(), pn = document.getElementById('set-payment-numbers');
-            const sample = { id: 1, date: getTodayISO(), time: getTimeStr(), barberName: (appState.barbers.find(isPerf) || {}).name || 'أحمد', clientName: 'اسم العميل', paymentMethod: 'wallet', subtotal: 250, discount: 25, total: 225, cashierName: currentUser ? currentUser.displayName : 'المدير', notes: 'ملاحظة تجريبية', items: [{ name: 'قص شعر', price: 150, qty: 1 }, { name: 'حلاقة دقن', price: 100, qty: 1 }] };
+            const sample = { id: 1, date: getTodayISO(), time: getTimeStr(), barberName: (appState.barbers.find(isPerf) || {}).name || 'أحمد', clientName: 'اسم العميل', paymentMethod: 'vodafone', subtotal: 250, discount: 25, total: 225, cashierName: currentUser ? currentUser.displayName : 'المدير', notes: 'ملاحظة تجريبية', items: [{ name: 'قص شعر', price: 150, qty: 1 }, { name: 'حلاقة دقن', price: 100, qty: 1 }] };
             const pv = document.getElementById('inv-logo-prev'); if (pv) pv.src = invLogoData || 'receipt-logo.webp';
             el.style.width = (S.paper === '58' ? 58 : 80) + 'mm';
             el.style.maxWidth = '100%';

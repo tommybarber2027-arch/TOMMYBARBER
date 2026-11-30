@@ -73,9 +73,9 @@ function renderDaySummary() {
     if (v.firstChild !== box) v.insertBefore(box, v.firstChild);
     const today = localISO(new Date(Date.now() - BIZ_SHIFT)), invs = appState.invoices.filter(i => !i.deleted && i.date === today);
     const sales = invs.reduce((s, i) => s + Number(i.total || 0), 0), disc = invs.reduce((s, i) => s + Number(i.discount || 0), 0);
-    const pay = { cash: 0, visa: 0, wallet: 0 }; invs.forEach(i => { const m = i.paymentMethod === 'instapay' ? 'wallet' : (pay[i.paymentMethod] !== undefined ? i.paymentMethod : 'cash'); pay[m] += Number(i.total || 0) - Number(i.prepaid || 0); });
-    const dep = collectedDeposits(d => d === today); ['cash', 'visa', 'wallet'].forEach(m => { pay[m] += dep[m] || 0; });
-    const prepaidIn = invs.reduce((t, i) => t + Number(i.prepaid || 0), 0), collected = pay.cash + pay.visa + pay.wallet;
+    const pay = { cash: 0, instapay: 0, vodafone: 0, card: 0 }; invs.forEach(i => { const m = pmNorm(i.paymentMethod); pay[m] += Number(i.total || 0) - Number(i.prepaid || 0); });
+    const dep = collectedDeposits(d => d === today); PM_KEYS.forEach(m => { pay[m] += dep[m] || 0; });
+    const prepaidIn = invs.reduce((t, i) => t + Number(i.prepaid || 0), 0), collected = pay.cash + pay.instapay + pay.vodafone + pay.card;
     let pSales = 0, pQty = 0, pProfit = 0, comm = 0; invs.forEach(inv => (inv.items || []).forEach(it => { if (it.kind === 'product') { const t = it.price * it.qty * invFactor(inv); pSales += t; pQty += it.qty; pProfit += t - Number(it.cost || 0) * it.qty; } }));
     const exp = (appState.finExpenses || []).filter(e => e.date === today && !e.draw).reduce((s, e) => s + Number(e.amount || 0), 0), adv = (appState.finAdv || []).filter(a => a.date === today).reduce((s, a) => s + Number(a.amount || 0), 0);
     let drawer = null; try { drawer = shiftStats(curShift() || ensureShift()).expected; } catch (e) { }

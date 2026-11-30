@@ -1,10 +1,10 @@
         // 3. REPORTS
         // المحصّل فعلاً من حجوزات: العربون بيتحسب يوم ما اتدفع، ورد العربون بيتخصم (المتبقي بيتحسب مع الفاتورة يوم الزيارة)
         function collectedDeposits(inR) {
-            const o = { cash: 0, visa: 0, wallet: 0 };
+            const o = { cash: 0, instapay: 0, vodafone: 0, card: 0 };
             (typeof bkPayList === 'function' ? bkPayList() : []).forEach(x => {
                 const d = localISO(new Date(new Date(x.p.at).getTime() - BIZ_SHIFT)); if (!inR(d)) return;
-                const m = x.p.method === 'instapay' ? 'wallet' : (x.p.method || 'cash'); o[m] = (o[m] || 0) + (x.p.kind === 'رد' ? -1 : 1) * Number(x.p.amount || 0);
+                const m = pmNorm(x.p.method || 'cash'); o[m] = (o[m] || 0) + (x.p.kind === 'رد' ? -1 : 1) * Number(x.p.amount || 0);
             });
             return o;
         }
@@ -108,11 +108,11 @@
                 </div>
             `).join('');
 
-            const payLabels = { cash: 'كاش', visa: 'إنستا باي', wallet: 'محفظة' };
+            const payLabels = PAYLBL;
             const from0 = document.getElementById('rep-date-from')?.value || '', to0 = document.getElementById('rep-date-to')?.value || '';
             const dep = collectedDeposits(d => (!from0 || d >= from0) && (!to0 || d <= to0));
-            const payRows = ['cash', 'visa', 'wallet'].map(m => {
-                const sub = invs.filter(i => i.paymentMethod === m || (m === 'wallet' && i.paymentMethod === 'instapay'));
+            const payRows = PM_KEYS.map(m => {
+                const sub = invs.filter(i => pmNorm(i.paymentMethod) === m);
                 return { name: payLabels[m], count: sub.length, sales: sub.reduce((s, i) => s + i.total - Number(i.prepaid || 0), 0) + (dep[m] || 0) };
             });
             const maxPay = Math.max(1, ...payRows.map(r => r.sales));

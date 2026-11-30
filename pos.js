@@ -214,13 +214,7 @@
                 `).join('');
             }
 
-            ['cash', 'visa', 'wallet'].forEach(m => {
-                const btn = document.getElementById(`pay-btn-${m}`);
-                if (!btn) return;
-                btn.className = currentDraft.paymentMethod === m
-                    ? `pay-btn py-2.5 rounded-xl border border-gold bg-golddark text-gold text-xs font-black transition`
-                    : `pay-btn py-2.5 rounded-xl border border-bordergold bg-darkbg text-gray-300 text-xs font-bold transition`;
-            });
+            try { pmRenderGrid(); } catch (e) { }
 
             const subtotal = currentDraft.items.reduce((s, i) => s + (i.price * i.qty), 0);
             const total = Math.max(0, subtotal - (Number(currentDraft.discount) || 0));

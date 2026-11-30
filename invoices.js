@@ -16,7 +16,7 @@
             const q = (document.getElementById('inv-search-query')?.value || '').trim().toLowerCase();
             const deletedOnly = document.getElementById('show-deleted-only')?.checked;
             const canEditInv = currentUser?.permissions?.editInvoices;
-            const payLabels = { cash: 'كاش', visa: 'إنستا باي', wallet: 'محفظة', instapay: 'محفظة' };
+            const payLabels = PAYLBL;
 
             const filtered = appState.invoices.filter(inv => {
                 if (deletedOnly ? !inv.deleted : inv.deleted) return false;
