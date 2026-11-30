@@ -162,7 +162,7 @@
         const LS_DIRTY = 'tb_dirty', LS_BASE = 'tb_base';
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
-        const APP_BUILD = 69, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 70, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -632,7 +632,7 @@
 
         // ---- ميزات اختيارية (الشركاء): مقفولة افتراضياً وبتتفتح بكود تفعيل من صاحب البرنامج ----
         const FEAT_SALT = 'tb-feat-1', FEAT_HASH = '43371b57767b552c75ca6416fa9109b9572829fac5ae0148a4b04615d77ad642';
-        const partnersOn = () => !!(appState.features && appState.features.partners);
+        const partnersOn = () => true;
         let featFails = 0, featLock = 0;
         function applyFeatures() {
             const on = partnersOn(); document.body.classList.toggle('no-partners', !on);
