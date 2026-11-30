@@ -44,7 +44,7 @@
 
         function renderPOS() {
             const activeBarbers = appState.barbers.filter(b => isPerf(b) && !b.hidden);
-            if (selectedBarberId !== SHOP && !activeBarbers.some(b => b.id === selectedBarberId) && activeBarbers.length > 0) selectedBarberId = activeBarbers[0].id;
+            if (selectedBarberId !== SHOP && !activeBarbers.some(b => b.id === selectedBarberId)) selectedBarberId = SHOP;
             restoreDrafts(); if (!editingInvoiceId) drafts[posKey()] = currentDraft;
 
             const shopSel = selectedBarberId === SHOP, shopQ = draftQty(SHOP);
