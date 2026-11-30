@@ -118,8 +118,8 @@ measurementId: "G-MQCJCNVDJQ"
 };
 firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
-const SID=(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,64);
-const PUB=SID?'booking_public_s/'+SID:'booking_public',REQ=SID?'booking_requests_s/'+SID:'booking_requests';
+let SID=(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,64);
+let PUB=SID?'booking_public_s/'+SID:'booking_public',REQ=SID?'booking_requests_s/'+SID:'booking_requests',BR=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -155,7 +155,7 @@ maps:'<svg viewBox="0 0 24 24" width="22" height="22" fill="#ea4335"><path d="M1
 const L=[['facebook','فيسبوك','#1877F2'],['instagram','انستجرام','linear-gradient(45deg,#f9a03c,#e1306c,#833ab4)'],['tiktok','تيك توك','#111'],['youtube','يوتيوب','#e00'],['whatsapp','واتساب','#25D366'],['google','جوجل','#fff'],['review','قيّمنا','#1b1608'],['maps','الموقع','#fff']];
 const key={instagram:'insta',review:'google',google:'gpage'};
 $('soc').innerHTML=L.filter(x=>{const k=key[x[0]]||x[0];return P&&Array.isArray(P.socialOn)?P.socialOn.includes(k):!!s[k]}).map((x,n)=>{const k=key[x[0]]||x[0];let u=s[k]||'';const ok=/^https?:\/\//.test(u);return '<a class="si'+(ok?'':' no')+'" style="animation-delay:'+(n*60)+'ms" '+(ok?'href="'+esc(u)+'" target="_blank" rel="noopener"':'href="#" onclick="return false"')+'><span class="ic" style="background:'+x[2]+(x[0]==='review'?';border:1.5px solid #D9B44A':'')+'">'+I[x[0]]+'</span><span class="lb">'+x[1]+'</span></a>'}).join('')}
-const RT=SID?'barber_ratings_s/'+SID:'barber_ratings';
+let RT=SID?'barber_ratings_s/'+SID:'barber_ratings';
 function rateDlg(id){const b=(P.barbers||[]).find(x=>x.id===id);if(!b)return;let st=0;const o=document.createElement('div');o.className='ov';
   o.innerHTML='<div class="sheet"><h2 style="margin:0;font-size:18px;font-weight:900;text-align:center">قيّم '+esc(b.name)+'</h2><div class="hint mut" style="margin-top:4px">رأيك بيساعدنا ويساعد غيرك</div><div class="stars" id="rs">'+[1,2,3,4,5].map(n=>'<span data-n="'+n+'">★</span>').join('')+'</div><input class="t" id="rn" placeholder="اسمك" maxlength="60"><input class="t" id="rp" placeholder="رقم الموبايل (01xxxxxxxxx)" inputmode="tel" dir="ltr" maxlength="14"><textarea class="t" id="rc" rows="2" placeholder="تعليق (اختياري)" maxlength="200"></textarea><div class="err" id="re"></div><button class="btn full" id="rg">إرسال التقييم</button><button class="back" id="rx" style="width:100%;text-align:center;margin-top:8px">إلغاء</button></div>';
   document.body.appendChild(o);o.querySelectorAll('#rs span').forEach(s=>s.onclick=()=>{st=Number(s.dataset.n);o.querySelectorAll('#rs span').forEach(x=>x.classList.toggle('on',Number(x.dataset.n)<=st))});
@@ -197,6 +197,7 @@ function render(){
   if(step>1)h+='<button class="back" id="bk">→ رجوع</button>';
   let foot='';
   if(step===1){
+    if(BR&&BR.length>1){h+='<div class="card"><h2>'+(LANG==='en'?'Choose branch':'اختار الفرع')+'</h2><select id="brsel" style="width:100%;padding:12px;border-radius:12px;background:#0f0d09;color:#fff;border:1px solid rgba(212,175,55,.5);font:inherit;font-weight:800">'+BR.map(x=>'<option value="'+esc(x.sid||'')+'"'+((x.sid||'')===SID?' selected':'')+'>'+esc(LANG==='en'&&x.nameEn?x.nameEn:x.name)+'</option>').join('')+'</select></div>'}
     h+='<div class="card"><h2>اختار الحلاق</h2><div class="hint">اضغط على الحلاق اللي تحب تحجز معاه</div><div class="barbers">'+bs.map(b=>{const off=!b.available;return '<div class="b'+(sel.barber===b.id?' on':'')+(off?' off':'')+'" data-b="'+esc(b.id)+'">'+(b.photo?'<img src="'+esc(b.photo)+'" alt="">':'<div class="ph">'+esc((b.name||'?').charAt(0))+'</div>')+'<div class="n">'+esc(b.name)+'</div>'+(b.ratingN?'<div class="rt">★ '+Number(b.rating).toFixed(1)+' <small>('+b.ratingN+' تقييم)</small></div>':'')+(off?'<div class="tag">مش متاح حالياً</div>':(b.bio?'<div class="bio">'+esc(b.bio)+'</div>':''))+'<button class="rb" data-r="'+esc(b.id)+'">★ قيّمه</button></div>'}).join('')+'</div></div>';
   }else if(step===2){
     h+='<div class="card"><h2>اختار الخدمة</h2><div class="hint">تقدر تختار أكتر من خدمة</div>'+sv.map(s=>'<div class="svc'+(sel.svc[s.id]?' on':'')+'" data-s="'+esc(s.id)+'"><span class="ck">✓</span>'+(s.photo?'<img src="'+esc(s.photo)+'" alt="">':'')+'<span class="nm">'+esc(s.name)+'<div class="du">'+(Number(s.dur)||30)+' دقيقة</div></span><span class="pr">'+(Number(s.price)||0)+' <small>ج.م</small></span></div>').join('')+'</div>';
@@ -217,6 +218,7 @@ function render(){
   fb.style.display=foot?'block':'none';fb.innerHTML=foot?'<div class="in">'+foot+'</div>':'';
   A.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{const g=Number(e.dataset.g);if(g<step){step=g;render()}});
   const bk=$('bk');if(bk)bk.onclick=()=>{step--;render();scrollTo(0,0)};
+  const bsl=$('brsel');if(bsl)bsl.onchange=()=>pickBranch(bsl.value);
   A.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{const v=document.getElementById('nm')?[$('nm').value,$('ph').value,$('nt').value]:null;sel.pay=e.dataset.p;render();if(v){$('nm').value=v[0];$('ph').value=v[1];$('nt').value=v[2]}});
   A.querySelectorAll('[data-r]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();rateDlg(e.dataset.r)});
   A.querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const b=bs.find(x=>x.id===e.dataset.b);if(!b.available)return;if(sel.barber!==b.id){sel.date=sel.time=null}sel.barber=b.id;step=2;render();scrollTo(0,0)});
@@ -240,7 +242,8 @@ async function submit(){
   if(!ok){go.disabled=false;go.textContent='تأكيد وإرسال الطلب';er.textContent=(last&&/permission/i.test(last.message||''))?'مش قادرين نستلم طلب جديد منك على اليوم ده (وصلت للحد الأقصى). اتصل بينا.':'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.';return}
   try{localStorage.setItem('bk_'+iso(new Date()),String(cnt+1))}catch(e){}
   document.getElementById('fbar')&&(document.getElementById('fbar').style.display='none');$('app').innerHTML='<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصلنا طلبك</h2><p>'+esc(name)+'، طلبك مع <b>'+esc(b.name)+'</b> يوم <b>'+esc(sel.date)+'</b> الساعة <b>'+t12(toMin(sel.time)<toMin(P.open)?toMin(sel.time)+1440:toMin(sel.time))+'</b> اتبعت.</p><p>هنتواصل معاك لتأكيد الحجز.</p>'+(P.salon.phone?'<p><a dir="ltr" href="tel:'+esc(P.salon.phone)+'">'+esc(P.salon.phone)+'</a></p>':'')+'</div>'}
-initLang();db.ref(PUB).once('value').then(s=>{P=s.val();if(P&&LANG==='ar')(P.barbers||[]).forEach(b=>{if(b.nameAr)b.name=b.nameAr});if(P&&LANG==='en'){(P.barbers||[]).forEach(b=>{if(b.nameEn)b.name=b.nameEn});(P.services||[]).forEach(x=>{if(x.nameEn)x.name=x.nameEn});if(P.salon){const hasA=t=>/[؀-ۿ]/.test(t||'');P.salon.welcome=P.salon.welcomeEn||(hasA(P.salon.welcome)?'Welcome! Book your appointment in a minute.':P.salon.welcome);P.salon.sub=P.salon.subEn||(hasA(P.salon.sub)?'':P.salon.sub);P.salon.welcomeEn=P.salon.welcome}}if(P&&P.salon){$('sn').textContent=P.salon.name||'TOMMY BARBER';$('ss').textContent=P.salon.sub||'';document.title=(LANG==='en'?'Book - ':'احجز - ')+(P.salon.name||'')}if(P){P.barbers=P.barbers||[];P.services=P.services||[]}socials();render()}).catch(()=>{$('app').innerHTML='<div class="card msg"><p>تعذر تحميل الصفحة. جرّب تاني.</p></div>'});
+initLang();const MAIN_SID=SID;function loadP(){return db.ref(PUB).once('value').then(s=>{P=s.val();if(P&&P.branches&&P.branches.length>1&&!BR)BR=P.branches;if(P&&BR)P.branches=BR;if(P&&LANG==='ar')(P.barbers||[]).forEach(b=>{if(b.nameAr)b.name=b.nameAr});if(P&&LANG==='en'){(P.barbers||[]).forEach(b=>{if(b.nameEn)b.name=b.nameEn});(P.services||[]).forEach(x=>{if(x.nameEn)x.name=x.nameEn});if(P.salon){const hasA=t=>/[؀-ۿ]/.test(t||'');P.salon.welcome=P.salon.welcomeEn||(hasA(P.salon.welcome)?'Welcome! Book your appointment in a minute.':P.salon.welcome);P.salon.sub=P.salon.subEn||(hasA(P.salon.sub)?'':P.salon.sub);P.salon.welcomeEn=P.salon.welcome}}if(P&&P.salon){$('sn').textContent=P.salon.name||'TOMMY BARBER';$('ss').textContent=P.salon.sub||'';document.title=(LANG==='en'?'Book - ':'احجز - ')+(P.salon.name||'')}if(P){P.barbers=P.barbers||[];P.services=P.services||[]}socials();render()}).catch(()=>{$('app').innerHTML='<div class="card msg"><p>تعذر تحميل الصفحة. جرّب تاني.</p></div>'})}loadP();
+function pickBranch(sid){sid=String(sid||'').replace(/[^A-Za-z0-9]/g,'').slice(0,64);SID=sid;PUB=sid?'booking_public_s/'+sid:'booking_public';REQ=sid?'booking_requests_s/'+sid:'booking_requests';RT=sid?'barber_ratings_s/'+sid:'barber_ratings';sel={barber:null,svc:{},date:null,time:null};step=1;$('app').innerHTML='<div class="card msg"><p>جاري التحميل...</p></div>';loadP()}
 </script>
 </body>
 </html>
