@@ -42,3 +42,5 @@ button,a,[onclick],select,.b,.d,.s,.svc{touch-action:manipulation}
 #splash .sp-in .wolf{width:150px;height:170px;-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 52%,transparent 74%);mask-image:radial-gradient(ellipse at 50% 46%,#000 52%,transparent 74%);animation:none;filter:drop-shadow(0 0 14px rgba(216,180,84,.45))}
 #splash .sp-tag{margin-top:26px;font-size:16px;font-weight:900;text-align:center;padding:0 24px;animation:fxShim 3.2s linear infinite,spUp .8s .5s both}
 @keyframes spRot{to{transform:rotate(360deg)}}@keyframes spRotBack{to{transform:rotate(-360deg)}}
+
+body.acc-in .nav-btn[data-perm="partners"]{display:none!important}

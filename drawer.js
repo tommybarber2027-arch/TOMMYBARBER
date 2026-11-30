@@ -62,8 +62,8 @@
             bkPayList().filter(x => x.p.kind === 'رد' && x.p.src !== 'drawer').forEach(x => m.push({ at: x.p.at, label: 'رد عربون: ' + x.b.clientName, amount: -Number(x.p.amount) }));
             shiftsArr().forEach(s => shiftTransfers(s).forEach(t => m.push({ at: t.at, label: (Number(t.amount) < 0 ? `ترحيل من الخزنة للدرج (شيفت ${s.no})` : `ترحيل من الدرج للخزنة (شيفت ${s.no})`) + (t.by ? ' - ' + t.by : ''), amount: Number(t.amount) })));
             (appState.vaultAdj || []).forEach(a => m.push({ at: a.at, label: (a.amount >= 0 ? 'إيداع: ' : 'سحب: ') + (a.note || ''), amount: Number(a.amount) }));
-            (appState.finExpenses || []).filter(x => x.src !== 'drawer' && x.src !== 'none').forEach(x => m.push({ at: x.at || x.date, label: 'مصروف: ' + x.item, amount: -Number(x.amount) }));
-            (appState.finAdv || []).filter(x => x.src !== 'drawer').forEach(x => m.push({ at: x.at || x.date, label: `${x.type} - ${x.staffName}`, amount: -Number(x.amount) }));
+            (appState.finExpenses || []).filter(x => x.src !== 'drawer' && x.src !== 'none' && x.src !== 'home').forEach(x => m.push({ at: x.at || x.date, label: 'مصروف: ' + x.item, amount: -Number(x.amount) }));
+            (appState.finAdv || []).filter(x => x.src !== 'drawer' && x.src !== 'home').forEach(x => m.push({ at: x.at || x.date, label: `${x.type} - ${x.staffName}`, amount: -Number(x.amount) }));
             return m.sort((a, b) => String(b.at).localeCompare(String(a.at)));
         }
         const vaultBalance = () => vaultMoves().reduce((t, m) => t + m.amount, 0);
@@ -196,7 +196,7 @@
             if (!plDate) plDate = getTodayISO();
             const [from, to] = plRange(), inR = d => d && String(d).slice(0, 10) >= from && String(d).slice(0, 10) <= to;
             const bkInc = (typeof bkIncomeIn === 'function') ? bkIncomeIn(inR) : { income: 0, held: 0 };
-            const income = appState.invoices.filter(i => !i.deleted && inR(i.date)).reduce((t, i) => t + Number(i.total || 0), 0) + bkInc.income;
+            const income = appState.invoices.filter(i => !i.deleted && inR(i.date)).reduce((t, i) => t + Number(i.total || 0), 0) + bkInc.income + (typeof accRevIn === 'function' ? accRevIn(inR) : 0);
             const exps = (appState.finExpenses || []).filter(e => inR(e.date) && !e.draw).reduce((t, e) => t + Number(e.amount), 0);
             const advs = (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
             const out = exps + advs, net = income - out;
