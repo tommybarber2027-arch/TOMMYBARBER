@@ -1,6 +1,6 @@
 {
   "name": "Fingo Salon - فينجو صالون",
-  "short_name": "Fingo"
+  "short_name": "Fingo",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

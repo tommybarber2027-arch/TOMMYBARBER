@@ -50,3 +50,5 @@ ${on ? chList().map(c => `<div class="flex items-center gap-2"><input value="${e
         try { document.querySelectorAll('#invoices-table-body tr').forEach(tr => { const c = tr.firstElementChild; if (!c || c.querySelector('.ch-t')) return; const inv = appState.invoices.find(i => i.id === Number(c.textContent)); if (inv && inv.chairName) c.insertAdjacentHTML('beforeend', `<div class="ch-t" style="font-size:10px;color:#9b9582">🪑 ${esc(inv.chairName)}</div>`); }); } catch (e) { } return r;
     };
 })();
+
+(function () { const cl = window.completeLogin; if (typeof cl === 'function') window.completeLogin = completeLogin = function () { const r = cl.apply(this, arguments); setTimeout(() => { try { installBanner(); } catch (e) { } }, 1500); return r; }; })();
