@@ -1,8 +1,8 @@
 // مكتبة أيقونات Fingo: أيقونة مرسومة لكل خدمة + وجوه كرتونية للحلاقين بدل الأيقونات الافتراضية
 const FI_S = 'stroke="#E8C660" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"', FI_F = 'fill="rgba(232,198,96,.16)"', FI_G = 'fill="#E8C660"';
 const FI_SVG = {
-    hair: `<path ${FI_F} ${FI_S} d="M14 34C10 14 24 6 33 6c12 0 22 8 18 28-3-9-9-14-18-14S17 25 14 34z"/><path ${FI_S} fill="none" d="M20 22c6-6 16-8 26-2M24 15c4-3 10-3 15 0"/><ellipse ${FI_S} fill="none" cx="32" cy="42" rx="13" ry="15"/><path ${FI_S} fill="none" d="M26 46c2 2 10 2 12 0"/><circle ${FI_G} cx="27" cy="40" r="1.6"/><circle ${FI_G} cx="37" cy="40" r="1.6"/>`,
-    beard: `<path ${FI_F} ${FI_S} d="M13 28c0 22 12 30 19 30s19-8 19-30c-4 8-8 10-19 10S17 36 13 28z"/><path ${FI_S} fill="none" d="M24 44c4 2 12 2 16 0M26 50c3 1.6 9 1.6 12 0"/><path ${FI_S} fill="none" d="M14 26C14 12 22 6 32 6s18 6 18 20"/><circle ${FI_G} cx="26" cy="22" r="1.6"/><circle ${FI_G} cx="38" cy="22" r="1.6"/>`,
+    hair: `<path ${FI_F} ${FI_S} d="M8 44C4 22 18 8 34 8c14 0 24 9 22 26-2-7-7-11-14-11-9 0-19 4-26 21z"/><path ${FI_S} fill="none" d="M18 30c4-8 12-13 22-12M14 38c5-9 14-15 26-14M26 12c6-1 12 1 17 5"/><path ${FI_G} d="M52 44l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>`,
+    beard: `<path ${FI_F} ${FI_S} d="M8 12c-1 28 8 44 24 44s25-16 24-44c-4 12-10 16-24 16S12 24 8 12z"/><path ${FI_S} fill="none" d="M22 38c6 3 14 3 20 0M24 46c5 2 11 2 16 0M26 33c3-2 9-2 12 0M14 24c1 8 3 14 6 19M50 24c-1 8-3 14-6 19"/>`,
     mustache: `<path ${FI_F} ${FI_S} d="M6 36c8-12 20-10 26-2 6-8 18-10 26 2-8-2-14 2-26 4-12-2-18-6-26-4z"/><path ${FI_S} fill="none" d="M32 34v6"/>`,
     brow: `<path ${FI_F} ${FI_S} d="M6 38C18 24 46 24 58 38 46 52 18 52 6 38z"/><circle ${FI_G} cx="32" cy="38" r="6"/><circle fill="#0b0a07" cx="32" cy="38" r="2.4"/><path ${FI_S} fill="none" d="M12 30l-4-6M20 25l-2-7M32 22v-8M44 25l2-7M52 30l4-6"/><path ${FI_S} fill="none" d="M10 58c10-6 34-6 44 0"/>`,
     skin: `<ellipse ${FI_F} ${FI_S} cx="30" cy="36" rx="16" ry="19"/><path ${FI_S} fill="none" d="M23 36c0 0 2 3 5 0M33 36c0 0 2 3 5 0M26 45c3 3 7 3 10 0"/><path ${FI_G} d="M52 8l2.4 5.6L60 16l-5.6 2.4L52 24l-2.4-5.6L44 16l5.6-2.4z"/><path ${FI_G} d="M10 8l1.6 3.6L15 13l-3.4 1.4L10 18l-1.6-3.6L5 13l3.4-1.4z"/>`,
@@ -10,6 +10,16 @@ const FI_SVG = {
     kid: `<path ${FI_F} ${FI_S} d="M18 26C16 12 26 8 32 8s16 4 14 18c-3-5-8-7-14-7s-11 2-14 7z"/><circle ${FI_S} fill="none" cx="32" cy="36" r="14"/><circle ${FI_S} ${FI_F} cx="17" cy="36" r="3.4"/><circle ${FI_S} ${FI_F} cx="47" cy="36" r="3.4"/><circle ${FI_G} cx="27" cy="35" r="1.8"/><circle ${FI_G} cx="37" cy="35" r="1.8"/><path ${FI_S} fill="none" d="M27 42c3 3 7 3 10 0"/><path ${FI_S} fill="none" d="M28 8c-2-4 2-6 4-4"/>`,
     color: `<path ${FI_F} ${FI_S} d="M30 6S14 26 14 38a16 16 0 0 0 32 0C46 26 30 6 30 6z"/><path ${FI_S} fill="none" d="M22 40a8 8 0 0 0 8 8"/><rect ${FI_F} ${FI_S} x="44" y="8" width="8" height="22" rx="3" transform="rotate(30 48 19)"/><path ${FI_S} fill="none" d="M44 34l8 14"/>`,
     wash: `<path ${FI_F} ${FI_S} d="M10 22a22 14 0 0 1 44 0z"/><path ${FI_S} fill="none" d="M32 8V4M54 22h4M6 22h4"/><path ${FI_G} d="M18 32c0 3-3 5-3 8a3 3 0 0 0 6 0c0-3-3-5-3-8zM32 32c0 3-3 5-3 8a3 3 0 0 0 6 0c0-3-3-5-3-8zM46 32c0 3-3 5-3 8a3 3 0 0 0 6 0c0-3-3-5-3-8zM25 46c0 3-3 5-3 8a3 3 0 0 0 6 0c0-3-3-5-3-8zM39 46c0 3-3 5-3 8a3 3 0 0 0 6 0c0-3-3-5-3-8z"/>`,
+    dryer: `<path ${FI_F} ${FI_S} d="M8 18h26l14 7v12l-14 7H8z"/><path ${FI_F} ${FI_S} d="M20 44l-4 16h12l4-16"/><path ${FI_S} fill="none" d="M54 24h6M56 31h6M54 38h6M14 24v14"/>`,
+    iron: `<path ${FI_F} ${FI_S} d="M18 6h10l-2 38H18zM36 6h10l-2 38H36z" transform="rotate(8 32 30)"/><circle ${FI_F} ${FI_S} cx="30" cy="50" r="6"/><path ${FI_S} fill="none" d="M30 56v6M50 14c4 4 4 10 0 14"/>`,
+    curl: `<path ${FI_S} fill="none" d="M46 12C34 4 16 12 20 26c4 12 24 10 22-2s-16-8-14 0"/><path ${FI_S} fill="none" d="M20 44c-6 6 0 14 8 14s12-6 8-12"/><path ${FI_G} d="M52 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>`,
+    wavy: `<path ${FI_S} fill="none" d="M6 18q7-10 13 0t13 0 13 0 13 0M6 32q7-10 13 0t13 0 13 0 13 0M6 46q7-10 13 0t13 0 13 0 13 0"/>`,
+    oil: `<rect ${FI_F} ${FI_S} x="22" y="22" width="20" height="34" rx="6"/><path ${FI_F} ${FI_S} d="M26 22v-8a6 6 0 0 1 12 0v8M32 8V4"/><path ${FI_G} d="M32 32c0 4-4 6-4 10a4 4 0 0 0 8 0c0-4-4-6-4-10z"/>`,
+    hairloss: `<path ${FI_S} fill="none" d="M10 22a22 14 0 0 1 44 0"/><path ${FI_S} fill="none" d="M18 24c-4 8 4 12 0 20M32 24c-4 8 4 12 0 20M46 24c-4 8 4 12 0 20"/><path ${FI_G} d="M18 52c0 3-3 4-3 7a3 3 0 0 0 6 0c0-3-3-4-3-7zM32 54c0 3-3 4-3 6a3 3 0 0 0 6 0c0-2-3-3-3-6zM46 52c0 3-3 4-3 7a3 3 0 0 0 6 0c0-3-3-4-3-7z"/>`,
+    smooth: `<path ${FI_S} fill="none" d="M14 6c-2 18 2 34-2 52M26 6c-2 18 2 34 0 52M38 6c2 18-2 34 0 52M50 6c2 18-2 34 2 52"/><path ${FI_G} d="M32 20l2.4 5.6L40 28l-5.6 2.4L32 36l-2.4-5.6L24 28l5.6-2.4z"/>`,
+    dye: `<path ${FI_F} ${FI_S} d="M6 34h40a20 20 0 0 1-40 0z"/><path ${FI_F} ${FI_S} d="M30 28L52 6l6 6-22 22z"/><path ${FI_S} fill="none" d="M52 6l6 6M14 44h24"/>`,
+    scrub: `<rect ${FI_F} ${FI_S} x="12" y="28" width="40" height="26" rx="6"/><rect ${FI_F} ${FI_S} x="10" y="18" width="44" height="10" rx="4"/><circle ${FI_G} cx="22" cy="42" r="1.8"/><circle ${FI_G} cx="32" cy="46" r="1.8"/><circle ${FI_G} cx="42" cy="40" r="1.8"/><path ${FI_S} fill="none" d="M44 14l8-8"/>`,
+    foot: `<path ${FI_F} ${FI_S} d="M26 8c8 0 10 10 10 18s6 14 4 26c-1 8-18 10-20 0-2-12 3-16 3-26S20 8 26 8z"/><circle ${FI_G} cx="42" cy="12" r="3"/><circle ${FI_G} cx="50" cy="18" r="2.6"/><circle ${FI_G} cx="54" cy="26" r="2.2"/>`,
     scissors: `<circle ${FI_F} ${FI_S} cx="16" cy="46" r="8"/><circle ${FI_F} ${FI_S} cx="30" cy="52" r="8"/><path ${FI_S} fill="none" d="M21 40L54 8M33 45L12 10"/><path ${FI_S} fill="none" d="M44 40h14M44 46h14M44 52h14"/>`,
     comb: `<rect ${FI_F} ${FI_S} x="6" y="20" width="52" height="14" rx="4"/><path ${FI_S} fill="none" d="M12 34v10M20 34v10M28 34v10M36 34v10M44 34v10M52 34v10"/>`,
     cafe: `<path ${FI_F} ${FI_S} d="M12 26h30v12a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z"/><path ${FI_S} fill="none" d="M42 30h4a6 6 0 0 1 0 12h-6M8 56h38M22 8c-3 4 3 6 0 10M32 8c-3 4 3 6 0 10"/>`,
@@ -22,20 +32,30 @@ function fiKey(name, kind, icon) {
     const n = String(name || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
     const has = (...a) => a.some(w => n.includes(w));
     if (kind === 'product') return has('قهو', 'شاي', 'نسكاف', 'عصير', 'مشروب', 'كافيه', 'مياه', 'ميه', 'كوفي', 'coffee', 'tea') ? 'cafe' : 'bottle';
-    if (has('قهو', 'شاي', 'نسكاف', 'عصير', 'مشروب', 'كافيه', 'كوفي', 'coffee', 'tea', 'cafe')) return 'cafe';
+    if (has('منتج', 'منتجات')) return 'bottle';
     if (has('عريس', 'بكدج', 'باكدج', 'vip', 'ملكي')) return 'crown';
     if (has('اطفال', 'طفل', 'كيدز', 'kid')) return 'kid';
-    if (has('دقن', 'لحي', 'beard')) return 'beard';
+    if (has('مكواه', 'مكوه', 'مكواة', 'iron')) return 'iron';
+    if (has('استشوار', 'سشوار', 'dryer')) return 'dryer';
+    if (has('كيرلي', 'curl')) return 'curl';
+    if (has('ويفي', 'wavy', 'تمويج', 'موجات')) return 'wavy';
+    if (has('اسكراب', 'تقشير', 'scrub')) return 'scrub';
+    if (has('قشره', 'تساقط', 'صلع', 'زراعه', 'فراغات')) return 'hairloss';
+    if (has('حمام زيت', 'زيت', 'كولاجين', 'oil')) return 'oil';
+    if (has('بروتين', 'فرد', 'كيراتين', 'تنعيم', 'بوتوكس', 'smooth')) return 'smooth';
+    if (has('صبغ', 'لون', 'هاي لايت', 'خصل', 'ميش', 'بلياج', 'color', 'dye')) return 'dye';
+    if (has('بشره', 'ماسك', 'فيشيال', 'هيدرو', 'وجه', 'كلين', 'اوكسجين', 'skin', 'facial')) return 'skin';
+    if (has('بديكير', 'pedi') && !has('مانيكير')) return 'foot';
+    if (has('مانيكير', 'اظافر', 'ايد', 'مساج', 'تدليك', 'mani')) return 'hand';
+    if (has('دقن', 'لحي', 'beard')) return has('تحديد', 'شفره', 'موس') && !has('حلاقه دقن') ? 'razor' : 'beard';
     if (has('شنب', 'mustache')) return 'mustache';
     if (has('رموش', 'حاجب', 'حواجب', 'خيط', 'ليزر', 'brow', 'lash')) return 'brow';
-    if (has('بشره', 'ماسك', 'فيشيال', 'اسكراب', 'تنظيف', 'تقشير', 'وجه', 'كلين', 'اوكسجين', 'skin', 'facial', 'scrub')) return 'skin';
-    if (has('صبغ', 'لون', 'هاي لايت', 'ميش', 'بلياج', 'color', 'dye')) return 'color';
-    if (has('غسيل', 'غسل', 'حمام', 'سشوار', 'استحمام', 'wash')) return 'wash';
-    if (has('كيراتين', 'بروتين', 'فرد', 'تنعيم', 'تجديد', 'علاج', 'عنايه')) return 'sparkle';
-    if (has('مانيكير', 'بديكير', 'اظافر', 'ايد', 'مساج', 'تدليك')) return 'hand';
-    if (has('موس', 'حلاقه', 'shave')) return has('شعر', 'راس') ? 'hair' : 'razor';
-    if (has('تصفيف', 'استشوار', 'ستايل', 'تسريح', 'جل')) return 'comb';
-    if (has('شعر', 'قص', 'راس', 'cut', 'hair')) return 'hair';
+    if (has('قهو', 'شاي', 'نسكاف', 'عصير', 'مشروب', 'كافيه', 'كوفي', 'ينسون', 'مياه', 'ميه', 'مشروبات', 'coffee', 'tea', 'cafe')) return 'cafe';
+    if (has('غسيل', 'غسل', 'حمام', 'استحمام', 'wash')) return 'wash';
+    if (has('تحديد', 'موس', 'شفره', 'shave')) return 'razor';
+    if (has('تصفيف', 'ستايل', 'تسريح', 'جل')) return 'comb';
+    if (has('عنايه', 'تجديد', 'علاج')) return 'sparkle';
+    if (has('شعر', 'قص', 'راس', 'حلاقه', 'cut', 'hair')) return 'hair';
     return 'scissors';
 }
 function fiSvg(key, s) { return `<svg viewBox="0 0 64 64" width="${s}" height="${s}" class="fi-ic" aria-hidden="true">${FI_SVG[key] || FI_SVG.scissors}</svg>`; }
