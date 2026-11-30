@@ -32,18 +32,20 @@ function brMainName() { const c = bpCfg(); return (c.mainBranchName || '').trim(
 })();
 
 // ===== من داخل البرنامج (حساب صاحب البرنامج بس): ربط الصالونات المسجّلة كفروع =====
+function brAct(uid, buid, days) { suActivate(buid, days); setTimeout(() => { document.getElementById('ask-box')?.remove(); brAdminDlg(uid); }, 700); }
 function brAdminDlg(uid) {
     const db = firebase.database();
     db.ref('signups').once('value').then(s => {
         const o = s.val() || {}, me = o[uid] || {}, cur = me.branches || {};
-        const others = Object.keys(o).filter(k => k !== uid && !cur[k]).map(k => ({ k, n: o[k].name || k, w: o[k].owner || '' }));
-        const curRows = Object.keys(cur).map(k => `<div class="flex items-center justify-between gap-2 border-t border-bordergold/40 pt-2"><span class="text-white font-bold">${esc(String(cur[k]))} <span class="text-gray-500 text-[10px]">(${esc((o[k] || {}).name || k)})</span></span><button type="button" data-rm="${esc(k)}" class="text-red-400 px-2">حذف</button></div>`).join('') || '<p class="text-gray-500">مفيش فروع مربوطة لسه.</p>';
-        askBox('🏢 فروع ' + esc(me.name || ''), `<div class="space-y-2 text-xs">${curRows}<div class="border-t border-bordergold pt-3 space-y-2"><label class="block text-gray-400">أضف فرع (من الصالونات المسجّلة)</label><select id="br-pick" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><option value="">— اختار الصالون —</option>${others.map(x => `<option value="${esc(x.k)}">${esc(x.n)}${x.w ? ' - ' + esc(x.w) : ''}</option>`).join('')}</select><input id="br-nm" placeholder="اسم الفرع (مثلاً: فرع المنصورة)" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"></div></div>`, d => {
+        const others = Object.keys(o).filter(k => k !== uid && !cur[k]).map(k => ({ k, n: o[k].name || k, w: o[k].owner || '', st: suState(o[k]).t }));
+        const bt = 'px-2 py-0.5 rounded-lg border border-bordergold bg-darkbg text-gray-200 font-bold';
+        const curRows = Object.keys(cur).map(k => { const st = suState(o[k] || {}); return `<div class="border-t border-bordergold/40 pt-2 space-y-1.5"><div class="flex items-center justify-between gap-2"><span class="text-white font-bold">${esc(String(cur[k]))} <span class="text-gray-500 text-[10px]">(${esc((o[k] || {}).name || k)})</span></span><button type="button" data-rm="${esc(k)}" class="text-red-400 px-2">حذف</button></div><div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><button type="button" class="${bt}" onclick="brAct('${uid}','${k}',7)">أسبوع</button><button type="button" class="${bt}" onclick="brAct('${uid}','${k}',30)">شهر</button><button type="button" class="${bt}" onclick="brAct('${uid}','${k}',-1)">دائم</button><button type="button" class="${bt}" onclick="brAct('${uid}','${k}',0)">إيقاف</button></div></div>`; }).join('') || '<p class="text-gray-500">مفيش فروع مربوطة لسه.</p>';
+        askBox('🏢 فروع ' + esc(me.name || ''), `<div class="space-y-2 text-xs">${curRows}<div class="border-t border-bordergold pt-3 space-y-2"><label class="block text-gray-400">أضف فرع جديد (أي صالون مسجّل غير ${esc(me.name || 'ده')})</label><select id="br-pick" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><option value="">— اختار الصالون —</option>${others.map(x => `<option value="${esc(x.k)}">${esc(x.n)}${x.w ? ' - ' + esc(x.w) : ''} (${esc(x.st)})</option>`).join('')}</select><input id="br-nm" placeholder="اسم الفرع (مثلاً: فرع المنصورة)" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><p class="text-gray-500">الصالون الرئيسي مش بيظهر في القايمة لأنه هو اللي بتضيف له. الفرع لازم يكون صالون مسجّل بحساب تاني.</p></div></div>`, d => {
             const k = d.querySelector('#br-pick').value, n = d.querySelector('#br-nm').value.trim();
             if (!k || !n) { showToast('اختار الصالون واكتب اسم الفرع', 'error'); return false; }
-            db.ref('signups/' + uid + '/branches/' + k).set(n).then(() => showToast('تم ربط الفرع')).catch(() => showToast('مش قادر أسجّل. انشر القواعد الجديدة الأول', 'error'));
+            db.ref('signups/' + uid + '/branches/' + k).set(n).then(() => { showToast('تم ربط الفرع'); setTimeout(() => brAdminDlg(uid), 300); }).catch(() => showToast('مش قادر أسجّل. انشر القواعد الجديدة الأول', 'error'));
         }, 'ربط');
-        document.querySelectorAll('#ask-box [data-rm]').forEach(b => b.onclick = () => { db.ref('signups/' + uid + '/branches/' + b.dataset.rm).remove().then(() => { showToast('تم حذف الفرع'); document.getElementById('ask-box')?.remove(); }); });
+        document.querySelectorAll('#ask-box [data-rm]').forEach(b => b.onclick = () => { db.ref('signups/' + uid + '/branches/' + b.dataset.rm).remove().then(() => { showToast('تم حذف الفرع'); document.getElementById('ask-box')?.remove(); brAdminDlg(uid); }); });
     }).catch(() => showToast('مش قادر أقرا القايمة', 'error'));
 }
 (function () {
