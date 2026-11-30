@@ -64,3 +64,10 @@ function whHist() {
         try { const inv = appState.invoices.find(i => !before.has(i.id)); if (inv && inv.clientPhone && whSpins(inv.clientPhone).n > 0) setTimeout(() => whOpen(inv.clientPhone), 900); } catch (e) { } return r;
     };
 })();
+// خيار بديل داخل شاشة العجلة: بدل اللف، العميل ياخد خصم بقيمة نقاطه
+(function () {
+    const wo = window.whOpen; if (typeof wo !== 'function') return;
+    window.whOpen = whOpen = function (phone) {
+        const r = wo.apply(this, arguments); try { const box = document.getElementById('wh-box'), s = whSpins(phone), L = gwLoy(); if (box && s.pts >= L.pts) { const go = document.getElementById('wh-go'); go.insertAdjacentHTML('afterend', `<button id="wh-cash" style="width:100%;margin-top:10px;background:#0d0b07;color:#d4af37;font-weight:900;border:1px solid #d4af37;border-radius:14px;padding:12px;font-size:15px">أو خد خصم ${L.egp} ج بدل اللف (من ${L.pts} نقطة)</button>`); document.getElementById('wh-cash').onclick = () => { box.remove(); gwRedeem(phone); }; } } catch (e) { console.error(e); } return r;
+    };
+})();
