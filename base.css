@@ -78,3 +78,5 @@ body.acc-in .nav-btn[data-perm="partners"]{display:none!important}
 @keyframes pole{to{background-position:46px 0}}
 #splash .sp-tag{opacity:0;animation:fxShim 3.2s linear infinite,ltr .6s 3.2s forwards!important}
 #splash .bar i{animation-duration:4.6s!important}
+#splash .sp-ring{animation:ringIn .8s 1.5s cubic-bezier(.2,.9,.25,1.2) forwards!important}
+#splash .sp-in{animation:none!important}
