@@ -35,13 +35,13 @@
             const payNums = ov.payNumbers != null ? ov.payNumbers : (si.paymentNumbers || '');
             const payLabels = { cash: 'كاش', visa: 'إنستا باي', wallet: 'محفظة', instapay: 'محفظة' };
             const fs = { sm: 10, md: 12, lg: 14 }[S.font] || 12;
-            const lw = { sm: 14, md: 20, lg: 28 }[S.logo] || 26;
+            const lw = { sm: 12, md: 16, lg: 22 }[S.logo] || 16;
             const dash = 'border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;';
             const row = (a, b, x) => `<div style="display:flex;justify-content:space-between;gap:8px;${x || ''}"><span>${a}</span><span>${b}</span></div>`;
             let h = `<div style="font-size:${fs}px;line-height:1.55;color:#000">`;
             h += `<div style="text-align:center;${dash}">`;
-            if (S.showLogo && S.logoData) h += `<img src="${S.logoData}" alt="" style="display:block;margin:0 auto 4px;width:${lw}mm;height:auto">`;
-            else if (S.showLogo) h += `<img src="receipt-logo.webp" alt="" style="display:block;margin:0 auto 4px;width:${lw}mm;height:auto">`;
+            if (S.showLogo && S.logoData) h += `<img src="${S.logoData}" alt="" style="display:block;margin:0 auto 4px;width:${lw}mm;height:${lw}mm;border-radius:50%;object-fit:contain">`;
+            else if (S.showLogo) h += `<img src="receipt-logo.webp" alt="" style="display:block;margin:0 auto 4px;width:${lw}mm;height:${lw}mm;border-radius:50%;object-fit:contain">`;
             h += `<div class="rec-salon-name" style="font-weight:900;font-size:1.5em;line-height:1.25">${esc(name)}</div>`;
             if (S.showAddress && address) h += `<div style="font-size:.92em">${esc(address)}</div>`;
             if (S.showPhone && phone) h += `<div dir="ltr" style="font-size:.92em;font-family:monospace">${esc(phone)}</div>`;
