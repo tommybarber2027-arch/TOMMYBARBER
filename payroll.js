@@ -34,7 +34,7 @@
             const pct = Number(staff.commissionPct || 0);
             const skinPct = Number(staff.skinPct || 0);
             const lateHourRate = Number(staff.lateHourRate || 20);
-            const att = { present: 0, absent: 0, lateMinutes: 0, chargeMinutes: 0, workMinutes: 0, lateDays: 0 };
+            const att = getStaffMonthlyAttendance(staff.id);   // الغياب والتأخير الفعليين للشهر المختار (كانت أصفار فمكانش بيتخصم حاجة)
             const absentDays = att.absent;
             const lateHours = Number((att.chargeMinutes / 60).toFixed(2));
 
