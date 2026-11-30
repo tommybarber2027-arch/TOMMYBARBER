@@ -162,7 +162,7 @@
             window.__handover = false;
             logAudit('حذف جميع الفواتير والمعاملات مع الاحتفاظ بالأساسيات');
             try { ensureShift(); } catch (e) { }
-            saveState(); resetCurrentInvoice(); renderAll(); closeModal('reset-ops-modal');
+            saveState(); resetCurrentInvoice(true); renderAll(); closeModal('reset-ops-modal');
             showToast('تم حذف الفواتير والمعاملات. الأساسيات محفوظة');
         }
 

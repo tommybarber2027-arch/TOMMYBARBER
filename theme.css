@@ -150,3 +150,13 @@ div:hover>.ic-fx.ic-red,.ic-fx.ic-red:hover{box-shadow:0 0 14px 2px rgba(248,113
 @media (min-width:1024px){.nav-btn.bg-gold .nav-ic{stroke:#1a1405;color:#1a1405}}
 @media (max-width:1023.98px){.nav-btn .nav-ic{width:31px!important;height:31px!important}.nav-btn:not(.hidden){min-width:66px!important;padding:6px 4px!important}}
 #auth-screen{position:relative}
+/* ===== توحيد الأزرار والتبويبات ===== */
+.tab-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.set-pill{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto;line-height:1.2}
+.tab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
+.tab-grid>.set-pill{width:100%}
+.act-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;max-width:520px}
+.act-grid>button{white-space:nowrap;padding-inline:8px!important;text-align:center}
+#bp-qr img,#bp-qr canvas{width:150px!important;height:150px!important}
+@media (min-width:768px){.tab-grid{display:flex;flex-wrap:wrap}.tab-grid>.set-pill{width:auto;padding-inline:18px}}
+input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:19px!important;height:19px!important;padding:0!important;accent-color:#d4af37;flex:none}

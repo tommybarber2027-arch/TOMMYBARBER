@@ -1,44 +1,53 @@
-// ===== التجربة المجانية (14 يوم) + القفل + كود التفعيل + معالج الإعداد الأول للصالونات الجديدة =====
-const TR_SALT = 'tb-act-1';
-const trIsNew = () => { try { return bpSid() !== '' && appState.salonMeta && appState.salonMeta.trialEnds > 0; } catch (e) { return false; } };
-function actCode(uid) { const h = hashPass(String(uid), TR_SALT).slice(0, 10).toUpperCase(); return h.slice(0, 5) + '-' + h.slice(5); }
-const trDaysLeft = () => Math.ceil((appState.salonMeta.trialEnds - Date.now()) / 864e5);
-const trActive = () => trIsNew() && !appState.salonMeta.activated;
+// ===== تفعيل الصالونات الجديدة (يدوي من صاحب البرنامج) + معالج الإعداد الأول =====
+// حالة التفعيل بتتقرا من السيرفر (signups/<uid>/activeUntil) ومحدش يقدر يغيّرها من جهازه، والقواعد بترفض أي كتابة بعد انتهاء المدة.
+const SALON_FOREVER = 4e12;
+const salonAcc = { known: false, until: 0, uid: '', ref: null };
+const isNewSalon = () => { try { return bpSid() !== '' && !!cloudAuthed; } catch (e) { return false; } };
+function accCache(uid, v) { try { const k = 'tb_acc_' + uid; if (v === undefined) return Number(localStorage.getItem(k) || 0); localStorage.setItem(k, String(v || 0)); } catch (e) { return 0; } }
+function accStart() {
+    const uid = bpSid(); if (!uid || salonAcc.uid === uid) return;
+    salonAcc.uid = uid; salonAcc.until = accCache(uid) || 0;
+    try {
+        salonAcc.ref = firebase.database().ref('signups/' + uid + '/activeUntil');
+        salonAcc.ref.on('value', s => { salonAcc.known = true; salonAcc.until = Number(s.val() || 0); accCache(uid, salonAcc.until); trTick(); if (salonPushOk() && typeof isDirty === 'function' && isDirty()) pushCloud(); }, () => { salonAcc.known = true; });
+    } catch (e) { }
+}
+const accActive = () => salonAcc.until > Date.now();
+function salonPushOk() { if (!isNewSalon()) return true; return accActive(); }
+const accDays = () => Math.ceil((salonAcc.until - Date.now()) / 864e5);
 function trWaHref(txt) { const n = ((appState.salonInfo && appState.salonInfo.name) || '').trim(); return 'https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، معاك صالون ' + (n || 'جديد') + '. ' + txt); }
 function trBadge() {
     let b = document.getElementById('trial-badge');
-    if (!trActive() || !currentUser) { if (b) b.remove(); return; }
-    const d = trDaysLeft();
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'trial-badge'; b.onclick = () => trLockShow(true); const s = document.getElementById('sync-ind'); s && s.parentNode.insertBefore(b, s); }
-    b.className = 'fx-shim'; b.style.cssText = 'font-size:11px;white-space:nowrap;padding:4px 8px;border:1px solid rgba(212,175,55,.5);border-radius:999px;' + (d <= 3 ? 'animation:none;-webkit-text-fill-color:#f87171;color:#f87171;border-color:#f87171;' : '');
-    b.textContent = d > 0 ? 'تجربة: باقي ' + d + ' يوم' : 'انتهت التجربة';
+    if (!isNewSalon() || !currentUser || !accActive() || salonAcc.until >= SALON_FOREVER) { if (b) b.remove(); return; }
+    const d = accDays();
+    if (!b) { b = document.createElement('a'); b.id = 'trial-badge'; b.target = '_blank'; b.rel = 'noopener'; const s = document.getElementById('sync-ind'); s && s.parentNode.insertBefore(b, s); }
+    b.href = trWaHref('عايز أجدد اشتراكي.'); b.className = 'fx-shim';
+    b.style.cssText = 'font-size:11px;white-space:nowrap;padding:4px 8px;border:1px solid rgba(212,175,55,.5);border-radius:999px;text-decoration:none;' + (d <= 3 ? 'animation:none;-webkit-text-fill-color:#f87171;color:#f87171;border-color:#f87171;' : '');
+    b.textContent = 'باقي ' + d + ' يوم';
 }
-function trLockShow(soft) {
-    let g = document.getElementById('trial-lock'); g && g.remove();
-    const d = trDaysLeft(), over = d <= 0;
-    g = document.createElement('div'); g.id = 'trial-lock'; g.className = 'fx-bg'; g.style.cssText = 'position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
-    g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><h2 class="fx-h"><span class="fx-shim">${over ? 'انتهت التجربة المجانية' : 'باقي ' + d + ' يوم في تجربتك'}</span></h2>
-        <a href="${trWaHref('عايز أفعّل الاشتراك في البرنامج.')}" target="_blank" rel="noopener" class="fx-btn" style="text-decoration:none;text-align:center">تواصل لتفعيل الاشتراك</a>
-        <input id="act-in" class="fx-in" dir="ltr" autocomplete="off" placeholder="كود التفعيل"><p id="act-msg" class="text-red-400 text-xs font-bold"></p>
-        <button type="button" class="fx-btn2" onclick="trActivate()"><span class="fx-shim">تفعيل</span></button>
-        ${over ? '' : '<button type="button" class="fx-link" onclick="document.getElementById(\'trial-lock\').remove()">متابعة التجربة</button>'}</div>`;
+function trOverlay() {
+    let g = document.getElementById('trial-lock');
+    const need = isNewSalon() && currentUser && !accActive() && (salonAcc.known || salonAcc.until > 0);
+    if (!need) { if (g) g.remove(); return; }
+    const expired = salonAcc.until > 0;
+    if (g && g.dataset.k === (expired ? 'e' : 'p')) return; g && g.remove();
+    g = document.createElement('div'); g.id = 'trial-lock'; g.dataset.k = expired ? 'e' : 'p'; g.className = 'fx-bg'; g.style.cssText = 'position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+    g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><h2 class="fx-h"><span class="fx-shim">${expired ? 'انتهى اشتراكك' : 'تم استلام طلبك ✓'}</span></h2>
+        <p class="text-gray-300 text-xs leading-relaxed" style="margin:0">${expired ? 'تواصل معانا لتجديد الاشتراك وكل بياناتك محفوظة.' : 'هنتواصل معاك على واتساب لتفعيل حسابك. أول ما نفعّله البرنامج هيفتح لوحده.'}</p>
+        <a href="${trWaHref(expired ? 'عايز أجدد اشتراكي.' : 'سجّلت في البرنامج وعايز أفعّل حسابي.')}" target="_blank" rel="noopener" class="fx-btn" style="text-decoration:none;text-align:center">كلّمنا على واتساب</a>
+        <button type="button" class="fx-link" onclick="logoutUser()">خروج</button></div>`;
     document.body.appendChild(g);
 }
-function trActivate() {
-    const v = (document.getElementById('act-in').value || '').trim().toUpperCase().replace(/\s/g, ''), ok = v === actCode(bpSid());
-    if (!ok) { document.getElementById('act-msg').textContent = 'الكود غلط'; return; }
-    appState.salonMeta.activated = true; appState.salonMeta.activatedAt = Date.now(); saveState(); document.getElementById('trial-lock')?.remove(); trBadge(); showToast('تم التفعيل. شكراً لك', 'success');
-}
-// ---- معالج الإعداد ----
+// ---- معالج الإعداد (بعد التفعيل فقط) ----
 let wzStep = 0;
-const wzCanSetup = () => trIsNew() && !appState.salonMeta.setupDone && currentUser && currentUser.permissions && currentUser.permissions.catalog && currentUser.permissions.barbers;
+const wzCanSetup = () => isNewSalon() && accActive() && appState.salonMeta && !appState.salonMeta.setupDone && currentUser && currentUser.permissions && currentUser.permissions.catalog && currentUser.permissions.barbers;
 function wzRender() {
     let g = document.getElementById('wz'); if (!g) { g = document.createElement('div'); g.id = 'wz'; g.className = 'fx-bg'; g.style.cssText = 'position:fixed;inset:0;z-index:450;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto'; document.body.appendChild(g); }
     const dots = [0, 1, 2].map(i => `<i style="display:inline-block;width:${i === wzStep ? 22 : 8}px;height:8px;border-radius:9px;margin:0 3px;background:${i <= wzStep ? '#d4af37' : '#3a3322'};transition:.3s"></i>`).join('');
     let body = '';
     if (wzStep === 0) body = `<h2 class="fx-h"><span class="fx-shim">الحلاقين</span></h2><textarea id="wz-b" class="fx-in" rows="5" placeholder="اسم كل حلاق في سطر"></textarea>`;
     else if (wzStep === 1) body = `<h2 class="fx-h"><span class="fx-shim">الأسعار</span></h2><div style="max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px">${(appState.catalog || []).map(s => `<div style="display:flex;gap:8px;align-items:center"><span class="text-gray-200 text-xs" style="flex:1;text-align:right">${esc(s.name)}</span><input data-wz-s="${esc(s.id)}" type="number" min="0" value="${Number(s.price) || 0}" class="fx-in" style="width:90px;padding:.45rem"></div>`).join('')}</div>`;
-    else body = `<h2 class="fx-h"><span class="fx-shim">رابط الحجز أونلاين</span></h2><input class="fx-in" dir="ltr" readonly value="${bpLink()}" onclick="this.select()" style="font-size:12px"><button type="button" class="fx-btn2" onclick="bpCopy()"><span class="fx-shim">نسخ الرابط</span></button>`;
+    else body = `<h2 class="fx-h"><span class="fx-shim">رابط الحجز أونلاين</span></h2><input class="fx-in" dir="ltr" readonly value="${bpLink()}" onclick="this.select()" style="font-size:12px">`;
     g.innerHTML = `<div class="fx-card text-center" style="margin:auto"><div>${dots}</div>${body}<button type="button" class="fx-btn" onclick="wzNext()">${wzStep === 2 ? 'ابدأ الشغل' : 'التالي'}</button><button type="button" class="fx-link" onclick="wzDone()">تخطي</button></div>`;
 }
 function wzNext() {
@@ -51,11 +60,18 @@ function wzNext() {
     saveState(); try { renderAll(); } catch (e) { } wzStep++; wzRender();
 }
 function wzDone() { appState.salonMeta.setupDone = true; saveState(); document.getElementById('wz')?.remove(); try { renderAll(); } catch (e) { } }
+// بعد ربط جهاز جديد بالإيميل والباسورد: باسورد المدير جوه البرنامج بيتطابق مع الباسورد اللي كتبه (مهم بعد استرجاع الباسورد بالإيميل)
+function ownerPassSync() {
+    let f = ''; try { f = localStorage.getItem('tb_owner_sync'); } catch (e) { }
+    if (!f || !isNewSalon() || !cloudSynced) return;
+    try { localStorage.removeItem('tb_owner_sync'); const pw = localStorage.getItem('tb_sync_pass'), adm = (appState.users || []).find(u => u.id === masterId()); if (pw && adm && !checkUserPass(adm, pw)) { setUserPass(adm, pw); adm.mustChange = false; saveState(); } } catch (e) { }
+}
 function trTick() {
     try {
-        if (!currentUser || typeof cloudSynced === 'undefined' || !cloudSynced) return;
-        trBadge();
-        if (trActive() && trDaysLeft() <= 0 && !document.getElementById('trial-lock')) trLockShow();
+        if (isNewSalon()) accStart();
+        ownerPassSync();
+        if (!currentUser) { document.getElementById('trial-lock')?.remove(); return; }
+        trBadge(); trOverlay();
         if (wzCanSetup() && !document.getElementById('wz') && !document.getElementById('trial-lock')) { wzStep = 0; wzRender(); }
     } catch (e) { }
 }

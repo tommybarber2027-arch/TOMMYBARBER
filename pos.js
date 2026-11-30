@@ -1,5 +1,33 @@
         // 1. POS
-        function selectBarber(id) { selectedBarberId = id; renderPOS(); }
+        // ---- فاتورة مفتوحة لكل حلاق (زي ترابيزات المطعم) + "بدون حلاق" للمنتجات ----
+        const SHOP = '__shop', DRAFTS_KEY = 'tb_open_drafts_v1';
+        let drafts = {}, editPrevKey = null, draftsInit = false;
+        const newDraft = () => ({ items: [], paymentMethod: 'cash', discount: 0, name: '', phone: '', notes: '' });
+        const posKey = () => selectedBarberId || SHOP;
+        const draftQty = k => (drafts[k] ? drafts[k].items.reduce((s, i) => s + i.qty, 0) : 0);
+        function stashFields() {
+            const g = id => document.getElementById(id); if (!g('inv-client-name')) return;
+            currentDraft.name = g('inv-client-name').value; currentDraft.phone = g('inv-client-phone').value; currentDraft.notes = g('inv-notes').value;
+        }
+        function loadFields() {
+            const g = id => document.getElementById(id); if (!g('inv-client-name')) return;
+            g('inv-client-name').value = currentDraft.name || ''; g('inv-client-phone').value = currentDraft.phone || ''; g('inv-notes').value = currentDraft.notes || ''; g('inv-discount-input').value = currentDraft.discount || 0;
+            document.getElementById('inv-client-lookup-badge')?.classList.add('hidden');
+        }
+        function persistDrafts() {
+            try { const o = {}; Object.keys(drafts).forEach(k => { const d = drafts[k]; if (d && (d.items.length || d.name || d.phone || d.notes)) o[k] = d; }); localStorage.setItem(DRAFTS_KEY, JSON.stringify(o)); } catch (e) { }
+        }
+        function restoreDrafts() {
+            if (draftsInit) return; draftsInit = true;
+            try { const o = JSON.parse(localStorage.getItem(DRAFTS_KEY) || '{}'); Object.keys(o).forEach(k => { if (o[k] && Array.isArray(o[k].items)) drafts[k] = Object.assign(newDraft(), o[k]); }); } catch (e) { }
+            const d = drafts[posKey()]; if (d && !editingInvoiceId) { currentDraft = d; loadFields(); }
+        }
+        function selectBarber(id) {
+            if (editingInvoiceId) { selectedBarberId = id; renderPOS(); return; }
+            stashFields(); drafts[posKey()] = currentDraft;
+            selectedBarberId = id; currentDraft = drafts[posKey()] || newDraft(); drafts[posKey()] = currentDraft;
+            loadFields(); renderPOS();
+        }
         function selectCategory(id) {
             selectedCategoryId = id; servicesBoxVisible = true;
             document.getElementById('pos-items-grid').classList.remove('hidden');
@@ -16,14 +44,21 @@
 
         function renderPOS() {
             const activeBarbers = appState.barbers.filter(b => isPerf(b) && !b.hidden);
-            if (!activeBarbers.some(b => b.id === selectedBarberId) && activeBarbers.length > 0) selectedBarberId = activeBarbers[0].id;
+            if (selectedBarberId !== SHOP && !activeBarbers.some(b => b.id === selectedBarberId) && activeBarbers.length > 0) selectedBarberId = activeBarbers[0].id;
+            restoreDrafts(); if (!editingInvoiceId) drafts[posKey()] = currentDraft;
 
-            document.getElementById('pos-barbers-grid').innerHTML = activeBarbers.map(b => {
+            const shopSel = selectedBarberId === SHOP, shopQ = draftQty(SHOP);
+            const shopBtn = `<button type="button" onclick="selectBarber('${SHOP}')" class="relative bg-panelbg border ${shopSel ? 'border-gold bg-golddark/40' : 'border-bordergold hover:border-gold/40'} rounded-2xl p-3.5 text-center transition flex flex-col items-center gap-1.5">
+                        ${shopQ ? `<span class="absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-black text-[10px] font-black flex items-center justify-center">${shopQ}</span>` : ''}
+                        <div class="w-12 h-12 rounded-full border ${shopSel ? 'border-gold text-gold' : 'border-bordergold text-gray-400'} flex items-center justify-center text-lg"><i class="fa-solid fa-store"></i></div>
+                        <span class="text-xs font-black ${shopSel ? 'text-gold' : 'text-white'}">بدون حلاق</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-darkbg text-gray-400">منتجات المحل</span></button>`;
+            document.getElementById('pos-barbers-grid').innerHTML = shopBtn + activeBarbers.map(b => {
                 const isSel = selectedBarberId === b.id;
                 const isSkin = (b.role || 'barber') !== 'barber';
                 return `
                     <button type="button" onclick="selectBarber('${b.id}')" class="relative bg-panelbg border ${isSel ? 'border-gold bg-golddark/40' : 'border-bordergold hover:border-gold/40'} rounded-2xl p-3.5 text-center transition flex flex-col items-center gap-1.5">
                         ${isSel ? `<span class="absolute top-2 right-2 w-4 h-4 rounded-full bg-gold text-black text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
+                        ${draftQty(b.id) ? `<span class="absolute top-2 left-2 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-black text-[10px] font-black flex items-center justify-center">${draftQty(b.id)}</span>` : ''}
                         <div class="w-12 h-12 rounded-full border ${isSel ? 'border-gold text-gold' : 'border-bordergold text-gray-400'} flex items-center justify-center text-lg">
                             <i class="fa-solid ${isSkin ? 'fa-spa' : 'fa-scissors'}"></i>
                         </div>
@@ -106,13 +141,11 @@
 
         function setFixedDiscount(val) { currentDraft.discount = Math.max(0, Number(val) || 0); renderInvoicePanel(); }
 
-        function resetCurrentInvoice() {
-            editingInvoiceId = null;
-            currentDraft = { items: [], paymentMethod: 'cash', discount: 0 };
-            document.getElementById('inv-discount-input').value = 0;
-            document.getElementById('inv-client-name').value = '';
-            document.getElementById('inv-client-phone').value = '';
-            document.getElementById('inv-notes').value = '';
+        function resetCurrentInvoice(all) {
+            if (all === true) { drafts = {}; editingInvoiceId = null; editPrevKey = null; currentDraft = newDraft(); }
+            else if (editingInvoiceId) { editingInvoiceId = null; if (editPrevKey !== null) selectedBarberId = editPrevKey === SHOP ? SHOP : editPrevKey; editPrevKey = null; currentDraft = drafts[posKey()] || newDraft(); }
+            else { delete drafts[posKey()]; currentDraft = newDraft(); }
+            drafts[posKey()] = currentDraft; loadFields(); persistDrafts();
             document.getElementById('inv-client-lookup-badge')?.classList.add('hidden');
             renderPOS();
         }
@@ -136,11 +169,24 @@
             }
         }
 
+        function sellerSelect(it) {
+            const cur = it.sellerId === undefined ? 'inv' : (it.sellerId === '' ? (selectedBarberId === SHOP ? 'inv' : 'shop') : it.sellerId), sh = selectedBarberId === SHOP;
+            const invB = sh ? 'المحل (بدون عمولة)' : 'عن طريق ' + ((appState.barbers.find(b => b.id === selectedBarberId) || {}).name || '');
+            const opts = [`<option value="inv" ${cur === 'inv' ? 'selected' : ''}>${esc(invB)}</option>`];
+            if (!sh) opts.push(`<option value="shop" ${cur === 'shop' ? 'selected' : ''}>المحل (بدون عمولة)</option>`);
+            appState.barbers.filter(b => isPerf(b) && !b.hidden && b.id !== selectedBarberId).forEach(b => opts.push(`<option value="${b.id}" ${cur === b.id ? 'selected' : ''}>عن طريق ${esc(b.name)}</option>`));
+            return `<select onchange="setItemSeller('${it.itemId}', this.value)" style="margin-top:4px;background:#0f0d09;border:1px solid rgba(212,175,55,.35);color:#e8c355;border-radius:8px;padding:2px 6px;font-size:11px;max-width:170px">${opts.join('')}</select>`;
+        }
+        function setItemSeller(itemId, v) {
+            const it = currentDraft.items.find(x => x.itemId === itemId); if (!it) return;
+            if (v === 'inv') delete it.sellerId; else if (v === 'shop') it.sellerId = ''; else it.sellerId = v;
+            renderInvoicePanel();
+        }
         function renderInvoicePanel() {
             const nextId = editingInvoiceId || (appState.invoices.length > 0 ? Math.max(...appState.invoices.map(i => i.id)) + 1 : 1);
-            const barberName = appState.barbers.find(b => b.id === selectedBarberId)?.name || '--';
+            const barberName = selectedBarberId === SHOP ? 'بدون حلاق (المحل)' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
             document.getElementById('inv-panel-title').textContent = editingInvoiceId ? `تعديل فاتورة رقم ${editingInvoiceId}` : `فاتورة جديدة رقم ${nextId}`;
-            document.getElementById('inv-panel-barber-name').textContent = `الحلاق: ${barberName}`;
+            document.getElementById('inv-panel-barber-name').textContent = selectedBarberId === SHOP ? barberName : `الحلاق: ${barberName}`;
 
             const list = document.getElementById('inv-items-list');
             if (currentDraft.items.length === 0) {
@@ -149,7 +195,7 @@
                 list.innerHTML = currentDraft.items.map(it => `
                     <div class="py-2.5 flex items-center justify-between text-xs">
                         <div class="space-y-1">
-                            <span class="font-bold text-white block">${it.name}</span>
+                            <span class="font-bold text-white block">${it.name}</span>${it.kind === 'product' ? sellerSelect(it) : ''}
                             <div class="flex items-center gap-2 text-[11px] text-gray-400">
                                 <span>${it.price} × قطعة</span>
                                 <div class="flex items-center gap-1.5 bg-darkbg border border-bordergold rounded-lg px-2 py-0.5">
@@ -178,17 +224,21 @@
             const subtotal = currentDraft.items.reduce((s, i) => s + (i.price * i.qty), 0);
             const total = Math.max(0, subtotal - (Number(currentDraft.discount) || 0));
             const totalQty = currentDraft.items.reduce((s, i) => s + i.qty, 0);
+            if (!editingInvoiceId) { drafts[posKey()] = currentDraft; stashFields(); persistDrafts(); }
             document.getElementById('inv-subtotal-text').textContent = `المجموع ${subtotal}`;
             document.getElementById('inv-total-text').textContent = total;
             document.getElementById('mobile-bar-summary').textContent = `${totalQty} خدمة • ${total}`;
         }
 
         function saveInvoice(shouldPrint) {
-            if (currentDraft.items.length === 0) { showToast('اختر خدمة واحدة على الأقل', 'error'); return; }
+            if (currentDraft.items.length === 0) { showToast('اختر خدمة أو منتج واحد على الأقل', 'error'); return; }
+            if (selectedBarberId === SHOP && currentDraft.items.some(i => i.kind !== 'product')) { showToast('الخدمات لازم حلاق. اختار حلاق أو شيل الخدمات', 'error'); return; }
+            const lack = currentDraft.items.find(i => i.kind === 'product' && i.qty > stockAvail(i.itemId)); if (lack) { showToast('الكمية المتاحة من ' + lack.name + ' مش كفاية', 'error'); return; }
+            stashFields();
             const subtotal = currentDraft.items.reduce((s, i) => s + (i.price * i.qty), 0);
             const discount = Math.max(0, Number(currentDraft.discount) || 0);
             const total = Math.max(0, subtotal - discount);
-            const barberName = appState.barbers.find(b => b.id === selectedBarberId)?.name || '--';
+            const isShop = selectedBarberId === SHOP, bId = isShop ? '' : selectedBarberId, barberName = isShop ? 'المحل' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
             const clientName = document.getElementById('inv-client-name').value.trim();
             const clientPhone = document.getElementById('inv-client-phone').value.trim();
             const notes = document.getElementById('inv-notes').value.trim();
@@ -209,14 +259,14 @@
             if (editingInvoiceId) {
                 const existing = appState.invoices.find(i => i.id === editingInvoiceId);
                 if (existing) {
-                    Object.assign(existing, { barberId: selectedBarberId, barberName, clientName, clientPhone, notes, paymentMethod: currentDraft.paymentMethod, subtotal, discount, total, items: JSON.parse(JSON.stringify(currentDraft.items)) });
+                    Object.assign(existing, { barberId: bId, barberName, clientName, clientPhone, notes, paymentMethod: currentDraft.paymentMethod, subtotal, discount, total, items: JSON.parse(JSON.stringify(currentDraft.items)) });
                     savedInv = existing; try { dwClosedNote(existing); } catch (e) { }
                     logAudit(`تعديل الفاتورة رقم ${existing.id}`);
                 }
             } else {
                 const nextId = Math.max(appState.lastInvId || 0, appState.invoices.length > 0 ? Math.max(...appState.invoices.map(i => i.id)) : 0) + 1;
                 savedInv = {
-                    id: nextId, date: getTodayISO(), time: getTimeStr(), barberId: selectedBarberId, barberName,
+                    id: nextId, date: getTodayISO(), time: getTimeStr(), barberId: bId, barberName,
                     clientName, clientPhone, notes, paymentMethod: currentDraft.paymentMethod, subtotal, discount, total,
                     cashierName: currentUser ? currentUser.displayName : 'omar', shiftId: ensureShift().id, deleted: false, items: JSON.parse(JSON.stringify(currentDraft.items))
                 };

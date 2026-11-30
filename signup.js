@@ -20,12 +20,14 @@ function signupHtml(msg) {
     const inp = 'fx-in';
     return `<div class="fx-card text-center">
         <svg class="app-logo fx-logo"><use href="#logo"/></svg><div class="fx-brand">${esc(APP_BRAND)}</div>
-        <h2 class="fx-h"><span class="fx-shim">✦ ${SU_TRIAL_DAYS} يوم مجاناً ✦</span></h2>
+        <h2 class="fx-h"><span class="fx-shim">✦ سجّل صالونك الآن ✦</span></h2>
         <p id="su-msg" class="text-red-400 text-xs font-bold">${esc(msg || '')}</p>
         <select id="su-country" onchange="suCountryChanged()" class="${inp}">${SU_COUNTRIES.map(c => `<option>${c[0]}</option>`).join('')}</select>
         <div id="su-city-wrap">${suCityControl('مصر')}</div>
         <div class="flex gap-2" dir="ltr"><span id="su-dial" class="fx-in" style="width:auto;flex:none;color:var(--color-gold);font-weight:900">+20</span><input id="su-wa" type="tel" inputmode="numeric" autocomplete="off" placeholder="رقم الواتساب" class="${inp}" style="text-align:left"></div>
+        <input id="su-owner" autocomplete="name" maxlength="40" placeholder="اسمك" class="${inp}">
         <input id="su-name" autocomplete="off" maxlength="40" placeholder="اسم الصالون" class="${inp}">
+        <input id="su-email" type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="80" placeholder="الإيميل" class="${inp}">
         <input id="su-pw" type="password" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور (6 على الأقل)" class="${inp}">
         <input id="su-pw2" type="password" autocomplete="new-password" dir="ltr" placeholder="أكّد كلمة المرور" class="${inp}">
         <button type="button" id="su-go" onclick="suSubmit()" class="fx-btn">ابدأ الآن</button>
@@ -35,10 +37,10 @@ function signupHtml(msg) {
 function suMakeState(info, pw) {
     const st = JSON.parse(JSON.stringify(defaultState)), adm = st.users.find(u => u.id === 'u-admin');
     delete adm.password; delete adm.pin; adm.username = 'admin'; adm.displayName = 'المدير'; adm.roleTitle = 'مدير';
-    st.users = [adm]; setUserPass(adm, pw); adm.mustChange = false;      // بعد التسجيل بيدخل مباشرة من غير باسورد جديد ولا كود
-    st.salonInfo = { name: info.name, sub: 'صالون رجالي', address: '', phone: info.wa, paymentNumbers: '', country: info.country, city: info.city };
+    st.users = [adm]; setUserPass(adm, pw); adm.mustChange = false;      // بعد التسجيل بيدخل مباشرة. الاسترجاع بالإيميل
+    st.salonInfo = { name: info.name, sub: 'صالون رجالي', address: '', phone: info.wa, paymentNumbers: '', country: info.country, city: info.city, owner: info.owner, ownerEmail: info.email };
     st.barbers = []; st.clients = []; st.advances = []; st.invoices = []; st.attendanceRecords = {}; st.auditLogs = [];
-    st.salonMeta = { createdAt: info.at, trialEnds: info.at + SU_TRIAL_DAYS * 864e5 };
+    st.salonMeta = { createdAt: info.at };
     st.features = { partners: false }; st.authVersion = 3; st.permsV2 = true; st._ts = info.at; st.appVer = APP_BUILD;
     return st;
 }
@@ -46,11 +48,13 @@ let suBusy = false;
 async function suSubmit() {
     if (suBusy) return;
     const v = id => (document.getElementById(id).value || '').trim();
-    const country = v('su-country'), city = v('su-city'), name = v('su-name').replace(/\s+/g, ' '), pw = document.getElementById('su-pw').value, pw2 = document.getElementById('su-pw2').value;
+    const country = v('su-country'), city = v('su-city'), owner = v('su-owner').replace(/\s+/g, ' '), email = v('su-email').toLowerCase(), name = v('su-name').replace(/\s+/g, ' '), pw = document.getElementById('su-pw').value, pw2 = document.getElementById('su-pw2').value;
     const dial = (SU_COUNTRIES.find(x => x[0] === country) || ['', ''])[1];
     let wa = v('su-wa').replace(/[^0-9]/g, ''); if (wa.startsWith('00')) wa = wa.slice(2); if (dial && wa.startsWith(dial)) wa = wa.slice(dial.length); wa = wa.replace(/^0+/, '');
     const bad = m => { const p = document.getElementById('su-msg'); if (p) p.textContent = m; };
+    if (owner.length < 2) return bad('اكتب اسمك');
     if (name.length < 2) return bad('اكتب اسم الصالون');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('اكتب إيميل صحيح');
     if (!city) return bad('اكتب المدينة');
     if (wa.length < 7 || wa.length > 13) return bad('رقم الواتساب مش مظبوط');
     if (pw.length < 6) return bad('كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل');
@@ -61,24 +65,33 @@ async function suSubmit() {
     let cred = null;
     try {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        cred = await firebase.auth().createUserWithEmailAndPassword(salonEmail(name), pw);
+        cred = await firebase.auth().createUserWithEmailAndPassword(email, pw);
+        try { cred.user.sendEmailVerification(); } catch (x) { }
     } catch (e) {
         const c = (e && e.code) || '';
-        return fail(/email-already-in-use/.test(c) ? 'الاسم ده مستخدم، جرّب اسم تاني' : /weak-password/.test(c) ? 'كلمة المرور ضعيفة، اختار غيرها' : /network/.test(c) ? 'مفيش اتصال بالنت' : 'تعذر إنشاء الصالون. جرّب تاني بعد شوية');
+        return fail(/email-already-in-use/.test(c) ? 'الإيميل ده مسجّل قبل كده. ارجع واكتبه في شاشة الدخول' : /invalid-email/.test(c) ? 'الإيميل مش صحيح' : /weak-password/.test(c) ? 'كلمة المرور ضعيفة، اختار غيرها' : /network/.test(c) ? 'مفيش اتصال بالنت' : 'تعذر إنشاء الصالون. جرّب تاني بعد شوية');
     }
     const at = Date.now(), uid = cred.user.uid, wa2 = (dial ? '+' + dial : '') + wa;
     try {
-        const st = suMakeState({ name, country, city, wa: wa2, at }, pw), d = firebase.database();
+        const st = suMakeState({ name, owner, email, country, city, wa: wa2, at }, pw), d = firebase.database();
         await d.ref('salons/' + uid).set(st);
-        await d.ref('signups/' + uid).set({ name, country, city, wa: wa2, createdAt: at, trialEnds: st.salonMeta.trialEnds }).catch(() => { });
+        await d.ref('signups/' + uid).set({ name, owner, email, country, city, wa: wa2, createdAt: at });   // لازم يتسجل، وإلا ماتعرفش الصالون وماتفعّلوش
     } catch (e) {
         try { await cred.user.delete(); } catch (x) { }       // مانسيبش حساب من غير بيانات، عشان الاسم يفضل متاح
         return fail('تعذر حفظ بيانات الصالون. جرّب تاني');
     }
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); localStorage.setItem('tb_sync_email', salonEmail(name)); localStorage.setItem('tb_sync_pass', pw); localStorage.setItem('tb_last_user', 'admin'); localStorage.setItem('tb_autologin', String(Date.now())); } catch (e) { }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); localStorage.setItem('tb_sync_email', email); localStorage.setItem('tb_sync_pass', pw); localStorage.setItem('tb_last_user', 'admin'); localStorage.setItem('tb_autologin', String(Date.now())); } catch (e) { }
     gateRender('check'); setTimeout(() => location.reload(), 200);
 }
-// قايمة الصالونات المسجّلة: بتظهر لصاحب البرنامج بس (من صالونه الأساسي)
+// قايمة الصالونات المسجّلة: بتظهر لصاحب البرنامج بس. من هنا بتفعّل كل صالون (التفعيل بيتسجل في السيرفر)
+const SU_PERM = 4102444800000;   // سنة 2100 = دائم
+const SU_FOREVER = 4e12;
+function suState(r) { const u = Number(r.activeUntil || 0); if (!u) return { t: 'مستني التفعيل', c: 'text-amber-300' }; if (u >= SU_FOREVER) return { t: 'مفعّل دائم', c: 'text-emerald-300' }; const d = Math.ceil((u - Date.now()) / 864e5); return d > 0 ? { t: 'مفعّل: باقي ' + d + ' يوم', c: 'text-emerald-300' } : { t: 'انتهى الاشتراك', c: 'text-red-300' }; }
+function suActivate(uid, days) {
+    const u = days === 0 ? 0 : days < 0 ? SU_PERM : Date.now() + days * 864e5;
+    const base = firebase.database().ref('signups/' + uid + '/activeUntil');
+    (u ? base.set(u) : base.remove()).then(() => { showToast(u ? 'تم التفعيل' : 'تم الإيقاف'); suRenderList(); }).catch(() => showToast('مش قادر أسجّل التفعيل. اتأكد من نشر القواعد الجديدة', 'error'));
+}
 function suRenderList() {
     const el = document.getElementById('set-signups-card'); if (!el) return;
     const show = isMaster(currentUser) && cloudNode === CLOUD_NODE && !!cloudAuthed;
@@ -86,9 +99,12 @@ function suRenderList() {
     el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-400">جاري التحميل...</p>';
     firebase.database().ref('signups').once('value').then(s => {
         const o = s.val() || {}, rows = Object.keys(o).map(k => Object.assign({ uid: k }, o[k])).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        el.innerHTML = `<h3 class="text-sm font-black text-gold">الصالونات المسجّلة (${rows.length})</h3>` + (rows.length ? rows.map(r => {
-            const d = new Date(r.createdAt || 0), left = Math.ceil(((r.trialEnds || 0) - Date.now()) / 864e5);
-            return `<div class="border-t border-bordergold/40 pt-2 flex items-center justify-between gap-2"><div><b class="text-white">${esc(r.name)}</b><div class="text-gray-400">${esc(r.country)} - ${esc(r.city)} • ${d.toLocaleDateString('en-GB')} • ${left > 0 ? 'باقي ' + left + ' يوم تجربة' : 'انتهت التجربة'}</div></div><div class="shrink-0 text-left" dir="ltr"><a href="https://wa.me/${String(r.wa || '').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" class="text-[#25D366] font-bold">${esc(r.wa)}</a><div class="text-gold font-black select-all">${actCode(r.uid)}</div></div></div>`;
+        const gov = {}; rows.forEach(r => { const k = r.city || r.country || '؟'; gov[k] = (gov[k] || 0) + 1; });
+        const btn = 'px-2.5 py-1 rounded-lg border border-bordergold bg-darkbg text-gray-200 font-bold';
+        el.innerHTML = `<h3 class="text-sm font-black text-gold">الصالونات المسجّلة (${rows.length})</h3>` + (rows.length ? `<div class="flex flex-wrap gap-1.5">${Object.keys(gov).map(k => `<span class="px-2 py-0.5 rounded-full bg-darkbg border border-bordergold text-gray-300">${esc(k)} ${gov[k]}</span>`).join('')}</div>` + rows.map(r => {
+            const d = new Date(r.createdAt || 0), st = suState(r);
+            return `<div class="border-t border-bordergold/40 pt-2 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><b class="text-white">${esc(r.name)}</b> <span class="text-gray-400">- ${esc(r.owner || '')}</span><div class="text-gray-400">${esc(r.country)} - ${esc(r.city)} • ${d.toLocaleDateString('en-GB')}</div><div dir="ltr" class="text-gray-300 text-left">${esc(r.email || '')}</div></div><a href="https://wa.me/${String(r.wa || '').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" dir="ltr" class="text-[#25D366] font-bold shrink-0">${esc(r.wa)}</a></div>
+            <div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><button class="${btn}" onclick="suActivate('${r.uid}',7)">أسبوع</button><button class="${btn}" onclick="suActivate('${r.uid}',30)">شهر</button><button class="${btn}" onclick="suActivate('${r.uid}',365)">سنة</button><button class="${btn}" onclick="suActivate('${r.uid}',-1)">دائم</button><button class="${btn} text-red-300" onclick="suActivate('${r.uid}',0)">إيقاف</button></div></div>`;
         }).join('') : '<p class="text-gray-500">لسه مفيش صالونات اتسجلت.</p>');
     }).catch(() => { el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-500">مش قادر أقرا القايمة. اتأكد من نشر القواعد الجديدة.</p>'; });
 }

@@ -65,9 +65,10 @@
             if (!currentUser?.permissions?.editInvoices) { showToast('ليس لديك صلاحية تعديل الفواتير', 'error'); return; }
             const inv = appState.invoices.find(i => i.id === id);
             if (!inv) return;
+            stashFields(); drafts[posKey()] = currentDraft; editPrevKey = posKey();
             editingInvoiceId = inv.id;
-            selectedBarberId = inv.barberId;
-            currentDraft = { items: JSON.parse(JSON.stringify(inv.items)), paymentMethod: inv.paymentMethod, discount: inv.discount || 0 };
+            selectedBarberId = inv.barberId || SHOP;
+            currentDraft = { items: JSON.parse(JSON.stringify(inv.items)), paymentMethod: inv.paymentMethod, discount: inv.discount || 0, name: inv.clientName || '', phone: inv.clientPhone || '', notes: inv.notes || '' };
             document.getElementById('inv-client-name').value = inv.clientName || '';
             document.getElementById('inv-client-phone').value = inv.clientPhone || '';
             document.getElementById('inv-notes').value = inv.notes || '';

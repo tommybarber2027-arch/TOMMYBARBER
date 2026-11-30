@@ -56,7 +56,7 @@
                 appState.barbers = appState.barbers.filter(x => x.id !== id);
                 appState.advances = (appState.advances || []).filter(a => a.staffId !== id);
                 Object.values(appState.attendanceRecords || {}).forEach(day => { if (day) delete day[id]; });
-                if (selectedBarberId === id) selectedBarberId = appState.barbers.find(isPerf)?.id || null;
+                delete drafts[id]; if (selectedBarberId === id) { selectedBarberId = appState.barbers.find(isPerf)?.id || null; currentDraft = drafts[posKey()] || newDraft(); drafts[posKey()] = currentDraft; loadFields(); }
                 logAudit(`حذف الموظف: ${b.name}`);
                 saveState(); closeModal('barber-modal'); renderAll(); showToast('تم حذف الموظف');
             }, 'احذف');

@@ -41,11 +41,16 @@
             const staffInvs = filteredInvoices.filter(i => i.barberId === staff.id);
             let regularSales = 0, careSales = 0, prodSales = 0, prodComm = 0;
 
+            // المنتجات: العمولة لمن باع (it.sellerId) وإلا لصاحب الفاتورة. sellerId فاضي = المحل (من غير عمولة)
+            filteredInvoices.forEach(inv => (inv.items || []).forEach(it => {
+                if (it.kind !== 'product' || (it.sellerId !== undefined ? it.sellerId : inv.barberId) !== staff.id) return;
+                const lt = it.price * it.qty * invFactor(inv); prodSales += lt; prodComm += lt * (it.commPct !== undefined && it.commPct !== '' ? Number(it.commPct) : Number(appState.prodCommPct || 0)) / 100;
+            }));
             staffInvs.forEach(inv => {
                 inv.items.forEach(it => {
                     if (it.category === 'cat_cafe') return;
                     const lineTotal = it.price * it.qty * invFactor(inv);
-                    if (it.kind === 'product') { prodSales += lineTotal; prodComm += lineTotal * (it.commPct !== undefined && it.commPct !== '' ? Number(it.commPct) : Number(appState.prodCommPct || 0)) / 100; return; }
+                    if (it.kind === 'product') return;
                     if (isCareCat(it.category)) careSales += lineTotal;
                     else regularSales += lineTotal;
                 });

@@ -14,7 +14,7 @@ const prodActive = () => (appState.products || []).filter(p => !p.hidden);
 const prodPct = p => (p && p.commPct !== undefined && p.commPct !== '' && p.commPct !== null) ? Number(p.commPct) : Number(appState.prodCommPct || 0);
 // ---------- شاشة المنتجات ----------
 function renderProducts() {
-    const root = document.getElementById('view-products'); if (!root) return;
+    const root = document.getElementById('prod-root'); if (!root) return;
     ensureProducts();
     const card = 'bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs', inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white';
     const list = appState.products.slice().sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
@@ -85,7 +85,15 @@ function renderProductReport() {
     const v = document.getElementById('view-reports'); if (!v) return;
     let box = document.getElementById('rep-prod'); if (!box) { box = document.createElement('div'); box.id = 'rep-prod'; v.appendChild(box); }
     const invs = getFilteredReportInvoices(), m = {};
-    invs.forEach(inv => (inv.items || []).forEach(it => { if (it.kind !== 'product') return; const r = m[it.itemId] = m[it.itemId] || { name: it.name, qty: 0, sales: 0, cost: 0, comm: 0 }; const t = it.price * it.qty * invFactor(inv); r.qty += it.qty; r.sales += t; r.cost += Number(it.cost || 0) * it.qty; r.comm += t * (it.commPct !== undefined && it.commPct !== '' ? Number(it.commPct) : Number(appState.prodCommPct || 0)) / 100; }));
+    invs.forEach(inv => (inv.items || []).forEach(it => { if (it.kind !== 'product') return; const r = m[it.itemId] = m[it.itemId] || { name: it.name, qty: 0, sales: 0, cost: 0, comm: 0 }; const t = it.price * it.qty * invFactor(inv); r.qty += it.qty; r.sales += t; r.cost += Number(it.cost || 0) * it.qty; r.comm += (it.sellerId !== undefined ? it.sellerId : inv.barberId) ? t * (it.commPct !== undefined && it.commPct !== '' ? Number(it.commPct) : Number(appState.prodCommPct || 0)) / 100 : 0; }));
     const rows = Object.values(m).sort((a, b) => b.sales - a.sales);
     box.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs"><h3 class="text-sm font-black text-gold">مبيعات المنتجات (الفترة المختارة)</h3>${rows.map(r => `<div class="grid grid-cols-12 gap-1 border-t border-bordergold/40 pt-1.5"><span class="col-span-4 text-white font-bold">${esc(r.name)}</span><span class="col-span-2 text-center text-gray-300">${r.qty}</span><span class="col-span-2 text-center text-gold font-black">${fmt(r.sales)}</span><span class="col-span-2 text-center text-emerald-300">${fmt(r.sales - r.cost - r.comm)}</span><span class="col-span-2 text-center text-gray-400">${fmt(r.comm)}</span></div>`).join('') || '<p class="text-gray-500">مفيش مبيعات منتجات.</p>'}${rows.length ? '<div class="grid grid-cols-12 gap-1 text-gray-500 text-[10px]"><span class="col-span-4">المنتج</span><span class="col-span-2 text-center">الكمية</span><span class="col-span-2 text-center">المبيعات</span><span class="col-span-2 text-center">صافي الربح</span><span class="col-span-2 text-center">عمولة الحلاق</span></div>' : ''}</div>`;
+}
+
+let catTab = 'svc';
+function catShow(t) {
+    catTab = t; const p = t === 'prod';
+    document.getElementById('cat-t-svc').classList.toggle('on', !p); document.getElementById('cat-t-prod').classList.toggle('on', p);
+    document.getElementById('cat-svc-head').classList.toggle('hidden', p); document.getElementById('catalog-manage-list').classList.toggle('hidden', p); document.getElementById('prod-root').classList.toggle('hidden', !p);
+    if (p) renderProducts();
 }

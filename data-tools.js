@@ -31,7 +31,7 @@
             if (!currentUser?.permissions?.settings) { showToast('غير مصرح لك بتنفيذ هذه العملية', 'error'); return; }
             const w = WIPE[kind]; if (!w) return;
             confirmDanger(w.m, () => {
-                w.f(); logAudit(w.t); saveState(); resetCurrentInvoice(); renderAll(); showToast('تم تنفيذ العملية بنجاح');
+                w.f(); logAudit(w.t); saveState(); resetCurrentInvoice(true); renderAll(); showToast('تم تنفيذ العملية بنجاح');
             });
         }
         function factoryReset() {
