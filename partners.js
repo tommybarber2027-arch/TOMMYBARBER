@@ -132,7 +132,16 @@
         function ptDistPaid(did, pid) {
             const x = ptData().dist.find(r => r.id === did), r = x && x.rows.find(q => q.id === pid); if (!r) return;
             if (!(ptSuper() || ptMine() === pid)) { showToast('التأكيد من المدير أو الشريك نفسه', 'error'); return; }
-            r.paid = !r.paid; ptLog(`${r.paid ? 'تسليم' : 'إلغاء تسليم'} ربح ${r.amt} لـ ${ptName(pid)}`); ptSave();
+            const cash = r.pay !== undefined ? r.pay : r.amt, mv = (src) => {
+                if (!r.paid) { // تسليم: الفلوس بتخرج من الخزنة/الدرج (مش بتأثر على الربح)
+                    r.paid = true; if (cash > 0) { r.src = src; r.expId = 'dp_' + did + pid; appState.finExpenses = appState.finExpenses || []; appState.finExpenses.unshift({ id: r.expId, date: getTodayISO(), item: `تسليم أرباح - ${ptName(pid)}`, amount: cash, note: `توزيع ${x.from} → ${x.to}`, src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString(), draw: true, pid }); }
+                } else { // إلغاء التسليم: قيد عكسي
+                    r.paid = false; if (r.expId) { appState.finExpenses.unshift({ id: 'dpv_' + Date.now().toString(36), date: getTodayISO(), item: `إلغاء تسليم أرباح - ${ptName(pid)}`, amount: -cash, note: 'قيد عكسي', src: r.src || 'vault', shiftId: r.src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString(), draw: true, pid }); r.expId = ''; }
+                }
+                ptLog(`${r.paid ? 'تسليم' : 'إلغاء تسليم'} ربح ${cash} لـ ${ptName(pid)}`); ptSave(); try { renderDrawer(); finRefresh(); } catch (e) { }
+            };
+            if (r.paid || !(cash > 0)) return mv(r.src || 'vault');
+            askBox('تسليم ' + ptM(cash) + ' لـ ' + esc(ptName(pid)), `<div><label class="${ptLbl}">الفلوس بتطلع من</label><select id="pdp-src" class="${ptInp}"><option value="vault">الخزنة</option><option value="drawer">الدرج</option></select></div>`, () => { const src = byId('pdp-src').value; dwCheckDrawer(src, cash, () => mv(src)); }, 'تأكيد التسليم');
         }
         function ptDistDel(did) {
             if (!ptSuper()) return; const d = ptData();
@@ -157,15 +166,18 @@
             askBox('سند صرف: ' + esc(ptName(pid)), `<div class="space-y-2 text-xs"><div class="grid grid-cols-2 gap-2"><div><label class="${ptLbl}">المبلغ</label><input id="pv-amt" type="number" inputmode="decimal" class="${ptInp}"></div><div><label class="${ptLbl}">التاريخ</label><input id="pv-date" type="date" class="${ptInp}" value="${getTodayISO()}"></div></div><div><label class="${ptLbl}">بيتصرف من</label><select id="pv-src" class="${ptInp}"><option value="vault">الخزنة</option><option value="drawer">الدرج</option></select></div><div><label class="${ptLbl}">ملاحظة</label><input id="pv-note" class="${ptInp}"></div><p class="text-gray-500 leading-relaxed">ده سحب على حساب نصيبه من الأرباح، مش مصروف على الصالون. بيتخصم من نصيبه لما الأرباح تتوزع.</p></div>`, () => {
                 const amt = ptR(byId('pv-amt').value), date = byId('pv-date').value || getTodayISO(), src = byId('pv-src').value, note = byId('pv-note').value.trim();
                 if (!(amt > 0)) { showToast('اكتب المبلغ', 'error'); return false; }
-                dwCheckDrawer(src, amt, () => {
-                    const d = ptData(), no = d.draws.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1, id = ptId(), eid = 'dw_' + id;
-                    appState.finExpenses = appState.finExpenses || [];
-                    appState.finExpenses.unshift({ id: eid, date, item: `سند صرف رقم ${no} - ${ptName(pid)}`, amount: amt, note: note || 'سحب شريك على الحساب', src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString(), draw: true, pid });
-                    d.draws.unshift({ id, no, pid, amt, date, note, src, at: new Date().toISOString(), by: currentUser ? currentUser.displayName : '', expId: eid });
-                    ptLog(`سند صرف رقم ${no} لـ ${ptName(pid)}: ${amt} (من ${src === 'drawer' ? 'الدرج' : 'الخزنة'})`); ptSave('تم تسجيل السند رقم ' + no); try { renderDrawer(); } catch (e) { }
-                    setTimeout(() => ptVoucherPrint(id), 300);
-                });
+                ptVoucherSave(pid, amt, date, src, note);
             }, 'تسجيل السند');
+        }
+        function ptVoucherSave(pid, amt, date, src, note) {
+            dwCheckDrawer(src, amt, () => {
+                const d = ptData(), no = d.draws.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1, id = ptId(), eid = 'dw_' + id;
+                appState.finExpenses = appState.finExpenses || [];
+                appState.finExpenses.unshift({ id: eid, date, item: `سند صرف رقم ${no} - ${ptName(pid)}`, amount: amt, note: note || 'سحب شريك على الحساب', src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString(), draw: true, pid });
+                d.draws.unshift({ id, no, pid, amt, date, note, src, at: new Date().toISOString(), by: currentUser ? currentUser.displayName : '', expId: eid });
+                ptLog(`سند صرف رقم ${no} لـ ${ptName(pid)}: ${amt} (من ${src === 'drawer' ? 'الدرج' : 'الخزنة'})`); ptSave('تم تسجيل السند رقم ' + no); try { renderDrawer(); finRefresh(); } catch (e) { }
+                setTimeout(() => ptVoucherPrint(id), 300);
+            });
         }
         function ptVoucherVoid(id) {
             if (!ptSuper()) return; const d = ptData(), v = d.draws.find(x => x.id === id); if (!v || v.void) return;
