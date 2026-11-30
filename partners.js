@@ -208,7 +208,7 @@ ${salon}
             return `<div class="${ptCard}"><h3 class="text-sm font-black text-white">سندات صرف الشركاء</h3>${d.draws.map(v => `<div class="bg-darkbg rounded-xl px-3 py-2 ${v.void ? 'opacity-50' : ''}"><div class="flex items-center justify-between"><span class="text-white font-bold">#${v.no} • ${esc(ptName(v.pid))}${v.void ? ' <span class="text-red-300 text-[11px]">(ملغي: ' + esc(v.voidWhy) + ')</span>' : ''}</span><b class="text-gold">${ptM(v.amt)}</b></div><div class="text-gray-500 text-[11px]">${esc(v.date)} • من ${v.src === 'drawer' ? 'الدرج' : 'الخزنة'}${v.note ? ' • ' + esc(v.note) : ''}</div><div class="flex gap-1.5 pt-1.5"><button onclick="ptVoucherPrint('${v.id}')" class="${ptBtn}">🖨 طباعة</button><button onclick="ptVoucherWa('${v.id}')" class="${ptBtn}">واتساب</button>${sup && !v.void ? `<button onclick="ptVoucherVoid('${v.id}')" class="${ptBtn}">إلغاء</button>` : ''}</div></div>`).join('')}</div>`;
         }
         function renderPartners() {
-            const root = document.getElementById('view-partners'); if (!root) return;
+            const root = (typeof finTab !== 'undefined' && finTab === 'partners' && document.getElementById('fin-p-partners')) || document.getElementById('view-partners'); if (!root) return;
             if (!currentUser?.permissions?.partners) { root.innerHTML = ''; return; }
             const d = ptData(), c = ptCalc(), sup = ptSuper(), me = ptMine();
             if (ptOpen) { const r = c.rows.find(x => x.p.id === ptOpen); if (r) { root.innerHTML = ptStatement(r); return; } ptOpen = null; }

@@ -72,7 +72,7 @@ function gwRecurDlg() {
 }
 function gwRecurDel(id) { askConfirm('توقف المصروف الثابت ده؟ اللي اتسجل قبل كده هيفضل.', () => { appState.recurring = (appState.recurring || []).filter(r => r.id !== id); saveState(); finRefresh(); }); }
 function gwFinCard() {
-    const host = byId('fin-p-exp'); if (!host) return; let c = byId('gw-rec');
+    const host = byId('fin-p-log'); if (!host) return; let c = byId('gw-rec');
     if (!c) { c = document.createElement('div'); c.id = 'gw-rec'; c.className = gwCard; host.appendChild(c); }
     const L = appState.recurring || [];
     c.innerHTML = `<div class="flex items-center justify-between"><h3 class="text-sm font-black text-white">مصاريف ثابتة شهرية (${fmt(L.reduce((s, r) => s + Number(r.amount), 0))} ج)</h3><button onclick="gwRecurDlg()" class="bg-gold text-black font-black px-3 py-1.5 rounded-xl">+ ثابت</button></div>${L.map(r => `<div class="flex items-center justify-between bg-darkbg rounded-xl px-3 py-2"><span class="text-white">${esc(r.name)} <span class="text-gray-500">يوم ${r.day}</span></span><span class="flex items-center gap-3"><b class="text-gold">${fmt(r.amount)} ج</b><button onclick="gwRecurDel('${r.id}')" class="text-red-300">وقف</button></span></div>`).join('') || '<p class="text-gray-500">مفيش. أضف الإيجار والكهرباء والإنترنت مرة واحدة وهتتسجل لوحدها كل شهر.</p>'}`;
