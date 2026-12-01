@@ -180,7 +180,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 140, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 141, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -193,6 +193,8 @@
         const setDirty = v => { try { v ? localStorage.setItem(LS_DIRTY, '1') : localStorage.removeItem(LS_DIRTY); } catch (e) { } };
         const getBase = () => { try { return Number(localStorage.getItem(LS_BASE)) || 0; } catch (e) { return 0; } };
         const setBase = t => { try { localStorage.setItem(LS_BASE, String(t || 0)); } catch (e) { } };
+        // ختم وقت أي تعديل لازم يبقى أكبر من آخر نسخة شافها الجهاز، حتى لو ساعة الجهاز متأخرة. قواعد Firebase بترفض أي رفع _ts بتاعه أقدم من اللي في السحابة
+        const nextTs = () => Math.max(Date.now(), getBase() + 1, (Number(appState && appState._ts) || 0) + 1);
         let cloudOnline = false, quotaWarned = false;
         function setSyncUi() {
             const el = document.getElementById('sync-ind'); if (!el) return;
@@ -229,6 +231,8 @@
                 return;
             }
             try {
+                // تعديلات اتعملت والساعة متأخرة (أو من نسخة قديمة): ختمها أقدم من السحابة فالقواعد هترفضها. نرفع ختمها فوق آخر نسخة معروفة
+                if ((Number(appState._ts) || 0) <= getBase()) { appState._ts = nextTs(); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) { } }
                 const snap = JSON.parse(JSON.stringify(appState)), ts = snap._ts;
                 snap.appVer = APP_BUILD;   // ختم النسخة: القواعد بترفض الكتابة من غير الرقم ده أو لو أقل من الحد الأدنى
                 cloudRef.set(snap).then(() => { pushDenied = false; setBase(ts); if ((appState._ts || 0) === ts) setDirty(false); setSyncUi(); }).catch(err => {
@@ -242,7 +246,7 @@
         function saveState(quiet) {
             // quiet = ترقيع داخلي (ترحيل بيانات) مايتحسبش تعديل ومايبوّظش نسخة السحابة
             const real = !quiet && !isApplyingRemote;
-            if (real) appState._ts = Date.now();
+            if (real) appState._ts = nextTs();
             try { sanitizeDeep(appState); } catch (e) { }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
             catch (e) { if (!quotaWarned) { quotaWarned = true; try { showToast('مساحة التخزين على الجهاز ممتلئة! صغّر الصور أو اعمل نسخة احتياطية', 'error'); } catch (x) { } } }
@@ -392,7 +396,7 @@
                 }
                 const localInv = (appState.invoices || []).length, remoteInv = (remote.invoices || []).length;
                 if (first && localInv > 0 && remoteInv === 0) {
-                    askBox('تنبيه مهم', `<p class="text-gray-200 leading-relaxed text-xs">السحابة فاضية من الفواتير، لكن الجهاز ده فيه <b class="text-gold">${localInv}</b> فاتورة. لو البيانات اتمسحت بالغلط ارفع بيانات الجهاز للسحابة. لو إنت اللي مسحتها (بداية جديدة) خد بيانات السحابة.</p>`, () => { appState._ts = Date.now(); setDirty(true); pushCloud(); }, 'ارفع بيانات الجهاز');
+                    askBox('تنبيه مهم', `<p class="text-gray-200 leading-relaxed text-xs">السحابة فاضية من الفواتير، لكن الجهاز ده فيه <b class="text-gold">${localInv}</b> فاتورة. لو البيانات اتمسحت بالغلط ارفع بيانات الجهاز للسحابة. لو إنت اللي مسحتها (بداية جديدة) خد بيانات السحابة.</p>`, () => { setBase(rt); appState._ts = nextTs(); setDirty(true); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) { } pushCloud(); }, 'ارفع بيانات الجهاز');   // اختيار صريح من صاحب الصالون: نكتب فوق السحابة بختم أحدث منها
                     const no = document.getElementById('ask-no'); if (no) { no.textContent = 'خد بيانات السحابة'; no.addEventListener('click', () => applyRemote(remote)); }
                     return;
                 }
