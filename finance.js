@@ -46,6 +46,10 @@
             const b = appState.barbers.find(x => x.id === document.getElementById('fa-staff').value), type = document.getElementById('fa-type').value, amt = Number(document.getElementById('fa-amt').value), note = document.getElementById('fa-note').value.trim(), date = document.getElementById('fa-date').value || getTodayISO();
             if (!b || !(amt > 0)) { showToast('اختار الموظف واكتب المبلغ', 'error'); return; }
             const src = document.getElementById('fa-src').value;
+            if (['مكافأة', 'عمولة إضافية', 'جزاء'].includes(type)) {   // بند على المرتب بس، من غير حركة كاش دلوقتي (الكاش بيطلع وقت صرف المرتب)
+                (appState.payAdj = appState.payAdj || []).unshift({ id: finId(), date, staffId: b.id, staffName: b.name, type, kind: type === 'جزاء' ? 'penalty' : 'bonus', amount: amt, note });
+                logAudit(`${type} للموظف ${b.name}: ${amt}`); saveState(); ['fa-amt', 'fa-note'].forEach(i => document.getElementById(i).value = ''); finRefresh(); showToast(type === 'جزاء' ? 'اتسجل وهيتخصم من مرتبه' : 'اتسجلت وهتتضاف على مرتبه'); return;
+            }
             dwCheckDrawer(src, amt, () => {
                 appState.finAdv.unshift({ id: finId(), date, staffId: b.id, staffName: b.name, type, amount: amt, note, src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString() });
                 logAudit(`${type} للموظف ${b.name}: ${amt} (من ${src === 'drawer' ? 'الدرج' : 'الخزنة'})`); saveState();
@@ -54,7 +58,7 @@
         }
         function finDel(kind, id) {
             if (!currentUser?.permissions?.finEdit) { showToast('حذف السجلات المالية محتاج صلاحية خاصة من المدير', 'error'); return; }
-            askConfirm('تحذف السجل ده؟', () => { const k = kind === 'exp' ? 'finExpenses' : 'finAdv'; appState[k] = appState[k].filter(x => x.id !== id); if (kind !== 'exp') { appState.advances = (appState.advances || []).filter(x => x.id !== id); appState.expenses = (appState.expenses || []).filter(e => e.advId !== id); } saveState(); finRefresh(); }, 'احذف');
+            askConfirm('تحذف السجل ده؟', () => { const k = kind === 'exp' ? 'finExpenses' : 'finAdv'; appState[k] = appState[k].filter(x => x.id !== id); if (kind !== 'exp') { appState.advances = (appState.advances || []).filter(x => x.id !== id); appState.payAdj = (appState.payAdj || []).filter(x => x.id !== id); appState.expenses = (appState.expenses || []).filter(e => e.advId !== id); } saveState(); finRefresh(); }, 'احذف');
         }
         function finRefresh() {
             const root = document.getElementById('view-finance'); if (!root) return;
@@ -70,7 +74,7 @@
                   <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">ملاحظات (اختياري)</label><input id="fe-note" class="${inp}"></div><div><label class="${lbl}">تُدفع من</label><select id="fe-src" class="${inp}"><option value="drawer">الدرج</option><option value="vault">الخزنة</option></select></div></div>
                   <button onclick="finAddExp()" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">إضافة المصروف</button></div><div id="fin-exp-list" class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs"></div></div>
                 <div id="fin-p-adv" class="space-y-3"><div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs"><h3 class="text-sm font-black text-white">تسجيل سلفة أو خصم</h3>
-                  <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">الموظف</label><select id="fa-staff" class="${inp}"></select></div><div><label class="${lbl}">النوع</label><select id="fa-type" class="${inp}"><option>سلفة</option><option>خصم</option><option>منتج</option></select></div></div>
+                  <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">الموظف</label><select id="fa-staff" class="${inp}"></select></div><div><label class="${lbl}">النوع</label><select id="fa-type" class="${inp}"><option>سلفة</option><option>خصم</option><option>منتج</option><option>مكافأة</option><option>عمولة إضافية</option><option>جزاء</option></select></div></div>
                   <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">المبلغ</label><input id="fa-amt" type="number" min="0" class="${inp}"></div><div><label class="${lbl}">التاريخ</label><input id="fa-date" type="date" class="${inp}"></div></div>
                   <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">ملاحظات (السبب)</label><input id="fa-note" placeholder="مثلاً: سلفة / خصم بسبب..." class="${inp}"></div><div><label class="${lbl}">تُدفع من</label><select id="fa-src" class="${inp}"><option value="drawer">الدرج</option><option value="vault">الخزنة</option></select></div></div>
                   <button onclick="finAddAdv()" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">تسجيل (بيتخصم من المرتب)</button></div><div id="fin-adv-list" class="space-y-3"></div></div></div>`;
@@ -90,9 +94,9 @@
             const sel = document.getElementById('fa-staff'), cur = sel.value; sel.innerHTML = appState.barbers.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join(''); if (cur) sel.value = cur;
             const invs = appState.invoices.filter(i => !i.deleted && (i.date || '').startsWith(finMonth));
             document.getElementById('fin-adv-list').innerHTML = appState.barbers.map(b => {
-                const c = calculateStaffPayroll(b, invs), earn = Number((c.netBaseSalary + c.totalComm).toFixed(2)), mine = appState.finAdv.concat(appState.advances || []).map(a => a.type ? a : Object.assign({}, a, { type: a.reason && a.reason.indexOf('تأخير') >= 0 ? 'خصم تأخير' : 'سلفة', note: a.reason || '', src: 'home', noDel: true })).filter(a => a.staffId === b.id && (a.date || '').startsWith(finMonth)), ded = mine.reduce((s, a) => s + a.amount, 0), rem = earn - ded;
+                const c = calculateStaffPayroll(b, invs), earn = Number((c.netBaseSalary + c.totalComm + c.bonusTotal).toFixed(2)), mine = appState.finAdv.concat(appState.advances || [], (appState.payAdj || []).filter(a => a.kind === 'penalty')).map(a => a.type ? a : Object.assign({}, a, { type: a.reason && a.reason.indexOf('تأخير') >= 0 ? 'خصم تأخير' : 'سلفة', note: a.reason || '', src: 'home', noDel: true })).filter(a => a.staffId === b.id && (a.date || '').startsWith(finMonth)), ded = mine.reduce((s, a) => s + a.amount, 0), rem = earn - ded;
                 return `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs space-y-1.5"><div class="flex justify-between"><b class="text-white text-sm">${esc(b.name)}</b><b class="${rem < 0 ? 'text-red-400' : 'text-emerald-400'}">المتبقي: ${finMoney(rem)}</b></div>
-                  <div class="flex justify-between text-gray-300"><span>المستحق (الراتب + العمولة)</span><span>${finMoney(earn)}</span></div><div class="flex justify-between text-gray-300"><span>السلف والخصومات</span><span>${finMoney(ded)}</span></div>` +
+                  <div class="flex justify-between text-gray-300"><span>المستحق (الراتب + العمولة + المكافآت)</span><span>${finMoney(earn)}</span></div><div class="flex justify-between text-gray-300"><span>السلف والخصومات</span><span>${finMoney(ded)}</span></div>` +
                     mine.map(a => `<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-bordergold/40"><span class="text-gray-300"><b class="text-white">${esc(a.type)}</b> ${esc(a.date)} • ${a.src === 'drawer' ? 'من الدرج' : 'من الخزنة'}${a.note ? ' • ' + esc(a.note) : ''}</span><span class="flex items-center gap-2"><b class="text-white">${finMoney(a.amount)}</b>${del('adv', a.id)}</span></div>`).join('') + '</div>';
             }).join('');
         }

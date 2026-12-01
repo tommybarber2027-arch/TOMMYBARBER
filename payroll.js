@@ -10,7 +10,7 @@
         function getStaffMonthlyAttendance(staffId) {
             const monthPrefix = payrollMonth;
             const records = appState.attendanceRecords || {};
-            let present = 0, absent = 0, lateMinutes = 0, chargeMinutes = 0, lateDays = 0, workMinutes = 0;
+            let earlyMin = 0, present = 0, absent = 0, lateMinutes = 0, chargeMinutes = 0, lateDays = 0, workMinutes = 0;
             const st0 = appState.barbers.find(b => b.id === staffId);
             const live = appState.attendanceLog || {};
             // تبويب الحضور (attendanceLog) هو المصدر الأساسي؛ السجل القديم بيتحسب بس للأيام اللي مش مسجلة فيه
@@ -21,6 +21,7 @@
                 const late = r.in ? calcLateMinutes((st0 && st0.shiftStart) || '12:00', r.in) : 0;
                 lateMinutes += late; chargeMinutes += chargeMin(late, st0); if (late > 0) lateDays++;
                 if (r.in && r.out) { let d = toMin(r.out) - toMin(r.in); if (d < 0) d += 1440; workMinutes += d; }
+                if (r.out && st0 && st0.shiftEnd) { const S = toMin(st0.shiftStart || '12:00'); let E = toMin(st0.shiftEnd), O = toMin(r.out); if (E <= S) E += 1440; if (O < S - 120) O += 1440; if (O < E) earlyMin += E - O; }
             });
             Object.entries(records).forEach(([dateKey, dayMap]) => {
                 if (live[dateKey] && live[dateKey][staffId] && live[dateKey][staffId].st) return;
@@ -29,6 +30,7 @@
                     if (r.status === 'present') {
                         present++; workMinutes += workedMin(r);
                         lateMinutes += Number(r.lateMinutes || 0);
+                        earlyMin += Number(r.earlyMinutes || 0);
                         chargeMinutes += chargeMin(Number(r.lateMinutes || 0), st0);
                         if (r.lateMinutes > 0) lateDays++;
                     } else if (r.status === 'absent') {
@@ -36,7 +38,7 @@
                     }
                 }
             });
-            return { present, absent, lateMinutes, chargeMinutes, lateDays, workMinutes };
+            return { present, absent, lateMinutes, chargeMinutes, lateDays, workMinutes, earlyMin };
         }
 
         function calculateStaffPayroll(staff, filteredInvoices) {
@@ -75,18 +77,23 @@
             const dailyRate = baseSalary > 0 ? (baseSalary / 30) : 0;
             const absenceDeduction = Math.round(dailyRate * absentDays);
             const lateDeduction = (appState.salonInfo.lateDeduct === 'auto') ? Math.round(lateHours * lateHourRate) : 0;
-            const totalTimeDeduction = absenceDeduction + lateDeduction;
+            const sS = toMin(staff.shiftStart || '12:00'); let sE = staff.shiftEnd ? toMin(staff.shiftEnd) : null; if (sE !== null && sE <= sS) sE += 1440;
+            const shiftLen = sE !== null ? (sE - sS) : 0, earlyMin = att.earlyMin || 0;
+            const earlyDeduction = (appState.salonInfo.earlyDeduct === 'off' || !(shiftLen > 0) || !(dailyRate > 0)) ? 0 : Math.round(dailyRate * Math.min(earlyMin, shiftLen) / shiftLen);
+            const totalTimeDeduction = absenceDeduction + lateDeduction + earlyDeduction;
             const netBaseSalary = Math.max(0, baseSalary - totalTimeDeduction);
 
             const advancesTotal = (typeof finAdvTotal === 'function') ? finAdvTotal(staff.id, payrollMonth) : 0;
 
-            const netPayable = Math.max(0, Number((netBaseSalary + totalComm - advancesTotal).toFixed(2)));
+            const adj = (appState.payAdj || []).filter(a => a.staffId === staff.id && (a.date || '').startsWith(payrollMonth));
+            const bonusTotal = adj.filter(a => a.kind === 'bonus').reduce((t, a) => t + Number(a.amount || 0), 0), penaltyTotal = adj.filter(a => a.kind === 'penalty').reduce((t, a) => t + Number(a.amount || 0), 0);
+            const netPayable = Math.max(0, Number((netBaseSalary + totalComm + bonusTotal - penaltyTotal - advancesTotal).toFixed(2)));
 
             return {
                 invCount: staffInvs.length, regularSales, careSales, totalSales, prodSales, prodComm: Number(prodComm.toFixed(2)),
                 regularComm: Number(regularComm.toFixed(2)), careComm: Number(careComm.toFixed(2)), totalComm,
                 baseSalary, presentDays: att.present, absentDays, lateMinutes: att.lateMinutes,
                 chargeMinutes: att.chargeMinutes, workMinutes: att.workMinutes, lateDays: att.lateDays, lateHours,
-                absenceDeduction, lateDeduction, totalTimeDeduction, netBaseSalary, advancesTotal, netPayable
+                absenceDeduction, lateDeduction, earlyDeduction, earlyMin, bonusTotal, penaltyTotal, totalTimeDeduction, netBaseSalary, advancesTotal, netPayable
             };
         }
