@@ -19,9 +19,11 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <application#' $M
           sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' $M
+          sudo apt-get install -y imagemagick >/dev/null 2>&1 || true
+          IM=$(command -v magick || command -v convert)
           R=android/app/src/main/res
           rm -rf $R/mipmap-anydpi-v26
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do n=${d%%:*}; s=${d##*:}; mkdir -p $R/mipmap-$n; for f in ic_launcher ic_launcher_round ic_launcher_foreground; do convert ../../icon-512.png -resize ${s}x${s} $R/mipmap-$n/$f.png; done; done
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do n=${d%%:*}; s=${d##*:}; mkdir -p $R/mipmap-$n; for f in ic_launcher ic_launcher_round ic_launcher_foreground; do $IM ../../icon-512.png -resize ${s}x${s} $R/mipmap-$n/$f.png; done; done
           sed -i 's#<string name="app_name">.*</string>#<string name="app_name">Fingo Salon</string>#; s#<string name="title_activity_main">.*</string>#<string name="title_activity_main">Fingo Salon</string>#' $R/values/strings.xml
           cd android
           chmod +x gradlew
