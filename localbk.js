@@ -82,7 +82,10 @@ async function lbStop() { await lbDel(lbKey()); LB.dir = null; LB.state = 'off';
 const lbHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h + ':' + s.length; };
 function lbSoon(all) { clearTimeout(LB.timer); LB.timer = setTimeout(() => lbRun(!!all), all ? 300 : 2500); }
 async function lbRun(force) {
-    if (LB.busy || LB.state !== 'on' || !LB.dir) return; LB.busy = true;
+    if (LB.busy || LB.state !== 'on' || !LB.dir) return;
+    // جهاز جديد/متمسح لسه ماسحبش بيانات الصالون: اللي عنده بيانات افتراضية فاضية، ولو كتبناها هتمسح نسخة النهارده الحقيقية من الفولدر. نستنى لحد ما ياخد بيانات السحابة
+    if (startedVirgin || (typeof neverPulled === 'function' && neverPulled())) { clearTimeout(LB.timer); LB.timer = setTimeout(() => lbRun(force), 15000); return; }
+    LB.busy = true;
     try {
         if (!(await lbPerm(LB.dir, false))) { LB.state = 'needperm'; document.addEventListener('click', lbReask, { once: true }); return; }
         const uid = 'dev';
