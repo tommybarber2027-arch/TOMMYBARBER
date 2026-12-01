@@ -1,8 +1,8 @@
-version: 1.1.5
+version: 1.1.6
 files:
   - url: Fingo-Salon-Setup.exe
-    sha512: z31J/XBi1erE1a5I5Z6jQSz/f25XtEWi78oQMKnuDdRRz6KTcGRd5ORFGL4e7toxIcnGQYKcPEqyjZ10gkutdA==
-    size: 82269365
+    sha512: Mo/xoFLlz/shCYhfY8PP9OHui9DRM/ZPV+oEPQ02+CmeX/GvQ5EMGj1balrhzvZFeY6H8e/3TNsBWwdcVfj2gA==
+    size: 82269221
 path: Fingo-Salon-Setup.exe
-sha512: z31J/XBi1erE1a5I5Z6jQSz/f25XtEWi78oQMKnuDdRRz6KTcGRd5ORFGL4e7toxIcnGQYKcPEqyjZ10gkutdA==
-releaseDate: '2026-12-01T15:28:41.381Z'
+sha512: Mo/xoFLlz/shCYhfY8PP9OHui9DRM/ZPV+oEPQ02+CmeX/GvQ5EMGj1balrhzvZFeY6H8e/3TNsBWwdcVfj2gA==
+releaseDate: '2026-12-01T15:40:27.872Z'
