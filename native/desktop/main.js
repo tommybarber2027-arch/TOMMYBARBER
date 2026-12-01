@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path'), fs = require('fs');
-const URL_APP = (process.env.TB_URL || 'https://tommybarber2027-arch.github.io/tommybarber/');
+const URL_APP = (process.env.TB_URL || 'https://tommybarber2027-arch.github.io/TOMMYBARBER/');
 const cfgFile = () => path.join(app.getPath('userData'), 'backup-config.json');
 const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (e) { return {}; } };
 const baseDir = () => { const c = readCfg(); const d = c.dir || path.join(app.getPath('documents'), 'SalonBackup'); fs.mkdirSync(d, { recursive: true }); return d; };
