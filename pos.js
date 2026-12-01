@@ -54,7 +54,7 @@
                         <span class="text-xs font-black ${shopSel ? 'text-gold' : 'text-white'}">الصالون</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-darkbg text-gray-400">بدون عمولة</span></button>`;
             document.getElementById('pos-barbers-grid').innerHTML = shopBtn + activeBarbers.map(b => {
                 const isSel = selectedBarberId === b.id;
-                const isSkin = (b.role || 'barber') !== 'barber';
+                const isSkin = (b.role || 'barber') === 'skincare';
                 return `
                     <button type="button" onclick="selectBarber('${b.id}')" class="relative bg-panelbg border ${isSel ? 'border-gold bg-golddark/40' : 'border-bordergold hover:border-gold/40'} rounded-2xl p-3.5 text-center transition flex flex-col items-center gap-1.5">
                         ${isSel ? `<span class="absolute top-2 right-2 w-4 h-4 rounded-full bg-gold text-black text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
@@ -63,7 +63,7 @@
                             <i class="fa-solid ${isSkin ? 'fa-spa' : 'fa-scissors'}"></i>
                         </div>
                         <span class="text-xs font-black ${isSel ? 'text-gold' : 'text-white'}">${b.name}</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full ${isSkin ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/50' : 'bg-darkbg text-gray-400'}">${isSkin ? 'بشرة / بيديكير' : 'مصفف شعر'}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full ${isSkin ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/50' : 'bg-darkbg text-gray-400'}">${esc(roleLabel(b.role || 'barber'))}</span>
                     </button>
                 `;
             }).join('');
