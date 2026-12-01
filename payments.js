@@ -18,9 +18,10 @@ function pmMigrate() {
     if (typeof currentDraft !== 'undefined' && currentDraft && currentDraft.paymentMethod) currentDraft.paymentMethod = f(currentDraft.paymentMethod);
     appState.payMig = 2; try { saveState(); } catch (e) { }
 }
+const PM_EN = { cash: 'Cash', instapay: 'InstaPay', vodafone: 'Vodafone Cash', card: 'Visa' };
 function pmRenderGrid() {
     const g = document.getElementById('pay-grid'); if (!g) return; const cur = pmNorm(currentDraft.paymentMethod);
-    g.innerHTML = PM_KEYS.map(k => `<button type="button" onclick="setPaymentMethod('${k}')" class="pm-b ${cur === k ? 'on' : ''}"><span class="pm-ic"><img src="${PM_IMG[k]}" alt=""></span><span class="pm-l">${PAYLBL[k]}</span></button>`).join('');
+    g.innerHTML = PM_KEYS.map(k => `<button type="button" onclick="setPaymentMethod('${k}')" class="pm-t ${cur === k ? 'on' : ''}">${(typeof lang !== 'undefined' && lang === 'en') ? PM_EN[k] : PAYLBL[k]}</button>`).join('');
     let x = document.getElementById('pay-extra'); if (!x) { x = document.createElement('div'); x.id = 'pay-extra'; g.parentNode.insertBefore(x, g.nextSibling); }
     x.innerHTML = cur === 'instapay' || cur === 'vodafone' ? `<div class="flex gap-2"><button type="button" onclick="pmQrDlg('${cur}')" class="flex-1 py-2 rounded-xl border border-gold text-gold text-xs font-black" style="background:#1b1608">📲 باركود / رقم الدفع</button>${currentUser?.permissions?.settings ? `<button type="button" onclick="pmCfgDlg()" class="px-3 rounded-xl border border-bordergold text-gray-300 text-xs">⚙</button>` : ''}</div>` : cur === 'card' ? '<div class="text-[11px] text-gray-400 text-center">الدفع بالفيزا: بيتسجل في البرنامج بس.</div>' : '';
 }

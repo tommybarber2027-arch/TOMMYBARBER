@@ -165,7 +165,7 @@
             root.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-3 mt-5 flex items-center gap-3 text-xs">
               <div class="flex-1 bg-darkbg border border-bordergold/60 rounded-xl px-3 py-2"><div class="text-gray-400 text-[11px]">فواتيري</div><div class="text-white font-black text-lg">${st.invCount}</div></div>
               <div class="flex-1 bg-darkbg border border-bordergold/60 rounded-xl px-3 py-2"><div class="text-gray-400 text-[11px]">رصيدي (كاش)</div><div class="text-gold font-black text-lg">${dwMoney(st.expected)}</div></div>
-              ${canEndShift() ? `<button onclick="closeShiftDlg()" class="shrink-0 px-3 py-2.5 rounded-xl border border-bordergold text-gray-200 font-bold text-xs">تقفيل الوردية</button>` : ''}</div>`;
+              ${canEndShift() ? `<button onclick="closeShiftDlg()" class="shrink-0 px-3 py-2.5 rounded-xl border border-bordergold text-gray-200 font-bold text-xs">إنهاء الشيفت</button>` : ''}</div>`;
         }
         function renderDrawer() {
             try { renderPosShift(); } catch (e) { console.error(e); }
