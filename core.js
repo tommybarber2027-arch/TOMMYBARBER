@@ -72,6 +72,33 @@
         const CARE_CATEGORIES = ['cat_skin', 'cat_haircare', 'cat_beard', 'cat_dyes', 'cat_scrub', 'cat_smooth'];
         const isCareCat = id => CARE_CATEGORIES.includes(id) || /بشرة|عناية|بديكير|مانيكير|صبغ|اسكراب|تنعيم|دقن/.test((appState.categories.find(c => c.id === id) || {}).name || '');
 
+        // خدمات جاهزة إضافية (من قوائم أسعار صالونات حقيقية): بتتحط للصالونات الجديدة، وزرار «أضف الخدمات الجاهزة» بيضيف الناقص بس
+        const READY_CATS = [
+            { id: 'cat_pkg', name: 'باكدجات وعروض', icon: 'fa-gift' },
+            { id: 'cat_face', name: 'العناية بالوجه (حمام زيت / شمع / بخار)', icon: 'fa-face-smile' },
+            { id: 'cat_laser', name: 'خدمات الليزر', icon: 'fa-bolt' }
+        ];
+        const READY_SVCS = [
+            { id: 'r1', category: 'cat_cut', name: 'حلاقة شعر ودقن', price: 150, icon: 'fa-scissors' },
+            { id: 'r2', category: 'cat_cut', name: 'سيشوار', price: 75, icon: 'fa-wind' },
+            { id: 'r3', category: 'cat_pkg', name: 'شعر + دقن + حمام كريم + سيشوار', price: 200, icon: 'fa-gift' },
+            { id: 'r4', category: 'cat_pkg', name: 'قص طفل + حمام كريم + سيشوار', price: 100, icon: 'fa-child' },
+            { id: 'r5', category: 'cat_pkg', name: 'عرض 1: حلاقة شعر ودقن + صنفرة + حمام زيت + بخار للوجه', price: 150, icon: 'fa-gift' },
+            { id: 'r6', category: 'cat_pkg', name: 'عرض 2: شعر ودقن + حمام زيت + شمع + صنفرة + بخار + استشوار', price: 200, icon: 'fa-gift' },
+            { id: 'r7', category: 'cat_pkg', name: 'عرض 3: شعر ودقن + حمام زيت + شمع + تنظيف بشرة + ويفي', price: 250, icon: 'fa-gift' },
+            { id: 'r8', category: 'cat_pkg', name: 'عرض 4: شعر ودقن + حمام زيت + شمع + تنظيف بشرة + استشوار + صبغة', price: 300, icon: 'fa-gift' },
+            { id: 'r9', category: 'cat_haircare', name: 'جلسة كافيار للشعر', price: 400, icon: 'fa-droplet' },
+            { id: 'r10', category: 'cat_haircare', name: 'إزالة القشرة بالليزر', price: 100, icon: 'fa-bolt' },
+            { id: 'r11', category: 'cat_dyes', name: 'صبغة شعر', price: 150, icon: 'fa-mortar-pestle' },
+            { id: 'r12', category: 'cat_dyes', name: 'صبغة شعر ودقن', price: 200, icon: 'fa-mortar-pestle' },
+            { id: 'r13', category: 'cat_face', name: 'حمام زيت', price: 80, icon: 'fa-droplet' },
+            { id: 'r14', category: 'cat_face', name: 'شمع', price: 50, icon: 'fa-fire' },
+            { id: 'r15', category: 'cat_face', name: 'صنفرة', price: 50, icon: 'fa-hand-sparkles' },
+            { id: 'r16', category: 'cat_face', name: 'بخار للوجه', price: 50, icon: 'fa-cloud' },
+            { id: 'r17', category: 'cat_skin', name: 'تنظيف بشرة', price: 150, icon: 'fa-face-laugh-beam' },
+            { id: 'r18', category: 'cat_laser', name: 'إزالة الشعر بالليزر (الجلسة)', price: 400, icon: 'fa-bolt' }
+        ];
+
         const defaultState = {
             salonInfo: {
                 name: 'صالوني',
@@ -111,7 +138,8 @@
                 { id: 'cat_skin', name: 'خدمات العناية بالبشرة', icon: 'fa-face-laugh-beam' },
                 { id: 'cat_scrub', name: 'الاسكرابات', icon: 'fa-jar' },
                 { id: 'cat_groom', name: 'باكدجات خاصة بالعريس', icon: 'fa-crown' },
-                { id: 'cat_nails', name: 'مانيكير وبديكير', icon: 'fa-hand-sparkles' }
+                { id: 'cat_nails', name: 'مانيكير وبديكير', icon: 'fa-hand-sparkles' },
+                ...READY_CATS
             ],
             catalog: [
                 { id: 's1', category: 'cat_cut', name: 'قص شعر', price: 150, icon: 'fa-scissors' },
@@ -137,7 +165,8 @@
                 { id: 's21', category: 'cat_scrub', name: 'اسكراب وجه بالقهوة والذهب', price: 100, icon: 'fa-jar' },
                 { id: 's22', category: 'cat_groom', name: 'باكدج العريس الملكي', price: 1500, icon: 'fa-crown' },
                 { id: 's23', category: 'cat_nails', name: 'مانيكير', price: 150, icon: 'fa-hand-sparkles' },
-                { id: 's24', category: 'cat_nails', name: 'بديكير', price: 200, icon: 'fa-hand-sparkles' }
+                { id: 's24', category: 'cat_nails', name: 'بديكير', price: 200, icon: 'fa-hand-sparkles' },
+                ...READY_SVCS
             ],
             invoices: [
                 {
@@ -182,7 +211,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 148, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 149, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';

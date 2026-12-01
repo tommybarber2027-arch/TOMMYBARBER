@@ -1,4 +1,17 @@
         // 4. CATALOG
+        // بيضيف الخدمات الجاهزة الناقصة بس (بالاسم) من غير ما يلمس أي خدمة أو سعر موجود
+        function addReadyServices() {
+            let nc = 0, ns = 0;
+            READY_CATS.forEach(c => { if (!appState.categories.some(x => x.id === c.id)) { appState.categories.push({ ...c }); nc++; } });
+            READY_SVCS.forEach(r => {
+                if (appState.catalog.some(x => x.name === r.name)) return;
+                let id = r.id; while (appState.catalog.some(x => x.id === id)) id = r.id + '_' + Date.now().toString(36);
+                const cat = appState.categories.some(x => x.id === r.category) ? r.category : (appState.categories[0] || {}).id;
+                appState.catalog.push({ ...r, id, category: cat }); ns++;
+            });
+            if (ns || nc) { saveState(); renderCatalogManagement(); }
+            showToast(ns ? 'تم إضافة ' + ns + ' خدمة جاهزة (ممكن تعدّل الأسعار)' : 'كل الخدمات الجاهزة موجودة عندك');
+        }
         function renderCatalogManagement() {
             document.getElementById('catalog-manage-list').innerHTML = appState.categories.filter(c => c.id !== PROD_CAT).map(cat => {
                 const items = appState.catalog.filter(i => i.category === cat.id);
