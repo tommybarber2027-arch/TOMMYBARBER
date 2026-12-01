@@ -93,7 +93,7 @@
             const catObj = appState.categories.find(c => c.id === selectedCategoryId);
             const prodItems = prodActive().map(x => ({ id: x.id, name: x.name, price: x.price, icon: x.icon, category: PROD_CAT, _st: stockAvail(x.id) }));
             const items = q ? appState.catalog.filter(i => !i.hidden && i.name.toLowerCase().includes(q)).concat(prodItems.filter(i => i.name.toLowerCase().includes(q))) : (selectedCategoryId === PROD_CAT ? prodItems : appState.catalog.filter(i => !i.hidden && i.category === selectedCategoryId));
-            document.getElementById('pos-selected-cat-title').textContent = q ? `نتائج البحث: "${q}"` : (catObj ? catObj.name : 'الخدمات');
+            document.getElementById('pos-selected-cat-title').textContent = q ? `نتائج البحث: "${q}"` : (catObj ? catObj.name : 'الخدمات والأسعار');
 
             document.getElementById('pos-items-grid').innerHTML = items.map(item => {
                 const inCart = currentDraft.items.find(x => x.itemId === item.id);

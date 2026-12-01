@@ -8,8 +8,9 @@ function ofActive(o, day) {
     if (o.days && o.days.length && !o.days.includes(new Date(day + 'T12:00:00').getDay())) return false; return true;
 }
 function ofPrice(o, base) { base = Number(base); const v = Number(o.value) || 0; return Math.max(0, Math.round(o.type === 'pct' ? base * (1 - v / 100) : o.type === 'amt' ? base - v : v)); }
-function ofFor(itemId) {   // أرخص عرض شغال على الخدمة دي
-    const it = (appState.catalog || []).find(i => i.id === itemId); if (!it) return null; let best = null;
+const ofItem = id => (appState.catalog || []).find(i => i.id === id) || (typeof prodById === 'function' ? prodById(id) : null);
+function ofFor(itemId) {   // أرخص عرض شغال على الخدمة/المنتج ده
+    const it = ofItem(itemId); if (!it) return null; let best = null;
     (appState.offers || []).forEach(o => { if (!ofActive(o)) return; if (!(o.all || (o.itemIds || []).includes(itemId))) return; const p = ofPrice(o, it.price); if (p < Number(it.price) && (!best || p < best.price)) best = { o, price: p, base: Number(it.price) }; });
     return best;
 }
@@ -17,7 +18,7 @@ function ofFor(itemId) {   // أرخص عرض شغال على الخدمة دي
     const add = window.addServiceToDraft;
     window.addServiceToDraft = addServiceToDraft = function (itemId) {
         const had = (currentDraft.items || []).some(x => x.itemId === itemId), r = add.apply(this, arguments);
-        try { if (!had) { const l = currentDraft.items.find(x => x.itemId === itemId && x.kind !== 'product'), f = l && ofFor(itemId); if (l && f && !l.offer) { l.origPrice = l.price; l.price = f.price; l.offer = f.o.name; renderPOS(); } } } catch (e) { console.error(e); }
+        try { if (!had) { const l = currentDraft.items.find(x => x.itemId === itemId), f = l && ofFor(itemId); if (l && f && !l.offer) { l.origPrice = l.price; l.price = f.price; l.offer = f.o.name; renderPOS(); } } } catch (e) { console.error(e); }
         return r;
     };
     const rc = window.renderPOSCatalog;
@@ -29,7 +30,7 @@ function ofFor(itemId) {   // أرخص عرض شغال على الخدمة دي
 })();
 function ofDesc(o) {
     const w = o.type === 'pct' ? 'خصم ' + o.value + '%' : o.type === 'amt' ? 'خصم ' + o.value + ' ج' : 'بسعر ' + o.value + ' ج';
-    const what = o.all ? 'كل الخدمات' : (o.itemIds || []).map(id => ((appState.catalog || []).find(i => i.id === id) || {}).name).filter(Boolean).join('، ') || '—';
+    const what = o.all ? 'كل الخدمات والمنتجات' : (o.itemIds || []).map(id => (ofItem(id) || {}).name).filter(Boolean).join('، ') || '—';
     const when = (o.from || o.to ? (o.from || '…') + ' → ' + (o.to || '…') : 'من غير تاريخ') + (o.days && o.days.length ? ' • ' + o.days.map(d => OF_DAYS[d]).join('، ') : '');
     return `${esc(what)} • ${w} • ${when}`;
 }
@@ -54,7 +55,8 @@ function ofForm(id) {
         <div class="grid grid-cols-2 gap-2"><select id="of-type" class="${I}"><option value="price" ${o && o.type === 'price' ? 'selected' : ''}>سعر ثابت</option><option value="pct" ${o && o.type === 'pct' ? 'selected' : ''}>خصم %</option><option value="amt" ${o && o.type === 'amt' ? 'selected' : ''}>خصم مبلغ</option></select><input id="of-val" type="number" min="0" value="${o ? o.value : ''}" placeholder="القيمة" class="${I}"></div>
         <div class="grid grid-cols-2 gap-2"><label class="text-[11px] text-gray-400">من<input id="of-from" type="date" value="${o ? o.from || '' : ''}" class="${I}"></label><label class="text-[11px] text-gray-400">إلى<input id="of-to" type="date" value="${o ? o.to || '' : ''}" class="${I}"></label></div>
         <div class="text-[11px] text-gray-400">أيام معينة (من غير اختيار = كل الأيام)</div><div class="flex flex-wrap gap-1.5">${OF_DAYS.map((n, i) => chip('of-day', i, o && (o.days || []).includes(i), n)).join('')}</div>
-        <div class="text-[11px] text-gray-400">الخدمات</div><div class="flex flex-wrap gap-1.5">${chip('of-all', 'all', o && o.all, 'كل الخدمات')}${(appState.catalog || []).filter(i => !i.hidden).map(i => chip('of-item', i.id, sel.includes(i.id), esc(i.name) + ' <span class="opacity-70">' + i.price + '</span>')).join('')}</div>
+        <div class="text-[11px] text-gray-400">العرض على إيه؟</div><div class="flex flex-wrap gap-1.5">${chip('of-all', 'all', o && o.all, 'كل الخدمات والمنتجات')}</div>
+        ${(appState.categories || []).map(c => { const list = c.id === (typeof PROD_CAT !== 'undefined' ? PROD_CAT : '') ? (typeof prodActive === 'function' ? prodActive() : []) : (appState.catalog || []).filter(i => !i.hidden && i.category === c.id); return list.length ? `<div class="text-xs font-black text-gold pt-1">${esc(c.name)}</div><div class="flex flex-wrap gap-1.5">${list.map(i => chip('of-item', i.id, sel.includes(i.id), esc(i.name) + ' <span class="opacity-70">' + i.price + '</span>')).join('')}</div>` : ''; }).join('')}
       </div></div>`;
     document.body.appendChild(d);
     const close = () => d.remove(); d.querySelector('#of-x').onclick = close; d.addEventListener('click', e => { if (e.target === d) close(); });
