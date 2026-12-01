@@ -45,8 +45,10 @@
         const getTimeStr = () => formatTime12(get24TimeStr());
         const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
         const DEFAULT_ROLES = [
-            {id:'barber',label:'حلاق (صنايعي)',perf:true},
+            {id:'barber',label:'حلاق',perf:true},
             {id:'assistant',label:'مساعد حلاق'},
+            {id:'stylist',label:'مصفف شعر',perf:true},
+            {id:'stylist_asst',label:'مساعد مصفف شعر'},
             {id:'skincare',label:'أخصائي بشرة وتنظيف بشرة',perf:true},
             {id:'nails',label:'أخصائي مانيكير وبديكير',perf:true},
             {id:'cleaner',label:'عامل أرضية'},
@@ -54,8 +56,16 @@
             {id:'cashier',label:'كاشير'},
             {id:'manager',label:'مدير'}
         ];
-        const roles = () => (appState.roles && appState.roles.length ? appState.roles : DEFAULT_ROLES);
-        const roleLabel = r => (roles().find(x => x.id === r) || { label: 'حلاق (صنايعي)' }).label;
+        const roles = () => {
+            const a = appState.roles; if (!(a && a.length)) return DEFAULT_ROLES;
+            if (!appState.rolesV3) {   // مرة واحدة: "حلاق (صنايعي)" بقت "حلاق" وإضافة مصفف شعر ومساعده
+                a.forEach(r => { if (r && r.label === 'حلاق (صنايعي)') r.label = 'حلاق'; });
+                DEFAULT_ROLES.filter(d => d.id === 'stylist' || d.id === 'stylist_asst').forEach(d => { if (!a.find(x => x.id === d.id)) a.push(Object.assign({}, d)); });
+                appState.rolesV3 = 1;
+            }
+            return a;
+        };
+        const roleLabel = r => (roles().find(x => x.id === r) || { label: 'حلاق' }).label;
         const isPerf = b => !!(roles().find(x => x.id === (b.role || 'barber')) || {}).perf;
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const CARE_CATEGORIES = ['cat_skin', 'cat_haircare', 'cat_beard', 'cat_dyes', 'cat_scrub', 'cat_smooth'];
@@ -163,7 +173,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 129, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 130, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
