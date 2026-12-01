@@ -1,6 +1,8 @@
 name: Build Windows app
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   win:
     runs-on: windows-latest
@@ -17,3 +19,9 @@ jobs:
         with:
           name: Fingo-Salon-Windows
           path: native/desktop/dist/*.exe
+      - name: Publish to release
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Fingo Salon apps" --notes "Latest installers" --latest
+          gh release upload app native/desktop/dist/Fingo-Salon-Setup.exe --clobber

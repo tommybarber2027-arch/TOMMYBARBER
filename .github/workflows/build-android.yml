@@ -1,6 +1,8 @@
 name: Build Android app
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -33,3 +35,9 @@ jobs:
         with:
           name: Fingo-Salon-Android
           path: native/mobile/android/app/build/outputs/apk/debug/*.apk
+      - name: Publish to release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp native/mobile/android/app/build/outputs/apk/debug/app-debug.apk Fingo-Salon.apk
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Fingo Salon apps" --notes "Latest installers" --latest
+          gh release upload app Fingo-Salon.apk --clobber

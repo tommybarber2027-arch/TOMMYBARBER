@@ -12,6 +12,6 @@
     "productName": "Fingo Salon",
     "files": ["main.js", "preload.js", "offline.html", "icon.png"],
     "win": { "target": "nsis", "icon": "icon.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "language": "1025" }
+    "nsis": { "artifactName": "Fingo-Salon-Setup.exe", "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "language": "1025" }
   }
 }
