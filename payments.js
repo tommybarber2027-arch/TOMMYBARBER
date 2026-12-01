@@ -9,7 +9,8 @@ const PM_IMG = {
 const pmNorm = k => k === 'visa' ? 'instapay' : k === 'wallet' ? 'vodafone' : (PM_KEYS.includes(k) ? k : 'cash');
 const pmIcon = (k, s) => { s = s || 22; const h = s, w = Math.round(s * 1.6); return `<img src="${PM_IMG[pmNorm(k)]}" alt="" style="width:${w}px;height:${h}px;border-radius:${Math.round(h * .2)}px;object-fit:cover;vertical-align:middle;flex:0 0 auto;box-shadow:0 1px 4px rgba(0,0,0,.4)">`; };
 const pmBadge = k => `<span class="inline-flex items-center gap-1.5">${pmIcon(k, 18)}<span>${PAYLBL[k] || k}</span></span>`;
-function pmInfo(k) { const p = (appState.payInfo = appState.payInfo || {}), si = appState.salonInfo || {}, def = si.phone || ''; return k === 'instapay' ? { num: (p.instapay && p.instapay.num) || 'fadysaad54@instapay', link: (p.instapay && p.instapay.link) || 'https://ipn.eg/S/fadysaad54/instapay/4L4GrS' } : { num: (p.vodafone && p.vodafone.num) || def, link: '' }; }
+function pmInfo(k) { const p = (appState.payInfo = appState.payInfo || {}), si = appState.salonInfo || {}, def = si.phone || ''; const own = (typeof cloudNode !== 'undefined' && typeof CLOUD_NODE !== 'undefined' && cloudNode === CLOUD_NODE && !p.instapay);   // الإنستا باي القديمة بتاعة صاحب البرنامج بس، أي صالون تاني بيبدأ فاضي
+    return k === 'instapay' ? { num: (p.instapay && p.instapay.num) || (own ? 'fadysaad54@instapay' : ''), link: (p.instapay && p.instapay.link) || (own ? 'https://ipn.eg/S/fadysaad54/instapay/4L4GrS' : '') } : { num: (p.vodafone && p.vodafone.num) || def, link: '' }; }
 // تحويل بيانات قديمة مرة واحدة: visa(كان بيمثل إنستا باي) -> instapay ، wallet -> vodafone
 function pmMigrate() {
     if (!appState || appState.payMig === 2) return; const f = k => k === 'visa' ? 'instapay' : k === 'wallet' ? 'vodafone' : k;

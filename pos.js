@@ -43,7 +43,7 @@
         function scrollToInvoiceDrawer() { document.getElementById('pos-invoice-drawer')?.scrollIntoView({ behavior: 'smooth' }); }
 
         function renderPOS() {
-            const activeBarbers = appState.barbers.filter(b => isPerf(b) && !b.hidden);
+            const activeBarbers = appState.barbers.filter(b => !b.hidden && (isPerf(b) || (appState.chairMode && (appState.chairs || []).some(c => c.workerId === b.id))));
             if (selectedBarberId !== SHOP && !activeBarbers.some(b => b.id === selectedBarberId)) selectedBarberId = SHOP;
             restoreDrafts(); if (!editingInvoiceId) drafts[posKey()] = currentDraft;
 

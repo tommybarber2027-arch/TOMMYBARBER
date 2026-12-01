@@ -142,9 +142,11 @@
 
         function toggleBarberPayFields() {
             const pt = document.getElementById('edit-barber-paytype').value;
-            document.getElementById('barber-salary-wrap').classList.toggle('hidden', pt === 'commission');
-            document.getElementById('barber-pct-wrap').classList.toggle('hidden', pt === 'salary');
+            document.getElementById('barber-salary-wrap').classList.toggle('hidden', pt === 'commission' || pt === 'none');
+            document.getElementById('barber-pct-wrap').classList.toggle('hidden', pt === 'salary' || pt === 'none');
         }
+
+        function toggleOwnerWorks() { const w = document.getElementById('owner-works-wrap'); if (w) w.classList.toggle('hidden', document.getElementById('edit-barber-role').value !== 'owner'); }
 
         function openBarberModal(id = null) {
             document.getElementById('edit-barber-role').innerHTML = roles().map(r => `<option value="${r.id}">${esc(r.label)}</option>`).join('');
@@ -164,6 +166,7 @@
             document.getElementById('edit-barber-late-rate').value = bb?.lateHourRate ?? 25;
             document.getElementById('edit-barber-shift-end').value = bb?.shiftEnd || '22:00';
             document.getElementById('edit-barber-grace').value = bb?.graceMinutes ?? 15;
+            document.getElementById('edit-barber-works').checked = !bb || bb.works !== false; toggleOwnerWorks();
             toggleBarberPayFields();
             document.getElementById('barber-modal').classList.remove('hidden');
         }
@@ -177,8 +180,8 @@
             const phone2 = document.getElementById('edit-barber-phone2').value.trim();
             const role = document.getElementById('edit-barber-role').value;
             const payType = document.getElementById('edit-barber-paytype').value;
-            const baseSalary = payType === 'commission' ? 0 : (Number(document.getElementById('edit-barber-salary').value) || 0);
-            const commissionPct = payType === 'salary' ? 0 : (Number(document.getElementById('edit-barber-pct').value) || 0);
+            const baseSalary = (payType === 'commission' || payType === 'none') ? 0 : (Number(document.getElementById('edit-barber-salary').value) || 0);
+            const commissionPct = (payType === 'salary' || payType === 'none') ? 0 : (Number(document.getElementById('edit-barber-pct').value) || 0);
             const skinPct = Number(document.getElementById('edit-barber-skinpct').value) || 0;
             const shiftStart = document.getElementById('edit-barber-shift').value || '12:00';
             const lateHourRate = Number(document.getElementById('edit-barber-late-rate').value) || 0;
@@ -187,7 +190,7 @@
             const duplicateStaff = appState.barbers.find(b => b.id !== id && b.phone1 === phone1);
             if (duplicateStaff) { showToast(`رقم التليفون مسجل مسبقاً للموظف: ${duplicateStaff.name}`, 'error'); return; }
 
-            const payload = { name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0) };
+            const payload = { works: role === 'owner' ? document.getElementById('edit-barber-works').checked : undefined, name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0) };
             if (id) { Object.assign(appState.barbers.find(x => x.id === id), payload); appState.invoices.forEach(i => { if (i.barberId === id) i.barberName = name; }); (appState.advances || []).forEach(a => { if (a.staffId === id) a.staffName = name; }); logAudit(`تعديل بيانات الموظف: ${name}`); }
             else { appState.barbers.push({ id: 'b-' + Date.now(), ...payload }); logAudit(`إضافة موظف جديد: ${name}`); }
             saveState(); closeModal('barber-modal'); renderAll(); showToast('تم حفظ بيانات الموظف');

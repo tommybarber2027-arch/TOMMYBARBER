@@ -43,8 +43,8 @@
 
         function calculateStaffPayroll(staff, filteredInvoices) {
             const payType = staff.payType || 'commission';
-            const baseSalary = Number(staff.baseSalary || 0);
-            const pct = Number(staff.commissionPct || 0);
+            const baseSalary = payType === 'none' ? 0 : Number(staff.baseSalary || 0);
+            const pct = payType === 'none' ? 0 : Number(staff.commissionPct || 0);
             const skinPct = Number(staff.skinPct || 0);
             const lateHourRate = Number(staff.lateHourRate || 20);
             const att = getStaffMonthlyAttendance(staff.id);   // الغياب والتأخير الفعليين للشهر المختار (كانت أصفار فمكانش بيتخصم حاجة)
@@ -70,9 +70,9 @@
             });
 
             const totalSales = regularSales + careSales + prodSales;
-            const regularComm = payType === 'salary' ? 0 : (regularSales * pct) / 100;
-            const careComm = payType === 'salary' ? 0 : (careSales * (skinPct > 0 ? skinPct : pct)) / 100;
-            const totalComm = Number((regularComm + careComm + prodComm).toFixed(2));
+            const regularComm = (payType === 'salary' || payType === 'none') ? 0 : (regularSales * pct) / 100;
+            const careComm = (payType === 'salary' || payType === 'none') ? 0 : (careSales * (skinPct > 0 ? skinPct : pct)) / 100;
+            const totalComm = payType === 'none' ? 0 : Number((regularComm + careComm + prodComm).toFixed(2));
 
             const dailyRate = baseSalary > 0 ? (baseSalary / 30) : 0;
             const absenceDeduction = Math.round(dailyRate * absentDays);
