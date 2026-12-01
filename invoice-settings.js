@@ -50,7 +50,12 @@
             if (S.showBarber || S.showClient) h += row(S.showBarber ? `الحلاق: <b>${esc(inv.barberName || '-')}</b>` : '', S.showClient ? `العميل: <b>${esc(inv.clientName || '-')}</b>` : '');
             if (S.showCashier && inv.cashierName) h += row(`الكاشير: <b>${esc(inv.cashierName)}</b>`, '');
             h += `</div><div style="${dash}">`;
-            h += (inv.items || []).map(i => row(`${esc(i.name)} ${i.qty > 1 ? `(×${i.qty})` : ''}`, `<b>${i.price * i.qty} ج.م</b>`)).join('');
+            {   // البيان: مقسّم بأقسام، وكل بند: الاسم + (الكمية × السعر) + الإجمالي
+                const cn = id => (id === 'cat_products' ? 'المنتجات' : ((appState.categories || []).find(c => c.id === id) || {}).name) || 'خدمات', grp = [], seen = {};
+                (inv.items || []).forEach(i => { const k = i.kind === 'product' ? 'cat_products' : (i.category || ''); if (!(k in seen)) { seen[k] = []; grp.push(k); } seen[k].push(i); });
+                h += `<div style="display:flex;justify-content:space-between;font-weight:900;font-size:.9em;border-bottom:1px solid #000;padding-bottom:2px;margin-bottom:3px"><span>البيان</span><span>الإجمالي</span></div>`;
+                h += grp.map(k => (grp.length > 1 ? `<div style="font-weight:900;font-size:.85em;margin:5px 0 1px;color:#333">▪ ${esc(cn(k))}</div>` : '') + seen[k].map(i => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:2px"><span style="flex:1"><b>${esc(i.name)}</b>${i.qty > 1 || i.offer ? `<br><span style="font-size:.85em;color:#444">${i.qty > 1 ? i.qty + ' × ' : ''}${i.offer && i.origPrice ? `<s>${i.origPrice}</s> ` : ''}${i.price} ج.م${i.offer ? ' • ' + esc(i.offer) : ''}</span>` : ''}</span><b style="white-space:nowrap">${i.price * i.qty} ج.م</b></div>`).join('')).join('');
+            }
             h += `</div><div style="font-size:.92em">`;
             h += row('المجموع:', `${inv.subtotal} ج.م`);
             if (S.showDiscount) h += row('الخصم:', `${inv.discount} ج.م`);

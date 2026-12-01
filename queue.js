@@ -7,6 +7,16 @@ function qData() {
     if (q.day !== qDay()) { q.day = qDay(); q.seq = 0; q.list = []; }   // يوم جديد = ترقيم جديد
     return q;
 }
+const qDig = p => String(p || '').replace(/\D/g, '').slice(-10);
+function qFindClient(phone) {   // عميل قديم بالرقم (من العملاء أو من الفواتير)
+    const d = qDig(phone); if (d.length < 8) return null;
+    const c = (appState.clients || []).find(x => qDig(x.phone) === d), inv = (appState.invoices || []).filter(i => !i.deleted && qDig(i.clientPhone) === d);
+    if (!c && !inv.length) return null; return { name: (c && c.name) || (inv[0] && inv[0].clientName) || '', visits: inv.length, isClient: !!c };
+}
+function qCatsByWork() {   // الأقسام الأكتر شغلاً الأول
+    const n = {}; (appState.invoices || []).forEach(i => { if (!i.deleted) (i.items || []).forEach(it => { if (it.kind !== 'product' && it.category) n[it.category] = (n[it.category] || 0) + Number(it.qty || 1); }); });
+    return (appState.categories || []).filter(c => c.id !== (typeof PROD_CAT !== 'undefined' ? PROD_CAT : '') && (appState.catalog || []).some(i => i.category === c.id && !i.hidden)).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
+}
 const qAvg = () => Number(appState.queueAvg) > 0 ? Number(appState.queueAvg) : 25;
 function qWorkers() {   // عدد الشغالين النهارده (اللي حاضر، ولو مفيش تسجيل حضور: كل الحلاقين)
     const all = (appState.barbers || []).filter(b => !b.hidden && (typeof isPerf !== 'function' || isPerf(b))), log = (appState.attendanceLog || {})[qDay()] || {};
@@ -25,16 +35,43 @@ function qMsg(x, kind) {
     return `أهلاً ${nm} 🌹 نورتنا في ${salon}\nرقمك: ${x.no}\nقدامك: ${ahead} ${ahead === 1 ? 'واحد' : 'أشخاص'}\n${eta > 0 ? 'الانتظار المتوقع: حوالي ' + eta + ' دقيقة ⏱️' : 'دورك هو الجاي، خليك قريب ⏱️'}\nهنبعتلك رسالة لما دورك يجي.`;
 }
 function qWa(x, kind) { const n = typeof gwPhone === 'function' ? gwPhone(x.phone) : ''; if (!n) return showToast('مفيش رقم واتساب للعميل ده', 'error'); window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(qMsg(x, kind)), '_blank'); }
+function qLookup(v) {
+    const f = qFindClient(v), nm = byId('q-n'), bd = byId('q-bd'); if (!nm || !bd) return;
+    if (f) { if (!nm.value.trim() || nm.dataset.auto === '1') { nm.value = f.name; nm.dataset.auto = '1'; } bd.innerHTML = `✓ عميل سابق: <b>${esc(f.name || 'بدون اسم')}</b> • ${f.visits} زيارة`; bd.className = 'text-xs text-emerald-300'; }
+    else { if (nm.dataset.auto === '1') { nm.value = ''; nm.dataset.auto = ''; } bd.innerHTML = qDig(v).length >= 8 ? 'عميل جديد: اكتب اسمه وهيتسجل في العملاء' : ''; bd.className = 'text-xs text-gray-400'; }
+}
+let qCat = '';
+function qPickCat(id) { qCat = qCat === id ? '' : id; document.querySelectorAll('#ask-box .q-cat').forEach(b => b.classList.toggle('on', b.dataset.id === qCat)); }
 function qAddDlg() {
-    const I = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white';
-    askBox('عميل جديد في الانتظار', `<input id="q-n" class="${I}" placeholder="الاسم"><input id="q-p" type="tel" inputmode="tel" class="${I}" placeholder="رقم الموبايل (للواتساب)"><input id="q-s" class="${I}" placeholder="عايز إيه؟ (اختياري)">
-      <select id="q-b" class="${I}"><option value="">أي حلاق</option>${(appState.barbers || []).filter(b => !b.hidden && (typeof isPerf !== 'function' || isPerf(b))).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>`, d => {
-        const name = d.querySelector('#q-n').value.trim(), phone = d.querySelector('#q-p').value.trim();
-        if (!name && !phone) { showToast('اكتب اسم أو رقم', 'error'); return false; }
-        const q = qData(), e = { id: 'q' + Date.now().toString(36), no: ++q.seq, name: name || ('رقم ' + q.seq), phone, svc: d.querySelector('#q-s').value.trim(), barberId: d.querySelector('#q-b').value, at: new Date().toISOString(), status: 'wait' };
-        q.list.push(e); logAudit('انتظار: رقم ' + e.no); saveState(); renderQueue(); if (phone) setTimeout(() => qWa(e, 'join'), 0); else showToast('رقمه ' + e.no + '، قدامه ' + (qActive(q).length - 1));
+    const I = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-white'; qCat = '';
+    askBox('عميل جديد في الانتظار', `<style>#ask-box .q-cat{padding:7px 12px;border-radius:10px;border:1px solid rgba(228,192,106,.35);background:#0e0e14;color:#d1d5db;font-size:12px}#ask-box .q-cat.on{background:linear-gradient(180deg,#F4DB93,#DDB75C);color:#1a1405;font-weight:900}</style>
+      <input id="q-p" type="tel" inputmode="tel" dir="ltr" class="${I}" placeholder="رقم الموبايل" oninput="qLookup(this.value)"><div id="q-bd" class="text-xs"></div>
+      <input id="q-n" class="${I}" placeholder="الاسم" oninput="this.dataset.auto=''">
+      <div class="text-gray-400 text-xs">عايز إيه؟</div><div class="flex flex-wrap gap-1.5">${qCatsByWork().map(c => `<button type="button" class="q-cat" data-id="${c.id}" onclick="qPickCat('${c.id}')">${esc(c.name)}</button>`).join('')}</div>`, d => {
+        const phone = d.querySelector('#q-p').value.trim(), name = d.querySelector('#q-n').value.trim();
+        if (!phone) { showToast('اكتب رقم الموبايل', 'error'); return false; }
+        const known = qFindClient(phone), nm = name || (known && known.name) || '';
+        if (!nm) { showToast('اكتب اسم العميل', 'error'); return false; }
+        if (!known || !known.isClient) { appState.clients = appState.clients || []; if (!appState.clients.some(c => qDig(c.phone) === qDig(phone))) appState.clients.unshift({ id: 'c-' + Date.now(), name: nm, phone, createdAt: getTodayISO() }); }
+        const cat = (appState.categories || []).find(c => c.id === qCat), q = qData(), e = { id: 'q' + Date.now().toString(36), no: ++q.seq, name: nm, phone, cat: qCat, svc: cat ? cat.name : '', at: new Date().toISOString(), status: 'wait' };
+        q.list.push(e); logAudit('انتظار: رقم ' + e.no); saveState(); renderQueue(); try { renderClientsTable(); } catch (x) { } qWa(e, 'join');
     }, 'سجّل');
 }
+function qOpenInvoice(id) {   // يفتح شاشة الفاتورة وفيها بيانات العميل وقسمه
+    const x = qData().list.find(y => y.id === id); if (!x) return;
+    if (x.status === 'wait' || x.status === 'called') { x.status = 'serving'; saveState(); }
+    if (typeof currentDraft !== 'undefined') { currentDraft.name = x.name; currentDraft.phone = x.phone; currentDraft.queueId = x.id; }
+    switchTab('pos'); try {
+        const n = byId('inv-client-name'), p = byId('inv-client-phone'); if (n) n.value = x.name; if (p) p.value = x.phone;
+        currentDraft.name = x.name; currentDraft.phone = x.phone; currentDraft.queueId = x.id;
+        if (x.cat) selectCategory(x.cat); else renderPOS(); lookupClientByPhone(x.phone);
+    } catch (e) { console.error(e); }
+    showToast('فاتورة رقم ' + x.no + ' - ' + x.name);
+}
+(function () {
+    const si = window.saveInvoice; if (typeof si !== 'function') return;
+    window.saveInvoice = saveInvoice = function () { const qid = currentDraft && currentDraft.queueId, n0 = (appState.invoices || []).length, r = si.apply(this, arguments); try { if (qid && (appState.invoices || []).length > n0) { const x = qData().list.find(y => y.id === qid); if (x) { x.status = 'done'; saveState(); } } } catch (e) { } return r; };
+})();
 function qCall(id) {
     const q = qData(), x = q.list.find(y => y.id === id); if (!x) return;
     const chairs = appState.chairMode ? chList().map(c => c.name) : [], bs = (appState.barbers || []).filter(b => !b.hidden && (typeof isPerf !== 'function' || isPerf(b)));
@@ -55,8 +92,8 @@ function renderQueue() {
     const root = byId('view-queue'); if (!root) return; const q = qData(), card = 'bg-panelbg border border-bordergold rounded-2xl p-3 text-xs';
     const btn = (c, t, f) => `<button onclick="${f}" class="px-3 py-1.5 rounded-lg border ${c} text-xs font-bold">${t}</button>`;
     const waiting = qActive(q), live = q.list.filter(x => x.status === 'called' || x.status === 'serving'), fin = q.list.filter(x => x.status === 'done' || x.status === 'gone');
-    const row = x => `<div class="${card} space-y-2"><div class="flex items-center gap-3"><div class="shrink-0 rounded-2xl bg-darkbg border border-gold text-gold font-black flex items-center justify-center" style="width:52px;height:52px;font-size:22px">${x.no}</div><div class="flex-1 min-w-0"><b class="text-white text-sm block truncate">${esc(x.name)}</b><span class="text-gray-400 block truncate">${esc(x.phone || '')}${x.svc ? ' • ' + esc(x.svc) : ''}${x.barberId ? ' • ' + esc(((appState.barbers || []).find(b => b.id === x.barberId) || {}).name || '') : ''}</span></div><div class="text-left shrink-0"><div class="${QS[x.status][1]} font-bold">${QS[x.status][0]}${x.chair && x.status !== 'wait' ? ' • ' + esc(x.chair) : ''}</div>${x.status === 'wait' ? `<div class="text-gray-400">${qEta(x) > 0 ? '~' + qEta(x) + ' دقيقة' : 'الجاي'}</div>` : ''}</div></div>
-      <div class="flex flex-wrap gap-2">${x.status === 'wait' ? btn('border-gold text-gold', 'نادِ عليه', `qCall('${x.id}')`) : ''}${x.status === 'called' ? btn('border-emerald-500 text-emerald-300', 'بدأ الشغل', `qSet('${x.id}','serving')`) + btn('border-bordergold text-gray-200', 'ابعت تاني', `qWa(qData().list.find(y=>y.id==='${x.id}'),'call')`) : ''}${x.status === 'serving' ? btn('border-emerald-500 text-emerald-300', 'خلّص', `qSet('${x.id}','done')`) : ''}${(x.status === 'wait' || x.status === 'called') ? btn('border-red-800/60 text-red-300', 'مجاش', `qSet('${x.id}','gone')`) : ''}${x.status === 'wait' && x.phone ? btn('border-bordergold text-gray-200', 'واتساب', `qWa(qData().list.find(y=>y.id==='${x.id}'),'join')`) : ''}${btn('border-bordergold text-gray-400', 'حذف', `qDel('${x.id}')`)}</div></div>`;
+    const row = x => `<div class="${card} space-y-2"><div class="flex items-center gap-3"><div class="shrink-0 rounded-2xl bg-darkbg border border-gold text-gold font-black flex items-center justify-center" style="width:52px;height:52px;font-size:22px">${x.no}</div><div class="flex-1 min-w-0"><b class="text-white text-sm block truncate">${esc(x.name)}</b><span class="text-gray-400 block truncate">${esc(x.phone || '')}${x.svc ? ' • ' + esc(x.svc) : ''}</span></div><div class="text-left shrink-0"><div class="${QS[x.status][1]} font-bold">${QS[x.status][0]}${x.chair && x.status !== 'wait' ? ' • ' + esc(x.chair) : ''}</div>${x.status === 'wait' ? `<div class="text-gray-400">${qEta(x) > 0 ? '~' + qEta(x) + ' دقيقة' : 'الجاي'}</div>` : ''}</div></div>
+      <div class="flex flex-wrap gap-2">${x.status === 'wait' ? btn('border-gold text-gold', 'نادِ عليه', `qCall('${x.id}')`) : ''}${x.status === 'called' ? btn('border-emerald-500 text-emerald-300', 'بدأ الشغل', `qSet('${x.id}','serving')`) + btn('border-bordergold text-gray-200', 'ابعت تاني', `qWa(qData().list.find(y=>y.id==='${x.id}'),'call')`) : ''}${(x.status === 'called' || x.status === 'serving') ? btn('border-gold text-gold', '🧾 فاتورته', `qOpenInvoice('${x.id}')`) : ''}${x.status === 'serving' ? btn('border-emerald-500 text-emerald-300', 'خلّص', `qSet('${x.id}','done')`) : ''}${(x.status === 'wait' || x.status === 'called') ? btn('border-red-800/60 text-red-300', 'مجاش', `qSet('${x.id}','gone')`) : ''}${x.status === 'wait' ? btn('border-gold text-gold', '🧾 فاتورته', `qOpenInvoice('${x.id}')`) : ''}${x.status === 'wait' && x.phone ? btn('border-bordergold text-gray-200', 'واتساب', `qWa(qData().list.find(y=>y.id==='${x.id}'),'join')`) : ''}${btn('border-bordergold text-gray-400', 'حذف', `qDel('${x.id}')`)}</div></div>`;
     root.innerHTML = `<div class="flex items-center gap-2"><h2 class="text-sm font-black text-gold flex-1">الانتظار</h2><button onclick="qBoard()" class="px-3 py-2 rounded-xl border border-bordergold text-gray-200 text-xs font-bold">📺 شاشة النداء</button><button onclick="qAddDlg()" class="px-4 py-2 rounded-xl bg-gold text-black font-black text-xs">+ عميل</button></div>
     <div class="grid grid-cols-3 gap-2 text-center"><div class="${card}"><div class="text-gray-400">منتظرين</div><div class="text-gold font-black text-lg">${waiting.length}</div></div><div class="${card}"><div class="text-gray-400">على الكراسي</div><div class="text-emerald-300 font-black text-lg">${live.length}</div></div><div class="${card}"><div class="text-gray-400">خلّصوا اليوم</div><div class="text-white font-black text-lg">${q.list.filter(x => x.status === 'done').length}</div></div></div>
     <div class="${card} flex items-center justify-between gap-2"><span class="text-gray-300">متوسط وقت الزبون الواحد (دقيقة)</span><input type="number" min="5" value="${qAvg()}" onchange="appState.queueAvg=Math.max(5,Number(this.value)||25);saveState();renderQueue()" class="w-20 bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-white text-center"></div>
