@@ -33,24 +33,27 @@ function prodDlg(id) {
     askBox(p ? 'تعديل منتج' : 'منتج جديد', `${phBox('prod', p && p.photo, 'item')}<div><label class="${l}">اسم المنتج</label><input id="pd-n" class="${i}" value="${p ? esc(p.name) : ''}"></div>
     <div class="grid grid-cols-2 gap-2"><div><label class="${l}">سعر البيع</label><input id="pd-p" type="number" min="0" class="${i}" value="${p ? p.price : ''}"></div><div><label class="${l}">سعر الشراء</label><input id="pd-c" type="number" min="0" class="${i}" value="${p ? (p.cost || 0) : ''}"></div></div>
     <div class="grid grid-cols-2 gap-2"><div><label class="${l}">تنبيه لما يقل عن</label><input id="pd-m" type="number" min="0" class="${i}" value="${p ? (p.minStock || 0) : 2}"></div><div><label class="${l}">نسبة الحلاق % (فاضي = الافتراضية)</label><input id="pd-k" type="number" min="0" max="100" class="${i}" value="${p && p.commPct !== undefined && p.commPct !== '' ? p.commPct : ''}"></div></div>
+    <div class="grid grid-cols-2 gap-2"><div><label class="${l}">الباركود / كود المنتج</label><input id="pd-bc" class="${i}" inputmode="numeric" placeholder="اكتبه أو اسكانر" value="${p ? esc(p.barcode || '') : ''}"></div><div><label class="${l}">تاريخ الصلاحية</label><input id="pd-ex" type="date" class="${i}" value="${p ? (p.expiry || '') : ''}"></div></div>
     ${p ? '' : `<div><label class="${l}">الكمية الموجودة دلوقتي</label><input id="pd-q" type="number" min="0" class="${i}" value="0"></div>`}`, d => {
         const name = d.querySelector('#pd-n').value.trim(), price = Number(d.querySelector('#pd-p').value), cost = Number(d.querySelector('#pd-c').value || 0), min = Number(d.querySelector('#pd-m').value || 0), kv = d.querySelector('#pd-k').value;
         if (!name || !(price > 0)) { showToast('اكتب الاسم وسعر البيع', 'error'); return false; }
         if (kv !== '' && !(Number(kv) >= 0 && Number(kv) <= 100)) { showToast('نسبة الحلاق من 0 لـ 100', 'error'); return false; }
-        const commPct = kv === '' ? '' : Number(kv);
-        let tgt = p; if (p) Object.assign(p, { name, price, cost, minStock: min, commPct });
-        else { const np = { id: 'prd-' + Date.now().toString(36), name, price, cost, minStock: min, commPct, icon: 'fa-bottle-droplet' }; appState.products.push(np); tgt = np; const q = Number(d.querySelector('#pd-q').value || 0); if (q > 0) appState.stockIn.push({ id: 'si' + Date.now().toString(36), itemId: np.id, qty: q, cost, at: new Date().toISOString(), note: 'رصيد افتتاحي' }); }
+        const commPct = kv === '' ? '' : Number(kv), barcode = d.querySelector('#pd-bc').value.trim(), expiry = d.querySelector('#pd-ex').value;
+        if (barcode && appState.products.some(x => x.barcode === barcode && (!p || x.id !== p.id))) { showToast('الباركود ده مسجل لمنتج تاني', 'error'); return false; }
+        let tgt = p; if (p) Object.assign(p, { name, price, cost, minStock: min, commPct, barcode, expiry });
+        else { const np = { id: 'prd-' + Date.now().toString(36), name, price, cost, minStock: min, commPct, barcode, expiry, icon: 'fa-bottle-droplet' }; appState.products.push(np); tgt = np; const q = Number(d.querySelector('#pd-q').value || 0); if (q > 0) appState.stockIn.push({ id: 'si' + Date.now().toString(36), itemId: np.id, qty: q, cost, at: new Date().toISOString(), note: 'رصيد افتتاحي' }); }
         if (tgt && phTmp.prod !== undefined) tgt.photo = phTmp.prod; phTmp.prod = undefined; logAudit((p ? 'تعديل منتج: ' : 'إضافة منتج: ') + name); saveState(); renderAll();
     }, 'حفظ');
 }
 function prodBuyDlg(id) {
     const p = prodById(id); if (!p) return; const i = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white', l = 'block text-gray-400 text-xs mb-1';
     askBox('شراء: ' + esc(p.name), `<p class="text-gray-300 text-xs">المتاح دلوقتي: <b class="text-gold">${stockOf(id)}</b></p><div class="grid grid-cols-2 gap-2"><div><label class="${l}">الكمية</label><input id="pb-q" type="number" min="1" class="${i}"></div><div><label class="${l}">سعر القطعة</label><input id="pb-c" type="number" min="0" class="${i}" value="${p.cost || ''}"></div></div>
+    <div><label class="${l}">تاريخ صلاحية الدفعة دي (اختياري)</label><input id="pb-e" type="date" class="${i}"></div>
     <div><label class="${l}">تُدفع من</label><select id="pb-s" class="${i}"><option value="vault">الخزنة</option><option value="drawer">الدرج</option><option value="none">من غير تسجيل مصروف</option></select></div>`, d => {
         const q = Math.floor(Number(d.querySelector('#pb-q').value)), c = Number(d.querySelector('#pb-c').value || 0), src = d.querySelector('#pb-s').value;
         if (!(q > 0)) { showToast('اكتب الكمية', 'error'); return false; }
         const go = () => {
-            appState.stockIn.push({ id: 'si' + Date.now().toString(36), itemId: id, qty: q, cost: c, at: new Date().toISOString(), note: 'شراء' }); p.cost = c || p.cost;
+            appState.stockIn.push({ id: 'si' + Date.now().toString(36), itemId: id, qty: q, cost: c, at: new Date().toISOString(), note: 'شراء' }); p.cost = c || p.cost; { const ev = d.querySelector('#pb-e') ? d.querySelector('#pb-e').value : ''; if (ev) p.expiry = (p.expiry && p.expiry > getTodayISO() && p.expiry < ev && stockOf(id) - q > 0) ? p.expiry : ev; }
             if (src !== 'none' && c * q > 0) { appState.finExpenses = appState.finExpenses || []; appState.finExpenses.unshift({ id: finId(), date: getTodayISO(), item: 'شراء منتج: ' + p.name + ' × ' + q, amount: c * q, note: '', src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString() }); }
             logAudit(`شراء ${q} من ${p.name}`); saveState(); renderAll(); showToast('تم تسجيل الشراء');
         };

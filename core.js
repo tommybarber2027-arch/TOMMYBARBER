@@ -163,7 +163,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 112, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 113, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -674,7 +674,7 @@
 
         function switchTab(tabId) {
             if (tabId === 'partners' && !partnersOn()) return;
-            if (currentUser && currentUser.permissions && !currentUser.permissions[tabId === 'products' ? 'catalog' : tabId] && !(tabId === 'finance' && currentUser.permissions.drawer)) {
+            if (currentUser && currentUser.permissions && !currentUser.permissions[tabId === 'products' ? 'catalog' : tabId === 'queue' ? 'pos' : tabId] && !(tabId === 'finance' && currentUser.permissions.drawer)) {
                 showToast('غير مصرح لك بالدخول لهذه الشاشة', 'error');
                 return;
             }
