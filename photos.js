@@ -2,8 +2,8 @@
 // الصورة بتتصغّر وتتحفظ جوه بيانات البرنامج (b.photo / item.photo / product.photo) فتتزامن مع كل الأجهزة والسحابة.
 const phTmp = {};
 function phCompress(file, S, cb) {
-    if (!file) return; const img = new Image(), fr = new FileReader();
-    fr.onload = () => { img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = S; const m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = Math.max(0, (img.height - m) * 0.15); c.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, S, S); cb(c.toDataURL('image/jpeg', 0.72)); }; img.onerror = () => showToast('الصورة دي مش مفهومة، جرّب غيرها', 'error'); img.src = fr.result; };
+    if (!file) return; S = Math.min(S || 120, 120); const img = new Image(), fr = new FileReader();
+    fr.onload = () => { img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = S; const m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = Math.max(0, (img.height - m) * 0.15); c.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, S, S); cb(c.toDataURL('image/jpeg', 0.6)); }; img.onerror = () => showToast('الصورة دي مش مفهومة، جرّب غيرها', 'error'); img.src = fr.result; };
     fr.readAsDataURL(file);
 }
 const PH_COLORS = [['#d9b44a', '#3b2e08'], ['#7dd3fc', '#0c2a3a'], ['#86efac', '#0f2e1a'], ['#fda4af', '#3b0f1a'], ['#c4b5fd', '#221a3d'], ['#fdba74', '#3a1d08']];
@@ -13,7 +13,7 @@ function phDemoSvg(i, kind) {
     if (kind === 'item') return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="${d}"/><circle cx="80" cy="80" r="52" fill="${a}" opacity=".9"/><path d="M52 108 L108 52 M52 52 L108 108" stroke="${d}" stroke-width="10" stroke-linecap="round"/><circle cx="52" cy="108" r="12" fill="none" stroke="${d}" stroke-width="7"/><circle cx="108" cy="108" r="12" fill="none" stroke="${d}" stroke-width="7"/></svg>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" fill="${d}"/><circle cx="80" cy="150" r="58" fill="${a}"/><rect x="68" y="92" width="24" height="24" fill="${skin}"/><ellipse cx="80" cy="70" rx="30" ry="35" fill="${skin}"/><path d="M48 66 Q50 30 80 30 Q110 30 112 66 Q100 46 80 46 Q60 46 48 66Z" fill="${hair}"/><circle cx="69" cy="72" r="3" fill="#222"/><circle cx="91" cy="72" r="3" fill="#222"/><path d="M70 88 Q80 96 90 88" stroke="#7a3b2b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 80 Q54 108 80 112 Q106 108 108 80 Q100 100 80 100 Q60 100 52 80Z" fill="${hair}" opacity=".85"/></svg>`;
 }
-function phDemoUrl(i, kind, cb) { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(img, 0, 0, 160, 160); cb(c.toDataURL('image/jpeg', 0.8)); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(phDemoSvg(i, kind)); }
+function phDemoUrl(i, kind, cb) { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 120; c.getContext('2d').drawImage(img, 0, 0, 120, 120); cb(c.toDataURL('image/jpeg', 0.6)); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(phDemoSvg(i, kind)); }
 // مربع الصورة في النماذج
 function phBox(key, cur, kind) {
     phTmp[key] = undefined;
@@ -69,4 +69,18 @@ function phDemoAll() {
     // قايمة الحلاقين والخدمات في الإدارة
     const rb = window.renderBarbersManage; if (typeof rb === 'function') window.renderBarbersManage = renderBarbersManage = function () { const r = rb.apply(this, arguments); try { document.querySelectorAll('#barbers-manage-grid > div').forEach((card, i) => { }); const names = [...document.querySelectorAll('#barbers-manage-grid h3')]; names.forEach(h => { const nm = h.childNodes[0] && h.childNodes[0].textContent.trim(), b = appState.barbers.find(x => x.name === nm), circ = h.closest('.flex.items-center.gap-3') && h.closest('.flex.items-center.gap-3').querySelector('div.rounded-full'); if (b && circ && b.photo) { circ.style.cssText = 'padding:0;overflow:hidden;width:52px;height:52px;border-radius:14px'; circ.innerHTML = `<img src="${b.photo}" style="width:100%;height:100%;object-fit:cover">`; } const rt = b ? phRate(b.id) : { n: 0 }; if (rt.n) h.insertAdjacentHTML('afterend', `<div class="text-[11px] text-gold">★ ${rt.avg.toFixed(1)} • ${rt.n} تقييم</div>`); }); } catch (e) { } return r; };
     const rm = window.renderCatalogManagement; if (typeof rm === 'function') window.renderCatalogManagement = renderCatalogManagement = function () { const r = rm.apply(this, arguments); try { document.querySelectorAll('#catalog-manage-list .py-2\\.5').forEach(row => { const m = (row.querySelector('button[onclick^="openItemModal"]').getAttribute('onclick').match(/'([^']+)'\s*,\s*'([^']+)'/)) || []; const it = appState.catalog.find(x => x.id === m[2]); if (it && it.photo) row.querySelector('span.font-bold').insertAdjacentHTML('afterbegin', phImg(it, 34, 'item').replace('<img ', '<img class="inline-block align-middle" ').replace('flex:0 0 auto', 'margin-left:8px')); }); } catch (e) { } return r; };
+})();
+
+// تصغير الصور القديمة مرة واحدة (120px وجودة 60%): بيخفف ملف الصالون على السحابة وكل الأجهزة
+(function () {
+    const MAXLEN = 7000, S = 120;
+    const shrink = src => new Promise(res => { const img = new Image(); img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = S; const m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2; c.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, S, S); const out = c.toDataURL('image/jpeg', 0.6); res(out.length < src.length ? out : null); } catch (e) { res(null); } }; img.onerror = () => res(null); img.src = src; });
+    async function run() {
+        const items = [].concat(appState.barbers || [], appState.catalog || [], appState.products || []).filter(o => o && typeof o.photo === 'string' && o.photo.startsWith('data:image') && o.photo.length > MAXLEN);
+        if (!items.length) return; let before = 0, after = 0, n = 0;
+        for (const o of items) { const r = await shrink(o.photo); if (r) { before += o.photo.length; after += r.length; o.photo = r; n++; } }
+        if (n) { saveState(); try { renderAll(); } catch (e) { } try { console.log('photos shrunk', n, before, '->', after); } catch (e) { } }
+    }
+    window.phShrinkAll = run;
+    let tries = 0; const iv = setInterval(() => { tries++; try { if (tries > 120) return clearInterval(iv); if (currentUser && cloudSynced && !startedVirgin && !gateOn) { clearInterval(iv); setTimeout(run, 3000); } } catch (e) { } }, 2000);
 })();
