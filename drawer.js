@@ -162,7 +162,10 @@
             const root = document.getElementById('pos-shift-box'); if (!root) return;
             const s = curShift(); if (!s || !currentUser) { root.innerHTML = ''; return; }
             const st = shiftStats(s);
-            root.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs mt-5">${drawerBox(s, st)}<div class="grid ${canEndShift() ? 'grid-cols-2' : 'grid-cols-1'} gap-2 mt-1">${canEndShift() ? `<button onclick="closeShiftDlg()" class="bg-gold text-black font-black py-3 rounded-xl text-sm">إنهاء الشيفت</button>` : ''}<button onclick="openShiftReport('${s.id}')" class="bg-darkbg border border-bordergold text-gray-200 font-bold py-3 rounded-xl text-sm">طباعة تقرير مؤقت</button></div></div>`;
+            root.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-3 mt-5 flex items-center gap-3 text-xs">
+              <div class="flex-1 bg-darkbg border border-bordergold/60 rounded-xl px-3 py-2"><div class="text-gray-400 text-[11px]">فواتيري</div><div class="text-white font-black text-lg">${st.invCount}</div></div>
+              <div class="flex-1 bg-darkbg border border-bordergold/60 rounded-xl px-3 py-2"><div class="text-gray-400 text-[11px]">رصيدي (كاش)</div><div class="text-gold font-black text-lg">${dwMoney(st.expected)}</div></div>
+              ${canEndShift() ? `<button onclick="closeShiftDlg()" class="shrink-0 px-3 py-2.5 rounded-xl border border-bordergold text-gray-200 font-bold text-xs">تقفيل الوردية</button>` : ''}</div>`;
         }
         function renderDrawer() {
             try { renderPosShift(); } catch (e) { console.error(e); }
