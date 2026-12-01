@@ -41,6 +41,17 @@ async function bkSnapshot(label) {
         return true;
     } catch (e) { console.warn('snapshot', e); return false; }
 }
+// نسخة كل ساعة (لو في تعديلات): بتتحفظ باسم الساعة ومابتتكتبش فوق، بنحتفظ بآخر 48. دي شبكة الأمان لو أي حاجة بوّظت البيانات
+async function bkHourly() {
+    if (!bkOk() || !currentUser || isDirty()) return;
+    const uid = bkUid(), d = new Date(), key = 'h-' + localISO(d) + '-' + String(d.getHours()).padStart(2, '0'), last = appState._ts || 0;
+    try {
+        if (localStorage.getItem('tb_bk_h_' + uid) === key + ':' + last) return;
+        const ex = (await db.ref('backups_idx/' + uid + '/' + key).once('value')).val();
+        if (!ex) { await bkSnapshot(key); const idx = (await db.ref('backups_idx/' + uid).once('value')).val() || {}, hs = Object.keys(idx).filter(k => /^h-/.test(k)).sort(); for (const k of hs.slice(0, Math.max(0, hs.length - 48))) { await db.ref('backups_s/' + uid + '/' + k).remove(); await db.ref('backups_idx/' + uid + '/' + k).remove(); } }
+        localStorage.setItem('tb_bk_h_' + uid, key + ':' + last);
+    } catch (e) { }
+}
 async function bkDaily() {
     if (!bkOk() || !currentUser) return; const uid = bkUid(), d = bkDay();
     try {
@@ -98,6 +109,6 @@ async function bkMissing() {   // فواتير موجودة في السحابة 
 (function () {
     const ss = window.saveState; window.saveState = saveState = function () { const r = ss.apply(this, arguments); try { if (!arguments[0]) bkMirrorSoon(); } catch (e) { } return r; };
     const sp = window.showSettingsPanel; if (typeof sp === 'function') window.showSettingsPanel = showSettingsPanel = function (id) { const r = sp.apply(this, arguments); if (id === 'backup') bkRender(); return r; };
-    setInterval(() => { try { if (bkOk() && currentUser) { bkDaily(); if (!bkMap) bkMirror(); } } catch (e) { } }, 60000);
+    setInterval(() => { try { if (bkOk() && currentUser) { bkDaily(); bkHourly(); if (!bkMap) bkMirror(); } } catch (e) { } }, 60000);
     setTimeout(() => { try { bkDaily(); bkMirror(); } catch (e) { } }, 20000);
 })();
