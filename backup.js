@@ -77,7 +77,7 @@ async function bkRestore(key) {
             const b = (await db.ref('backups_s/' + uid + '/' + key).once('value')).val(); if (!b) return showToast('النسخة دي فاضية', 'error');
             await bkSnapshot('pre-restore-' + Date.now().toString(36));   // حماية: نسخة من الوضع الحالي قبل الاسترجاع (مش بتتحسب في الـ30)
             const keepPhotos = {}; ['shopPhoto'].forEach(k => { if (appState[k] && !b[k]) keepPhotos[k] = appState[k]; });
-            applyRemote(Object.assign({}, b, keepPhotos, { _ts: Date.now() })); saveState(); showToast('اتسترجعت نسخة ' + key + ' ✓'); bkRender();
+            const curUsers = JSON.parse(JSON.stringify(appState.users || [])); applyRemote(Object.assign({}, b, keepPhotos, curUsers.length ? { users: curUsers } : {}, { _ts: Date.now() }));   // الاسترجاع مايلمسش حسابات الدخول وكلمات المرور الحالية saveState(); showToast('اتسترجعت نسخة ' + key + ' ✓'); bkRender();
         } catch (e) { showToast('فشل الاسترجاع', 'error'); }
     }, 'استرجع');
 }
