@@ -172,7 +172,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 138, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 139, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -479,7 +479,9 @@
         function keepNewerCreds(users, srcUsers) {
             let n = 0; if (!Array.isArray(users) || !Array.isArray(srcUsers)) return 0;
             users.forEach(u => { const p = srcUsers.find(x => x && x.id === u.id); if (!p || !p.passHash) return;
-                if ((p.pwdVer || 0) > (u.pwdVer || 0) || !u.passHash) { CRED_KEYS.forEach(k => { if (p[k] === undefined) delete u[k]; else u[k] = p[k]; }); delete u.password; delete u.pin; n++; } });
+                if (p.mustChange && !p.recHash && u.passHash && !u.mustChange) return;   // باسورد افتراضي (لسه متغيّرش) مايكسبش قدام باسورد اتغيّر
+                const pReal = !p.mustChange || !!p.recHash, uDef = !!u.mustChange && !u.recHash;   // الحقيقي (اتغيّر فعلًا) بيكسب قدام الافتراضي حتى لو تاريخه أقدم
+                if ((p.pwdVer || 0) > (u.pwdVer || 0) || !u.passHash || (uDef && pReal && p.passHash !== u.passHash)) { CRED_KEYS.forEach(k => { if (p[k] === undefined) delete u[k]; else u[k] = p[k]; }); delete u.password; delete u.pin; n++; } });
             return n;
         }
         const checkUserPass = (u, p) => !!(u && u.passHash && u.salt) && hashPass(p, u.salt) === u.passHash;
@@ -631,7 +633,7 @@
                 appState.users = [mgr, c1, c2].concat(others); ch = true;
             }
             (appState.users || []).forEach(u => {
-                if (u.password !== undefined && !u.passHash) { const p = String(u.password); setUserPass(u, p); u.mustChange = !!passProblem(p, u); ch = true; }
+                if (u.password !== undefined && !u.passHash) { const p = String(u.password); setUserPass(u, p); u.pwdVer = 0; u.mustChange = !!passProblem(p, u); ch = true; }   // باسورد افتراضي/قديم: pwdVer=0 عشان عمره ما يكسب قدام باسورد اتغيّر فعلًا
                 else if (u.password !== undefined || u.pin !== undefined) { delete u.password; delete u.pin; ch = true; }
             });
             if (appState.authVersion !== 3) { appState.authVersion = 3; ch = true; }

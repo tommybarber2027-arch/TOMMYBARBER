@@ -92,6 +92,25 @@ function suActivate(uid, days) {
     const base = firebase.database().ref('signups/' + uid + '/activeUntil');
     (u ? base.set(u) : base.remove()).then(() => { showToast(u ? 'تم التفعيل' : 'تم الإيقاف'); suRenderList(); }).catch(() => showToast('مش قادر أسجّل التفعيل. اتأكد من نشر القواعد الجديدة', 'error'));
 }
+// حذف صالون نهائيًا (بياناته وفواتيره وصفحة حجزه). لازم تكتب كلمة حذف للتأكيد، ومفيش حذف لحسابك أنت
+function suDelete(uid) {
+    let me = null; try { me = firebase.auth().currentUser; } catch (e) { }
+    if (!me || !isMaster(currentUser) || cloudNode !== CLOUD_NODE) return showToast('الحذف لصاحب البرنامج بس', 'error');
+    if (uid === me.uid) return showToast('مينفعش تحذف حسابك أنت', 'error');
+    const db = firebase.database();
+    db.ref('signups/' + uid).once('value').then(sn => {
+        const r = sn.val() || {}, nm = esc(r.name || uid);
+        const o = document.createElement('div'); o.id = 'su-del'; o.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px';
+        o.innerHTML = '<div style="background:#15130f;border:1px solid #7f1d1d;border-radius:20px;max-width:360px;width:100%;padding:20px;direction:rtl;text-align:center;color:#e5e7eb"><div style="color:#f87171;font-weight:900;font-size:16px;margin-bottom:8px">🗑 حذف صالون ' + nm + '</div><p style="font-size:12px;line-height:1.9;color:#fca5a5">هيتمسح الصالون نهائيًا: بياناته وفواتيره وحجوزاته وصفحة حجزه، وبيتشال من القايمة. مفيش رجوع.</p><p style="font-size:12px;margin:10px 0 4px">اكتب <b style="color:#e8c766">حذف</b> للتأكيد</p><input id="su-del-in" style="width:100%;padding:8px;border-radius:10px;background:#0b0a08;border:1px solid #6b5420;color:#fff;text-align:center"><div style="display:flex;gap:8px;margin-top:14px"><button id="su-del-ok" style="flex:1;padding:9px;border-radius:12px;background:#b91c1c;color:#fff;font-weight:900">حذف نهائي</button><button id="su-del-x" style="flex:1;padding:9px;border-radius:12px;border:1px solid #6b5420;color:#e5e7eb;font-weight:900">إلغاء</button></div></div>';
+        document.body.appendChild(o);
+        o.querySelector('#su-del-x').onclick = () => o.remove();
+        o.querySelector('#su-del-ok').onclick = () => {
+            if (o.querySelector('#su-del-in').value.trim() !== 'حذف') return showToast('اكتب كلمة حذف', 'error');
+            const up = {}; ['signups/', 'salons/', 'booking_public_s/', 'booking_requests_s/', 'barber_ratings_s/'].forEach(p => { up[p + uid] = null; });
+            db.ref().update(up).then(() => { o.remove(); showToast('تم حذف الصالون'); suRenderList(); }).catch(() => showToast('فشل الحذف. اتأكد من صلاحيات القواعد', 'error'));
+        };
+    }).catch(() => showToast('مش قادر أقرا بيانات الصالون', 'error'));
+}
 function suRenderList() {
     const el = document.getElementById('set-signups-card'); if (!el) return;
     const show = isMaster(currentUser) && cloudNode === CLOUD_NODE && !!cloudAuthed;
@@ -104,7 +123,7 @@ function suRenderList() {
         el.innerHTML = `<h3 class="text-sm font-black text-gold">الصالونات المسجّلة (${rows.length})</h3>` + (rows.length ? `<div class="flex flex-wrap gap-1.5">${Object.keys(gov).map(k => `<span class="px-2 py-0.5 rounded-full bg-darkbg border border-bordergold text-gray-300">${esc(k)} ${gov[k]}</span>`).join('')}</div>` + rows.map(r => {
             const d = new Date(r.createdAt || 0), st = suState(r);
             return `<div class="border-t border-bordergold/40 pt-2 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><b class="text-white">${esc(r.name)}</b> <span class="text-gray-400">- ${esc(r.owner || '')}</span><div class="text-gray-400">${esc(r.country)} - ${esc(r.city)} • ${d.toLocaleDateString('en-GB')}</div><div dir="ltr" class="text-gray-300 text-left">${esc(r.email || '')}</div></div><a href="https://wa.me/${String(r.wa || '').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" dir="ltr" class="text-[#25D366] font-bold shrink-0">${esc(r.wa)}</a></div>
-            <div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><button class="${btn}" onclick="suActivate('${r.uid}',7)">أسبوع</button><button class="${btn}" onclick="suActivate('${r.uid}',30)">شهر</button><button class="${btn}" onclick="suActivate('${r.uid}',60)">شهرين</button><button class="${btn}" onclick="suActivate('${r.uid}',365)">سنة</button><button class="${btn}" onclick="suActivate('${r.uid}',-1)">دائم</button><button class="${btn} text-red-300" onclick="suActivate('${r.uid}',0)">إيقاف</button></div></div>`;
+            <div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><button class="${btn}" onclick="suActivate('${r.uid}',7)">أسبوع</button><button class="${btn}" onclick="suActivate('${r.uid}',30)">شهر</button><button class="${btn}" onclick="suActivate('${r.uid}',60)">شهرين</button><button class="${btn}" onclick="suActivate('${r.uid}',365)">سنة</button><button class="${btn}" onclick="suActivate('${r.uid}',-1)">دائم</button><button class="${btn} text-red-300" onclick="suActivate('${r.uid}',0)">إيقاف</button><button class="${btn} text-red-300" style="margin-right:auto" onclick="suDelete('${r.uid}')">🗑 حذف</button></div></div>`;
         }).join('') : '<p class="text-gray-500">لسه مفيش صالونات اتسجلت.</p>');
     }).catch(() => { el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-500">مش قادر أقرا القايمة. اتأكد من نشر القواعد الجديدة.</p>'; });
 }
