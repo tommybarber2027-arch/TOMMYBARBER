@@ -3,7 +3,7 @@
 // وبياناته بتتحفظ في مسار salons/<uid> والقواعد بتمنع أي صالون يقرا أو يكتب في بيانات غيره.
 const SU_COUNTRIES = [['مصر', '20'], ['السعودية', '966'], ['الإمارات', '971'], ['الكويت', '965'], ['قطر', '974'], ['البحرين', '973'], ['عُمان', '968'], ['الأردن', '962'], ['لبنان', '961'], ['العراق', '964'], ['ليبيا', '218'], ['السودان', '249'], ['الجزائر', '213'], ['المغرب', '212'], ['تونس', '216'], ['دولة أخرى', '']];
 const SU_EG = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'الشرقية', 'القليوبية', 'كفر الشيخ', 'الغربية', 'المنوفية', 'البحيرة', 'الإسماعيلية', 'بورسعيد', 'السويس', 'دمياط', 'الفيوم', 'بني سويف', 'المنيا', 'أسيوط', 'سوهاج', 'قنا', 'الأقصر', 'أسوان', 'البحر الأحمر', 'الوادي الجديد', 'مطروح', 'شمال سيناء', 'جنوب سيناء'];
-const SU_TRIAL_DAYS = 14;
+const SU_TRIAL_DAYS = 3;   // تجربة مجانية بعد التسجيل، وبعدها البرنامج بيقف لحد ما صاحب البرنامج يفعّله (القواعد بتمنع أكتر من 3 أيام)
 
 function suCityControl(country) {
     const cls = 'fx-in';
@@ -75,23 +75,29 @@ async function suSubmit() {
     try {
         const st = suMakeState({ name, owner, email, country, city, wa: wa2, at }, pw), d = firebase.database();
         await d.ref('salons/' + uid).set(st);
-        await d.ref('signups/' + uid).set({ name, owner, email, country, city, wa: wa2, createdAt: at });   // لازم يتسجل، وإلا ماتعرفش الصالون وماتفعّلوش
+        await d.ref('signups/' + uid).set({ name, owner, email, country, city, wa: wa2, createdAt: at, trialEnds: at + SU_TRIAL_DAYS * 864e5 });   // لازم يتسجل، وإلا ماتعرفش الصالون وماتفعّلوش
     } catch (e) {
         try { await cred.user.delete(); } catch (x) { }       // مانسيبش حساب من غير بيانات، عشان الاسم يفضل متاح
         return fail('تعذر حفظ بيانات الصالون. جرّب تاني');
     }
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); localStorage.setItem('tb_sync_email', email); localStorage.setItem('tb_sync_pass', pw); localStorage.setItem('tb_last_user', 'admin'); localStorage.setItem('tb_autologin', String(Date.now())); } catch (e) { }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); localStorage.setItem('tb_sync_email', email); localStorage.removeItem('tb_sync_pass'); localStorage.setItem('tb_last_user', 'admin'); localStorage.setItem('tb_autologin', String(Date.now())); } catch (e) { }
     gateRender('check'); setTimeout(() => location.reload(), 200);
 }
 // قايمة الصالونات المسجّلة: بتظهر لصاحب البرنامج بس. من هنا بتفعّل كل صالون (التفعيل بيتسجل في السيرفر)
 const SU_PERM = 4102444800000;   // سنة 2100 = دائم
 const SU_FOREVER = 4e12;
-function suState(r) { const u = Number(r.activeUntil || 0); if (!u) return { t: 'مستني التفعيل', c: 'text-amber-300' }; if (u >= SU_FOREVER) return { t: 'مفعّل دائم', c: 'text-emerald-300' }; const d = Math.ceil((u - Date.now()) / 864e5); return d > 0 ? { t: 'مفعّل: باقي ' + d + ' يوم', c: 'text-emerald-300' } : { t: 'انتهى الاشتراك', c: 'text-red-300' }; }
+function suState(r) { const a = r.activeUntil, u = Number(a || 0), tr = Number(r.trialEnds || 0); if (a == null || a === '') { if (tr > Date.now()) return { t: 'تجربة مجانية: باقي ' + Math.ceil((tr - Date.now()) / 864e5) + ' يوم', c: 'text-sky-300' }; return { t: tr ? 'التجربة خلصت: مستني التفعيل' : 'مستني التفعيل', c: 'text-amber-300' }; } if (u <= 1) return { t: 'موقوف', c: 'text-red-300' }; if (u >= SU_FOREVER) return { t: 'مفعّل دائم', c: 'text-emerald-300' }; const d = Math.ceil((u - Date.now()) / 864e5); return d > 0 ? { t: 'مفعّل: باقي ' + d + ' يوم', c: 'text-emerald-300' } : { t: 'انتهى الاشتراك', c: 'text-red-300' }; }
+// التفعيل بيزوّد على المدة الحالية لو لسه شغّالة (تجديد). إيقاف = activeUntil=1 (منتهي) عشان يقفل التجربة المجانية كمان
 function suActivate(uid, days) {
-    const u = days === 0 ? 0 : days < 0 ? SU_PERM : Date.now() + days * 864e5;
-    const base = firebase.database().ref('signups/' + uid + '/activeUntil');
-    (u ? base.set(u) : base.remove()).then(() => { showToast(u ? 'تم التفعيل' : 'تم الإيقاف'); suRenderList(); }).catch(() => showToast('مش قادر أسجّل التفعيل. اتأكد من نشر القواعد الجديدة', 'error'));
+    days = Number(days); if (!isFinite(days)) return showToast('اكتب عدد أيام صحيح', 'error');
+    const ref = firebase.database().ref('signups/' + uid + '/activeUntil');
+    ref.once('value').then(sn => {
+        const cur = Number(sn.val() || 0), base = Math.max(Date.now(), cur >= SU_FOREVER ? 0 : cur);
+        const u = days === 0 ? 1 : days < 0 ? SU_PERM : base + days * 864e5;
+        return ref.set(u).then(() => { showToast(days === 0 ? 'تم الإيقاف' : days < 0 ? 'تم التفعيل الدائم' : 'تم التفعيل ' + days + ' يوم'); suRenderList(); });
+    }).catch(() => showToast('مش قادر أسجّل التفعيل. اتأكد من نشر القواعد الجديدة', 'error'));
 }
+function suActivateN(uid) { const i = document.getElementById('su-days-' + uid), n = Math.round(Number(i && i.value)); if (!(n >= 1 && n <= 3650)) return showToast('اكتب عدد أيام من 1 لـ 3650', 'error'); suActivate(uid, n); }
 // حذف صالون نهائيًا (بياناته وفواتيره وصفحة حجزه). لازم تكتب كلمة حذف للتأكيد، ومفيش حذف لحسابك أنت
 function suDelete(uid) {
     let me = null; try { me = firebase.auth().currentUser; } catch (e) { }
@@ -123,7 +129,7 @@ function suRenderList() {
         el.innerHTML = `<h3 class="text-sm font-black text-gold">الصالونات المسجّلة (${rows.length})</h3>` + (rows.length ? `<div class="flex flex-wrap gap-1.5">${Object.keys(gov).map(k => `<span class="px-2 py-0.5 rounded-full bg-darkbg border border-bordergold text-gray-300">${esc(k)} ${gov[k]}</span>`).join('')}</div>` + rows.map(r => {
             const d = new Date(r.createdAt || 0), st = suState(r);
             return `<div class="border-t border-bordergold/40 pt-2 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><b class="text-white">${esc(r.name)}</b> <span class="text-gray-400">- ${esc(r.owner || '')}</span><div class="text-gray-400">${esc(r.country)} - ${esc(r.city)} • ${d.toLocaleDateString('en-GB')}</div><div dir="ltr" class="text-gray-300 text-left">${esc(r.email || '')}</div></div><a href="https://wa.me/${String(r.wa || '').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" dir="ltr" class="text-[#25D366] font-bold shrink-0">${esc(r.wa)}</a></div>
-            <div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><button class="${btn}" onclick="suActivate('${r.uid}',7)">أسبوع</button><button class="${btn}" onclick="suActivate('${r.uid}',30)">شهر</button><button class="${btn}" onclick="suActivate('${r.uid}',60)">شهرين</button><button class="${btn}" onclick="suActivate('${r.uid}',365)">سنة</button><button class="${btn}" onclick="suActivate('${r.uid}',-1)">دائم</button><button class="${btn} text-red-300" onclick="suActivate('${r.uid}',0)">إيقاف</button><button class="${btn} text-red-300" style="margin-right:auto" onclick="suDelete('${r.uid}')">🗑 حذف</button></div></div>`;
+            <div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><input id="su-days-${r.uid}" type="number" min="1" max="3650" inputmode="numeric" placeholder="أيام" class="w-16 bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-white text-center"><button class="${btn} text-gold" onclick="suActivateN('${r.uid}')">فعّل</button><button class="${btn}" onclick="suActivate('${r.uid}',4)">4 أيام</button><button class="${btn}" onclick="suActivate('${r.uid}',7)">أسبوع</button><button class="${btn}" onclick="suActivate('${r.uid}',10)">10 أيام</button><button class="${btn}" onclick="suActivate('${r.uid}',30)">شهر</button><button class="${btn}" onclick="suActivate('${r.uid}',60)">شهرين</button><button class="${btn}" onclick="suActivate('${r.uid}',365)">سنة</button><button class="${btn}" onclick="suActivate('${r.uid}',-1)">دائم</button><button class="${btn} text-red-300" onclick="suActivate('${r.uid}',0)">إيقاف</button><button class="${btn} text-red-300" style="margin-right:auto" onclick="suDelete('${r.uid}')">🗑 حذف</button></div></div>`;
         }).join('') : '<p class="text-gray-500">لسه مفيش صالونات اتسجلت.</p>');
     }).catch(() => { el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-500">مش قادر أقرا القايمة. اتأكد من نشر القواعد الجديدة.</p>'; });
 }

@@ -70,7 +70,7 @@ const auth=firebase.auth(),db=firebase.database(),ADMIN='salon@tommy.com',FOREVE
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA={},TAB='all',Q='';
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)}
-function state(r){const u=Number(r.activeUntil||0);if(!u)return{k:'wait',t:'مستني التفعيل',c:'warn'};if(u>=FOREVER-1e9)return{k:'on',t:'مفعّل دائم',c:'ok'};const d=Math.ceil((u-Date.now())/864e5);return d>0?{k:'on',t:'مفعّل: باقي '+d+' يوم',c:'ok'}:{k:'end',t:'انتهى الاشتراك',c:'bad'}}
+function state(r){const a=r.activeUntil,u=Number(a||0),tr=Number(r.trialEnds||0);if(a==null||a===''){if(tr>Date.now())return{k:'trial',t:'تجربة: باقي '+Math.ceil((tr-Date.now())/864e5)+' يوم',c:'warn'};return{k:'wait',t:tr?'التجربة خلصت: مستني التفعيل':'مستني التفعيل',c:'warn'}}if(u<=1)return{k:'end',t:'موقوف',c:'bad'};if(u>=FOREVER-1e9)return{k:'on',t:'مفعّل دائم',c:'ok'};const d=Math.ceil((u-Date.now())/864e5);return d>0?{k:'on',t:'مفعّل: باقي '+d+' يوم',c:'ok'}:{k:'end',t:'انتهى الاشتراك',c:'bad'}}
 function dlg(html,wire){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="dlg">'+html+'</div>';o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o);wire&&wire(o);return o}
 function parentsMap(){const par={};Object.keys(DATA).forEach(m=>Object.keys(DATA[m].branches||{}).forEach(b=>{(par[b]=par[b]||[]).push(m)}));return par}
 function load(){return db.ref('signups').once('value').then(s=>{DATA=s.val()||{};render()}).catch(e=>{$('list').innerHTML='<div class="msg bad">مش قادر أقرا القايمة. تأكد إنك داخل بحساب صاحب البرنامج وإن القواعد منشورة.</div>'})}
@@ -78,20 +78,20 @@ function render(){
   const par=parentsMap(),all=Object.keys(DATA).map(k=>Object.assign({uid:k},DATA[k])),mains=all.filter(r=>!par[r.uid]),nb=all.length-mains.length;
   const cnt=k=>mains.filter(r=>state(r).k===k).length;
   $('stats').innerHTML=[['الصالونات',mains.length],['مفعّلة',cnt('on')],['مستنية التفعيل',cnt('wait')],['الفروع',nb]].map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
-  const tabs=[['all','الكل'],['wait','مستني التفعيل'],['on','مفعّل'],['end','منتهي']];
+  const tabs=[['all','الكل'],['trial','تجربة'],['wait','مستني التفعيل'],['on','مفعّل'],['end','منتهي']];
   $('tabs').innerHTML=tabs.map(t=>'<button class="tab'+(TAB===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>').join('');
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
   const q=Q.trim().toLowerCase();
   const rows=mains.filter(r=>(TAB==='all'||state(r).k===TAB)&&(!q||[r.name,r.owner,r.email,r.wa,r.city,r.country].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),n=Object.keys(r.branches||{}).filter(k=>DATA[k]).length,d=new Date(r.createdAt||0);
     return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div>'+
-    '<div class="acts"><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="7">+أسبوع</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="30">+شهر</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="60">+شهرين</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="365">+سنة</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="-1">دائم</button><button class="btn r" data-a="act" data-u="'+r.uid+'" data-d="0">إيقاف</button></div>'+
+    '<div class="acts"><input id="nd-'+r.uid+'" type="number" min="1" max="3650" inputmode="numeric" placeholder="أيام" style="width:70px;text-align:center" class="btn"><button class="btn g" data-a="actn" data-u="'+r.uid+'">+فعّل</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="4">+4 أيام</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="7">+أسبوع</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="10">+10 أيام</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="30">+شهر</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="60">+شهرين</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="365">+سنة</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="-1">دائم</button><button class="btn r" data-a="act" data-u="'+r.uid+'" data-d="0">إيقاف</button></div>'+
     '<div class="acts"><button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
-  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='act')activate(u,Number(b.dataset.d));else if(a==='br')branchDlg(u);else del(u)});
+  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='act')activate(u,Number(b.dataset.d));else if(a==='actn'){const n=Math.round(Number(($('nd-'+u)||{}).value));if(!(n>=1&&n<=3650))return toast('اكتب عدد أيام من 1 لـ 3650');activate(u,n)}else if(a==='br')branchDlg(u);else del(u)});
 }
 function activate(uid,days){
-  const cur=Number((DATA[uid]||{}).activeUntil||0),ref=db.ref('signups/'+uid+'/activeUntil');
-  if(days===0)return ref.remove().then(()=>{toast('تم الإيقاف');load()}).catch(()=>toast('فشل. تأكد من القواعد'));
+  const c0=Number((DATA[uid]||{}).activeUntil||0),cur=c0>1?c0:0,ref=db.ref('signups/'+uid+'/activeUntil');
+  if(days===0)return ref.set(1).then(()=>{toast('تم الإيقاف');load()}).catch(()=>toast('فشل. تأكد من القواعد'));   // 1 = منتهي (بيقفل التجربة المجانية كمان)
   const v=days<0?FOREVER:Math.max(Date.now(),cur>=FOREVER-1e9?0:cur)+days*864e5;
   ref.set(v).then(()=>{toast('تم التفعيل');load()}).catch(()=>toast('فشل. تأكد من القواعد'));
 }

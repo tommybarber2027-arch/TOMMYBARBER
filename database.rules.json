@@ -15,7 +15,7 @@
     "salons": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "(auth != null && auth.token.email == 'salon@tommy.com' && !newData.exists()) || (auth != null && auth.uid === $uid && newData.child('appVer').isNumber() && newData.child('appVer').val() >= (root.child('tommy_barber_cfg').child('minVer').exists() ? root.child('tommy_barber_cfg').child('minVer').val() : 52) && (!data.exists() || root.child('signups').child($uid).child('activeUntil').val() > now) && (!data.child('_ts').exists() || (newData.child('_ts').isNumber() && newData.child('_ts').val() >= data.child('_ts').val() && newData.child('_prev').val() == data.child('_ts').val())))"
+        ".write": "(auth != null && auth.token.email == 'salon@tommy.com' && !newData.exists()) || (auth != null && auth.uid === $uid && newData.child('appVer').isNumber() && newData.child('appVer').val() >= (root.child('tommy_barber_cfg').child('minVer').exists() ? root.child('tommy_barber_cfg').child('minVer').val() : 52) && (!data.exists() || (root.child('signups').child($uid).child('activeUntil').exists() ? root.child('signups').child($uid).child('activeUntil').val() > now : root.child('signups').child($uid).child('trialEnds').val() > now)) && (!data.child('_ts').exists() || (newData.child('_ts').isNumber() && newData.child('_ts').val() >= data.child('_ts').val() && newData.child('_prev').val() == data.child('_ts').val())))"
       }
     },
     "signups": {
@@ -39,7 +39,7 @@
           ".validate": "newData.isNumber()"
         },
         "trialEnds": {
-          ".validate": "newData.isNumber()"
+          ".validate": "newData.isNumber() && ((auth != null && auth.token.email == 'salon@tommy.com') || newData.val() <= now + 345600000)"
         },
         "$other": {
           ".validate": false

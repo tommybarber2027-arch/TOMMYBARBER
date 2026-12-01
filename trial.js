@@ -1,15 +1,21 @@
 // ===== تفعيل الصالونات الجديدة (يدوي من صاحب البرنامج) + معالج الإعداد الأول =====
 // حالة التفعيل بتتقرا من السيرفر (signups/<uid>/activeUntil) ومحدش يقدر يغيّرها من جهازه، والقواعد بترفض أي كتابة بعد انتهاء المدة.
 const SALON_FOREVER = 4e12;
-const salonAcc = { known: false, until: 0, uid: '', ref: null };
+const salonAcc = { known: false, until: 0, uid: '', ref: null, trial: false, stopped: false };
 const isNewSalon = () => { try { return bpSid() !== '' && !!cloudAuthed; } catch (e) { return false; } };
 function accCache(uid, v) { try { const k = 'tb_acc_' + uid; if (v === undefined) return Number(localStorage.getItem(k) || 0); localStorage.setItem(k, String(v || 0)); } catch (e) { return 0; } }
 function accStart() {
     const uid = bpSid(); if (!uid || salonAcc.uid === uid) return;
     salonAcc.uid = uid; salonAcc.until = accCache(uid) || 0;
     try {
-        salonAcc.ref = firebase.database().ref('signups/' + uid + '/activeUntil');
-        salonAcc.ref.on('value', s => { salonAcc.known = true; salonAcc.until = Number(s.val() || 0); accCache(uid, salonAcc.until); trTick(); if (salonPushOk() && typeof isDirty === 'function' && isDirty()) pushCloud(); }, () => { salonAcc.known = true; });
+        // المدة الفعلية: activeUntil لو صاحب البرنامج فعّل/أوقف (1 = موقوف)، وإلا التجربة المجانية trialEnds (3 أيام من التسجيل). نفس الحساب في قواعد Firebase
+        salonAcc.ref = firebase.database().ref('signups/' + uid);
+        salonAcc.ref.on('value', s => {
+            const v = s.val() || {}, hasA = v.activeUntil != null && v.activeUntil !== '';
+            salonAcc.known = true; salonAcc.trial = !hasA && Number(v.trialEnds || 0) > 0; salonAcc.stopped = hasA && Number(v.activeUntil) <= 1;
+            salonAcc.until = hasA ? Number(v.activeUntil) : Number(v.trialEnds || 0);
+            accCache(uid, salonAcc.until); trTick(); if (salonPushOk() && typeof isDirty === 'function' && isDirty()) pushCloud();
+        }, () => { salonAcc.known = true; });
     } catch (e) { }
 }
 const accActive = () => salonAcc.until > Date.now();
@@ -23,18 +29,18 @@ function trBadge() {
     if (!b) { b = document.createElement('a'); b.id = 'trial-badge'; b.target = '_blank'; b.rel = 'noopener'; const s = document.getElementById('sync-ind'); s && s.parentNode.insertBefore(b, s); }
     b.href = trWaHref('عايز أجدد اشتراكي.'); b.className = 'fx-shim';
     b.style.cssText = 'font-size:11px;white-space:nowrap;padding:4px 8px;border:1px solid rgba(212,175,55,.5);border-radius:999px;text-decoration:none;' + (d <= 3 ? 'animation:none;-webkit-text-fill-color:#f87171;color:#f87171;border-color:#f87171;' : '');
-    b.textContent = 'باقي ' + d + ' يوم';
+    b.textContent = (salonAcc.trial ? 'تجربة مجانية: باقي ' : 'باقي ') + d + ' يوم';
 }
 function trOverlay() {
     let g = document.getElementById('trial-lock');
     const need = isNewSalon() && currentUser && !accActive() && (salonAcc.known || salonAcc.until > 0);
     if (!need) { if (g) g.remove(); return; }
-    const expired = salonAcc.until > 0;
+    const expired = salonAcc.until > 0, title = salonAcc.stopped ? 'الحساب موقوف' : salonAcc.trial ? 'خلصت الفترة التجريبية' : 'انتهى اشتراكك';
     if (g && g.dataset.k === (expired ? 'e' : 'p')) return; g && g.remove();
     g = document.createElement('div'); g.id = 'trial-lock'; g.dataset.k = expired ? 'e' : 'p'; g.className = 'fx-bg'; g.style.cssText = 'position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
-    g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><h2 class="fx-h"><span class="fx-shim">${expired ? 'انتهى اشتراكك' : 'تم استلام طلبك ✓'}</span></h2>
-        <p class="text-gray-300 text-xs leading-relaxed" style="margin:0">${expired ? 'تواصل معانا لتجديد الاشتراك وكل بياناتك محفوظة.' : 'تم استلام طلبك. سنتواصل معك على الواتس لتفعيل حسابك، وأول ما نفعّله البرنامج هيفتح لوحده.<br><br>اسم المستخدم بتاعك للدخول: <b dir="ltr" class="text-gold">' + esc((appState.salonInfo && appState.salonInfo.ownerEmail) || (function () { try { return localStorage.getItem('tb_sync_email') || ''; } catch (e) { return ''; } })()) + '</b><br>بعتنالك رسالة تأكيد على الإيميل ده.'}</p>
-        <a href="${trWaHref(expired ? 'عايز أجدد اشتراكي.' : 'سجّلت في البرنامج وعايز أفعّل حسابي.')}" target="_blank" rel="noopener" class="fx-btn" style="text-decoration:none;text-align:center">كلّمنا على واتساب</a>
+    g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><h2 class="fx-h"><span class="fx-shim">${expired ? title : 'تم استلام طلبك ✓'}</span></h2>
+        <p class="text-gray-300 text-xs leading-relaxed" style="margin:0">${expired ? (salonAcc.trial ? 'خلصت التجربة المجانية. كلّمنا على واتساب عشان نفعّل اشتراكك، وكل بياناتك محفوظة.' : 'تواصل معانا لتجديد الاشتراك وكل بياناتك محفوظة.') : 'تم استلام طلبك. سنتواصل معك على الواتس لتفعيل حسابك، وأول ما نفعّله البرنامج هيفتح لوحده.<br><br>اسم المستخدم بتاعك للدخول: <b dir="ltr" class="text-gold">' + esc((appState.salonInfo && appState.salonInfo.ownerEmail) || (function () { try { return localStorage.getItem('tb_sync_email') || ''; } catch (e) { return ''; } })()) + '</b><br>بعتنالك رسالة تأكيد على الإيميل ده.'}</p>
+        <a href="${trWaHref(expired ? (salonAcc.trial ? 'خلصت التجربة وعايز أفعّل اشتراكي.' : 'عايز أجدد اشتراكي.') : 'سجّلت في البرنامج وعايز أفعّل حسابي.')}" target="_blank" rel="noopener" class="fx-btn" style="text-decoration:none;text-align:center">كلّمنا على واتساب</a>
         <button type="button" class="fx-link" onclick="logoutUser()">خروج</button></div>`;
     document.body.appendChild(g);
 }

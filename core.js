@@ -180,7 +180,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 144, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 145, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -326,7 +326,7 @@
             if (!g) { g = document.createElement('div'); g.id = 'link-gate'; g.className = 'fixed inset-0 z-[400] bg-[#0B0A08] flex items-center justify-center p-4 overflow-y-auto'; document.body.appendChild(g); }
             if (mode === 'signup') { clearTimeout(gateTimer); g.innerHTML = signupHtml(msg); return; }
             if (mode === 'form') {   // الجهاز مش مربوط: بنعرض شاشة الدخول العادية (اسم المستخدم + كلمة المرور) بدل شاشة الإيميل
-                clearTimeout(gateTimer); g.remove();
+                clearTimeout(gateTimer); g.remove(); try { renderLoginUsers(); } catch (e) { }
                 const m = document.getElementById('pin-lock-msg'); if (m && msg) { m.textContent = msg; m.classList.remove('hidden'); setTimeout(() => m.classList.add('hidden'), 6000); }
                 try { const u = document.getElementById('lg-user'); if (u && /^[0-9a-f]{20,}@/.test(u.value)) u.value = ''; } catch (e) { }
                 return;
@@ -339,18 +339,30 @@
         }
         function gateBack() { document.getElementById('link-gate')?.remove(); gateOn = !linkedOk(); }
         function gateHide() { gateOn = false; clearTimeout(gateTimer); document.getElementById('link-gate')?.remove(); }
-        function gateInit() { if (!gateOn) return; gateRender(localStorage.getItem('tb_sync_email') && localStorage.getItem('tb_sync_pass') ? 'check' : 'form'); }
+        function gateInit() { if (!gateOn) return; gateRender(localStorage.getItem('tb_sync_email') ? 'check' : 'form'); }
         function gateLink() { gateLinkWith(document.getElementById('gt-e').value, document.getElementById('gt-p').value); }
+        // دخول الجهاز بحساب الصالون (الإيميل + الباسورد): بندخل على Firebase مباشرة، والجلسة بيحفظها Firebase بنفسه.
+        // الباسورد مابيتحفظش على الجهاز خالص (قبل كده كان بيتحفظ كنص عادي tb_sync_pass)
+        let gateBusy = false;
         function gateLinkWith(user, p) {
             const e = resolveLogin(user);
-            if (!String(user || '').trim() || !p) { gateRender('form', 'اكتب اسم المستخدم وكلمة المرور'); return; }
-            // جهاز عمره ما اتربط: بياناته تجريبية أو قديمة، فبنمسحها ونسحب بيانات الصالون من السحابة
-            if (!localStorage.getItem('tb_sync_email')) { try { localStorage.removeItem('tb_pulled'); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
-            localStorage.setItem('tb_sync_email', e); localStorage.setItem('tb_sync_pass', p); try { localStorage.setItem('tb_first_login', String(Date.now())); } catch (x) { } gateRender('check'); setTimeout(() => location.reload(), 200);
+            if (!String(user || '').trim() || !p) { gateRender('form', 'اكتب الإيميل وكلمة المرور'); return; }
+            if (gateBusy) return;
+            if (typeof firebase === 'undefined' || !firebase.auth) { gateRender('form', 'مفيش اتصال بالنت دلوقتي. اتأكد من النت وجرّب تاني.'); loadFirebase(); return; }
+            gateBusy = true; gateRender('check');
+            try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); } catch (x) { }
+            firebase.auth().signInWithEmailAndPassword(e, p).then(() => {
+                // جهاز عمره ما اتربط (أو كان على حساب تاني): بياناته تجريبية أو قديمة، فبنمسحها ونسحب بيانات الصالون من السحابة
+                const prev = String(localStorage.getItem('tb_sync_email') || '').toLowerCase();
+                if (!prev || prev !== e) { try { localStorage.removeItem('tb_pulled'); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
+                try { localStorage.setItem('tb_sync_email', e); localStorage.removeItem('tb_sync_pass'); localStorage.setItem('tb_first_login', String(Date.now())); } catch (x) { }
+                setTimeout(() => location.reload(), 150);
+            }, err => { gateBusy = false; gateAuthFail(err); });
         }
         function gateAuthFail(err) {
             const bad = /auth\/(invalid-credential|wrong-password|user-not-found|user-disabled|invalid-email|invalid-login-credentials)/.test((err && err.code) || '');
-            if (bad) { try { localStorage.removeItem('tb_linked_ok'); localStorage.removeItem('tb_sync_pass'); } catch (x) { } gateOn = true; gateRender('form', 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
+            if (bad) { try { localStorage.removeItem('tb_linked_ok'); localStorage.removeItem('tb_sync_pass'); } catch (x) { } gateOn = true; gateRender('form', 'الإيميل أو كلمة المرور غير صحيحة'); }
+            else if (/too-many-requests/.test((err && err.code) || '')) { gateOn = true; gateRender('form', 'محاولات كتير. استنى شوية وجرّب تاني، أو دوس "نسيت؟" عشان يوصلك رابط على الإيميل.'); }
             else if (gateOn) gateRender('form', 'تعذر الاتصال بالسحابة. اتأكد من النت وجرّب تاني.');
         }
         // حساب صالون جديد بيشتغل على مساره الخاص salons/<uid>. أي حساب تاني (صالون فادي) بيفضل على المسار الأساسي
@@ -363,8 +375,19 @@
             if (!cloudRef) return;
             try { db.ref('.info/connected').on('value', s => { cloudOnline = s.val() === true; setSyncUi(); if (cloudOnline && cloudSynced && isDirty()) pushCloud(); }); } catch (e) { }
             const em = localStorage.getItem('tb_sync_email'), pw = localStorage.getItem('tb_sync_pass');
-            if (em && pw && firebase.auth) firebase.auth().signInWithEmailAndPassword(em, pw).then(cred => { cloudAuthed = true; routeNode(cred && cred.user, em); attachCloud(); }).catch(err => { gateAuthFail(err); showToast('فشل الربط الآمن: راجع الإيميل والباسورد', 'error'); attachCloud(); });
-            else if (gateOn) { gateRender('form'); }   // جهاز مش مربوط: مفيش اتصال بالسحابة ولا دخول لحد ما يتربط
+            const authed = user => { cloudAuthed = true; routeNode(user, em); attachCloud(); };
+            if (em && pw && firebase.auth) {   // أجهزة قديمة كانت حافظة الباسورد: ندخل بيه مرة أخيرة ونمسحه، وبعد كده الجلسة بتاعة Firebase بتكفي
+                firebase.auth().signInWithEmailAndPassword(em, pw).then(cred => { try { localStorage.removeItem('tb_sync_pass'); } catch (x) { } authed(cred && cred.user); }).catch(err => { gateAuthFail(err); showToast('تعذر الدخول بحساب الصالون: راجع الإيميل والباسورد', 'error'); attachCloud(); });
+            } else if (em && firebase.auth) {   // الجلسة المحفوظة عند Firebase
+                let done = false;
+                const off = firebase.auth().onAuthStateChanged(user => {
+                    if (done) return; done = true; try { off(); } catch (x) { }
+                    if (user && String(user.email || '').toLowerCase() === String(em).toLowerCase()) { authed(user); return; }
+                    // الجلسة خلصت (خروج من الحساب، تغيير الباسورد من جهاز تاني، أو مسح بيانات المتصفح): نطلب الإيميل والباسورد تاني. بيانات الجهاز مابتتمسحش
+                    try { localStorage.removeItem('tb_linked_ok'); } catch (x) { } gateOn = true; gateRender('form', 'سجّل دخول تاني بالإيميل وكلمة المرور');
+                });
+            }
+            else if (gateOn) { gateRender('form'); }   // جهاز لسه ما دخلش بحساب الصالون: مفيش اتصال بالسحابة ولا دخول لحد ما يدخل
             else attachCloud();
         }
         // دمج نسختين لما الجهازين اتعدّلوا في نفس الوقت: بنضم العناصر من الطرفين (بالـ id) والأحدث بيكسب لو نفس العنصر
@@ -413,7 +436,7 @@
                 if (first) setTimeout(() => { try { bpListen(); bpPublish(); bpBadge(); } catch (e) { } }, 1500);
                 if (!remote) { if (cloudNode !== CLOUD_NODE) { showToast('بيانات الصالون مش موجودة على السحابة', 'error'); return; } if (migTried) { if (!startedVirgin || first) saveState(); return; } migTried = true; migrateOld(first, 0); return; }
                 onRemote(remote, first);
-            }, () => { cloudSynced = false; setSyncUi(); if (gateOn) gateRender('form', 'الجهاز مش مربوط. اكتب إيميل وباسورد الصالون.'); showToast('الجهاز مش مربوط بالسحابة (صلاحيات). فعّل الربط الآمن', 'error'); });
+            }, () => { cloudSynced = false; setSyncUi(); try { localStorage.removeItem('tb_linked_ok'); } catch (x) { } gateOn = true; gateRender('form', 'سجّل دخول تاني بالإيميل وكلمة المرور'); if (currentUser) showToast('السحابة طالبة تسجيل دخول تاني بإيميل الصالون. شغلك محفوظ على الجهاز، اعمل خروج وادخل بالإيميل', 'error'); });   // الجلسة مرفوضة (باسورد اتغيّر أو حساب اتقفل): نطلب الدخول تاني
             function onRemote(remote, first) {
                 const rt = remote._ts || 0, lt = appState._ts || 0;
                 if (startedVirgin || (neverPulled() && cloudNode === CLOUD_NODE)) { applyRemote(remote); return; }          // جهاز جديد/متمسح: ياخد اللي في السحابة ومايرفعش حاجة فوقها
@@ -583,6 +606,7 @@
             const w = document.getElementById('lg-wa'); if (w) w.href = 'https://wa.me/' + SUPPORT_WA;
             const f = document.getElementById('wa-fab');
             if (f) { f.href = 'https://wa.me/' + SUPPORT_WA + '?text=' + encodeURIComponent('مرحباً، محتاج مساعدة في برنامج الصالون' + ((appState.salonInfo && appState.salonInfo.name) ? ' (' + appState.salonInfo.name + ')' : '')); f.classList.toggle('hidden', !currentUser); }
+            try { u.placeholder = gateOn ? 'الإيميل' : 'اسم المستخدم'; u.setAttribute('aria-label', u.placeholder); u.setAttribute('inputmode', gateOn ? 'email' : 'text'); } catch (e) { }   // الجهاز لسه ما دخلش بحساب الصالون: الخانة دي للإيميل
             let last = ''; try { last = localStorage.getItem('tb_last_user') || ''; } catch (e) { }
             if (!u.value) u.value = last;
         }
@@ -592,7 +616,7 @@
         function submitLogin() {
             if (gateOn) {   // جهاز جديد: اسم المستخدم + كلمة المرور بيربطوا الجهاز بحساب الصالون على السحابة
                 const un = (document.getElementById('lg-user').value || '').trim(), pw = document.getElementById('lg-pass').value || '';
-                if (!un || !pw) { showToast('اكتب اسم المستخدم وكلمة المرور', 'error'); return; }
+                if (!un || !pw) { showToast('اكتب الإيميل وكلمة المرور', 'error'); return; }
                 gateLinkWith(un, pw); return;
             }
             if (loginBusy) return;
