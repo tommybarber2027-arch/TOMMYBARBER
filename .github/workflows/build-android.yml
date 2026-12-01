@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -35,9 +36,18 @@ jobs:
         with:
           name: Fingo-Salon-Android
           path: native/mobile/android/app/build/outputs/apk/debug/*.apk
-      - name: Publish to release
+      - name: Publish to site downloads folder
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cp native/mobile/android/app/build/outputs/apk/debug/app-debug.apk Fingo-Salon.apk
-          gh release view app >/dev/null 2>&1 || gh release create app --title "Fingo Salon apps" --notes "Latest installers" --latest
-          gh release upload app Fingo-Salon.apk --clobber
+          mkdir -p /tmp/dl
+          cp native/mobile/android/app/build/outputs/apk/debug/app-debug.apk /tmp/dl/Fingo-Salon.apk
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p downloads
+          cp /tmp/dl/Fingo-Salon.apk downloads/Fingo-Salon.apk
+          git add downloads/Fingo-Salon.apk
+          git commit -m "Update Fingo-Salon.apk download" || echo "no change"
+          for i in 1 2 3 4; do git push origin main && break || (git fetch origin main && git rebase origin/main); done
+          gh api -X POST repos/${{ github.repository }}/pages/builds >/dev/null 2>&1 || true
