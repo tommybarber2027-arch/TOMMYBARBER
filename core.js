@@ -161,8 +161,16 @@
         let staffRoleFilter = 'all';
         let currentDraft = { items: [], paymentMethod: 'cash', discount: 0 };
 
+        // تنقية البيانات: أي نص فيه < أو > أو " بيتحوّل لشكل مشابه ماينفعش يتنفّذ كـ HTML. بتحمي من حقن كود في الأسماء والحجوزات القادمة من الزباين
+        function sanitizeDeep(o, d) {
+            d = d || 0; if (!o || typeof o !== 'object' || d > 12) return o;
+            const clean = v => (typeof v === 'string' && /[<>"]/.test(v) && !/^data:/.test(v)) ? v.replace(/</g, '＜').replace(/>/g, '＞').replace(/"/g, '″') : v;
+            if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = o[i]; if (v && typeof v === 'object') sanitizeDeep(v, d + 1); else o[i] = clean(v); } return o; }
+            for (const k in o) { const v = o[k]; if (v && typeof v === 'object') sanitizeDeep(v, d + 1); else o[k] = clean(v); }
+            return o;
+        }
         function loadState() {
-            try { const s = localStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch (e) {}
+            try { const s = localStorage.getItem(STORAGE_KEY); if (s) return sanitizeDeep(JSON.parse(s)); } catch (e) {}
             startedVirgin = true;
             return JSON.parse(JSON.stringify(defaultState));
         }
@@ -172,7 +180,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 139, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 140, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -235,6 +243,7 @@
             // quiet = ترقيع داخلي (ترحيل بيانات) مايتحسبش تعديل ومايبوّظش نسخة السحابة
             const real = !quiet && !isApplyingRemote;
             if (real) appState._ts = Date.now();
+            try { sanitizeDeep(appState); } catch (e) { }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
             catch (e) { if (!quotaWarned) { quotaWarned = true; try { showToast('مساحة التخزين على الجهاز ممتلئة! صغّر الصور أو اعمل نسخة احتياطية', 'error'); } catch (x) { } } }
             if (real) { setDirty(true); pushCloud(); if (cloudRef && cloudSynced) { try { bpSchedule(); } catch (e) { } } setSyncUi(); }
@@ -406,6 +415,7 @@
                 invoices: remote.invoices || [],
                 auditLogs: remote.auditLogs || []
             };
+            try { sanitizeDeep(appState); } catch (e) { }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) { }
             setBase(remote._ts || 0); setDirty(false);
             let kept = 0; try { if (prevUsers) kept = keepNewerCreds(appState.users, prevUsers); } catch (e) { }
