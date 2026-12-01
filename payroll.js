@@ -76,7 +76,8 @@
 
             const dailyRate = baseSalary > 0 ? (baseSalary / 30) : 0;
             const absenceDeduction = Math.round(dailyRate * absentDays);
-            const lateDeduction = (appState.salonInfo.lateDeduct === 'auto') ? Math.round(lateHours * lateHourRate) : 0;
+            const noTime = payType === 'commission' || !(baseSalary > 0);   // اللي بياخد نسبة بس: مفيش خصم غياب/تأخير/انصراف
+            const lateDeduction = (!noTime && appState.salonInfo.lateDeduct === 'auto') ? Math.round(lateHours * lateHourRate) : 0;
             const sS = toMin(staff.shiftStart || '12:00'); let sE = staff.shiftEnd ? toMin(staff.shiftEnd) : null; if (sE !== null && sE <= sS) sE += 1440;
             const shiftLen = sE !== null ? (sE - sS) : 0, earlyMin = att.earlyMin || 0;
             const earlyDeduction = (appState.salonInfo.earlyDeduct === 'off' || !(shiftLen > 0) || !(dailyRate > 0)) ? 0 : Math.round(dailyRate * Math.min(earlyMin, shiftLen) / shiftLen);

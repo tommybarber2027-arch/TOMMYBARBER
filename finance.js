@@ -3,7 +3,21 @@
         const finMoney = n => Number(n || 0).toLocaleString('en-US') + ' ج.م';
         const finId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         function finAdvTotal(staffId, month) {
-            const m = month || finMonth; return (appState.finAdv || []).concat(appState.advances || []).filter(a => a.staffId === staffId && (a.date || '').startsWith(m)).reduce((s, a) => s + Number(a.amount || 0), 0);
+            const m = month || finMonth; return (appState.finAdv || []).concat(appState.advances || []).filter(a => a.staffId === staffId && !a.inst && (a.date || '').startsWith(m)).concat((appState.advRepay || []).filter(a => a.staffId === staffId && (a.date || '').startsWith(m))).reduce((s, a) => s + Number(a.amount || 0), 0);
+        }
+        // رصيد السلف بالتقسيط: اللي اتاخد - اللي اتخصم لحد دلوقتي
+        function instBalance(staffId) {
+            return (appState.finAdv || []).filter(a => a.staffId === staffId && a.inst).reduce((s, a) => s + Number(a.amount || 0), 0) - (appState.advRepay || []).filter(a => a.staffId === staffId).reduce((s, a) => s + Number(a.amount || 0), 0);
+        }
+        function instRepayDlg(staffId) {
+            const b = appState.barbers.find(x => x.id === staffId), bal = instBalance(staffId); if (!b || bal <= 0) return showToast('مفيش رصيد سلفة متبقي', 'error');
+            askBox('خصم دفعة من سلفة ' + esc(b.name), `<p class="text-gray-300 text-xs">المتبقي من السلفة: <b class="text-gold">${fmt(bal)} ج</b>. الدفعة هتتخصم من مرتب الشهر اللي بتاريخ التسجيل.</p><input id="ir-amt" type="number" min="1" max="${bal}" placeholder="مبلغ الدفعة" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><input id="ir-date" type="date" value="${getTodayISO()}" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">`, d => {
+                const amt = Number(d.querySelector('#ir-amt').value), date = d.querySelector('#ir-date').value || getTodayISO();
+                if (!(amt > 0) || amt > bal) { showToast('المبلغ لازم يكون من 1 لحد ' + bal, 'error'); return false; }
+                (appState.advRepay = appState.advRepay || []).unshift({ id: finId(), date, staffId, staffName: b.name, amount: amt, type: 'دفعة من السلفة', note: 'تقسيط سلفة' });
+                logAudit(`خصم دفعة سلفة ${amt} من ${b.name}`); saveState(); finRefresh(); showToast('اتخصمت الدفعة، المتبقي ' + fmt(bal - amt));
+            }, 'خصم');
+
         }
         function ensureNewPerms() {
             appState.finExpenses = appState.finExpenses || []; appState.finAdv = appState.finAdv || []; appState.attendanceLog = appState.attendanceLog || {};
@@ -51,14 +65,14 @@
                 logAudit(`${type} للموظف ${b.name}: ${amt}`); saveState(); ['fa-amt', 'fa-note'].forEach(i => document.getElementById(i).value = ''); finRefresh(); showToast(type === 'جزاء' ? 'اتسجل وهيتخصم من مرتبه' : 'اتسجلت وهتتضاف على مرتبه'); return;
             }
             dwCheckDrawer(src, amt, () => {
-                appState.finAdv.unshift({ id: finId(), date, staffId: b.id, staffName: b.name, type, amount: amt, note, src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString() });
+                appState.finAdv.unshift({ id: finId(), date, staffId: b.id, staffName: b.name, type, inst: type === 'سلفة بالتقسيط', amount: amt, note, src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString() });
                 logAudit(`${type} للموظف ${b.name}: ${amt} (من ${src === 'drawer' ? 'الدرج' : 'الخزنة'})`); saveState();
                 ['fa-amt', 'fa-note'].forEach(i => document.getElementById(i).value = ''); finRefresh(); renderDrawer(); showToast('تم التسجيل وهيتخصم من مستحقاته');
             });
         }
         function finDel(kind, id) {
             if (!currentUser?.permissions?.finEdit) { showToast('حذف السجلات المالية محتاج صلاحية خاصة من المدير', 'error'); return; }
-            askConfirm('تحذف السجل ده؟', () => { const k = kind === 'exp' ? 'finExpenses' : 'finAdv'; appState[k] = appState[k].filter(x => x.id !== id); if (kind !== 'exp') { appState.advances = (appState.advances || []).filter(x => x.id !== id); appState.payAdj = (appState.payAdj || []).filter(x => x.id !== id); appState.expenses = (appState.expenses || []).filter(e => e.advId !== id); } saveState(); finRefresh(); }, 'احذف');
+            askConfirm('تحذف السجل ده؟', () => { const k = kind === 'exp' ? 'finExpenses' : 'finAdv'; appState[k] = appState[k].filter(x => x.id !== id); if (kind !== 'exp') { appState.advances = (appState.advances || []).filter(x => x.id !== id); appState.payAdj = (appState.payAdj || []).filter(x => x.id !== id); appState.advRepay = (appState.advRepay || []).filter(x => x.id !== id); appState.expenses = (appState.expenses || []).filter(e => e.advId !== id); } saveState(); finRefresh(); }, 'احذف');
         }
         function finRefresh() {
             const root = document.getElementById('view-finance'); if (!root) return;
@@ -74,7 +88,7 @@
                   <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">ملاحظات (اختياري)</label><input id="fe-note" class="${inp}"></div><div><label class="${lbl}">تُدفع من</label><select id="fe-src" class="${inp}"><option value="drawer">الدرج</option><option value="vault">الخزنة</option></select></div></div>
                   <button onclick="finAddExp()" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">إضافة المصروف</button></div><div id="fin-exp-list" class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs"></div></div>
                 <div id="fin-p-adv" class="space-y-3"><div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs"><h3 class="text-sm font-black text-white">تسجيل سلفة أو خصم</h3>
-                  <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">الموظف</label><select id="fa-staff" class="${inp}"></select></div><div><label class="${lbl}">النوع</label><select id="fa-type" class="${inp}"><option>سلفة</option><option>خصم</option><option>منتج</option><option>مكافأة</option><option>عمولة إضافية</option><option>جزاء</option></select></div></div>
+                  <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">الموظف</label><select id="fa-staff" class="${inp}"></select></div><div><label class="${lbl}">النوع</label><select id="fa-type" class="${inp}"><option>سلفة</option><option>خصم</option><option>منتج</option><option>مكافأة</option><option>عمولة إضافية</option><option>جزاء</option><option>سلفة بالتقسيط</option></select></div></div>
                   <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">المبلغ</label><input id="fa-amt" type="number" min="0" class="${inp}"></div><div><label class="${lbl}">التاريخ</label><input id="fa-date" type="date" class="${inp}"></div></div>
                   <div class="grid grid-cols-2 gap-2"><div><label class="${lbl}">ملاحظات (السبب)</label><input id="fa-note" placeholder="مثلاً: سلفة / خصم بسبب..." class="${inp}"></div><div><label class="${lbl}">تُدفع من</label><select id="fa-src" class="${inp}"><option value="drawer">الدرج</option><option value="vault">الخزنة</option></select></div></div>
                   <button onclick="finAddAdv()" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">تسجيل (بيتخصم من المرتب)</button></div><div id="fin-adv-list" class="space-y-3"></div></div></div>`;
@@ -94,9 +108,9 @@
             const sel = document.getElementById('fa-staff'), cur = sel.value; sel.innerHTML = appState.barbers.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join(''); if (cur) sel.value = cur;
             const invs = appState.invoices.filter(i => !i.deleted && (i.date || '').startsWith(finMonth));
             document.getElementById('fin-adv-list').innerHTML = appState.barbers.map(b => {
-                const c = calculateStaffPayroll(b, invs), earn = Number((c.netBaseSalary + c.totalComm + c.bonusTotal).toFixed(2)), mine = appState.finAdv.concat(appState.advances || [], (appState.payAdj || []).filter(a => a.kind === 'penalty')).map(a => a.type ? a : Object.assign({}, a, { type: a.reason && a.reason.indexOf('تأخير') >= 0 ? 'خصم تأخير' : 'سلفة', note: a.reason || '', src: 'home', noDel: true })).filter(a => a.staffId === b.id && (a.date || '').startsWith(finMonth)), ded = mine.reduce((s, a) => s + a.amount, 0), rem = earn - ded;
+                const c = calculateStaffPayroll(b, invs), earn = Number((c.netBaseSalary + c.totalComm + c.bonusTotal).toFixed(2)), mine = appState.finAdv.concat(appState.advances || [], (appState.payAdj || []).filter(a => a.kind === 'penalty'), appState.advRepay || []).map(a => a.type ? a : Object.assign({}, a, { type: a.reason && a.reason.indexOf('تأخير') >= 0 ? 'خصم تأخير' : 'سلفة', note: a.reason || '', src: 'home', noDel: true })).filter(a => a.staffId === b.id && (a.date || '').startsWith(finMonth)), ded = mine.filter(a => !a.inst).reduce((s, a) => s + a.amount, 0), rem = earn - ded, ib = instBalance(b.id);
                 return `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs space-y-1.5"><div class="flex justify-between"><b class="text-white text-sm">${esc(b.name)}</b><b class="${rem < 0 ? 'text-red-400' : 'text-emerald-400'}">المتبقي: ${finMoney(rem)}</b></div>
-                  <div class="flex justify-between text-gray-300"><span>المستحق (الراتب + العمولة + المكافآت)</span><span>${finMoney(earn)}</span></div><div class="flex justify-between text-gray-300"><span>السلف والخصومات</span><span>${finMoney(ded)}</span></div>` +
-                    mine.map(a => `<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-bordergold/40"><span class="text-gray-300"><b class="text-white">${esc(a.type)}</b> ${esc(a.date)} • ${a.src === 'drawer' ? 'من الدرج' : 'من الخزنة'}${a.note ? ' • ' + esc(a.note) : ''}</span><span class="flex items-center gap-2"><b class="text-white">${finMoney(a.amount)}</b>${del('adv', a.id)}</span></div>`).join('') + '</div>';
+                  <div class="flex justify-between text-gray-300"><span>المستحق (الراتب + العمولة + المكافآت)</span><span>${finMoney(earn)}</span></div><div class="flex justify-between text-gray-300"><span>السلف والخصومات</span><span>${finMoney(ded)}</span></div>` + (ib > 0 ? `<div class="flex justify-between items-center text-amber-300"><span>سلفة بالتقسيط متبقية (مش بتتخصم كلها)</span><span class="flex items-center gap-2"><b>${finMoney(ib)}</b><button onclick="instRepayDlg('${b.id}')" class="px-2 py-1 rounded-lg border border-gold text-gold text-xs font-bold">خصم دفعة</button></span></div>` : '') +
+                    mine.map(a => `<div class="flex items-center justify-between gap-2 pt-1.5 border-t border-bordergold/40"><span class="text-gray-300"><b class="text-white">${esc(a.type)}</b> ${esc(a.date)}${a.src ? (a.src === 'drawer' ? ' • من الدرج' : a.src === 'none' ? '' : ' • من الخزنة') : ''}${a.inst ? ' • بالتقسيط' : ''}${a.note ? ' • ' + esc(a.note) : ''}</span><span class="flex items-center gap-2"><b class="text-white">${finMoney(a.amount)}</b>${del('adv', a.id)}</span></div>`).join('') + '</div>';
             }).join('');
         }

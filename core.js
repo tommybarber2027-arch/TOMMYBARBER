@@ -67,7 +67,7 @@
                 sub: 'صالون رجالي',
                 address: 'المحلة الكبرى - شارع البحر - أمام بنك ناصر الاجتماعي',
                 phone: '01000746687',
-                paymentNumbers: 'محفظة / انستاباي: 01000746687'
+                paymentNumbers: 'فودافون كاش / إنستا باي: 01000746687'
             },
             users: [
                 { id: 'u-admin', displayName: 'المدير', roleTitle: 'مدير', username: 'admin', password: '1234', pin: '1234', permissions: { pos: true, invoices: true, clients: true, editInvoices: true, reports: true, catalog: true, barbers: true, attendance: true, users: true, settings: true } },
@@ -163,7 +163,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 108, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 109, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
