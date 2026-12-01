@@ -92,3 +92,5 @@ button:hover>.fi-wrap::after,button:active>.fi-wrap::after{transform:translateX(
 
 .pm-t{padding:10px 2px;white-space:nowrap;border-radius:12px;border:1px solid rgba(228,192,106,.3);background:#0e0e14;color:#d1d5db;font-size:11px;font-weight:800;line-height:1.2;transition:.15s}.pm-t:hover{border-color:#d4af37}.pm-t.on{background:linear-gradient(180deg,#F4DB93,#DDB75C);color:#1a1405;border-color:#DDB75C}
 #mobile-pos-bar{display:none!important}
+
+.dl-b{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1px solid rgba(212,175,55,.35);border-radius:14px;color:#e8c766;text-decoration:none;font-size:12px;font-weight:800;background:rgba(212,175,55,.06)}.dl-b svg{width:28px;height:28px;fill:currentColor}.dl-b:active{background:rgba(212,175,55,.18)}

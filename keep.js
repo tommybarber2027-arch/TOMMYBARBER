@@ -26,3 +26,12 @@
     }
     let n = 0; const iv = setInterval(() => { try { if (tryAuto() || ++n > 80) clearInterval(iv); } catch (e) { clearInterval(iv); } }, 500);
 })();
+
+// أزرار تحميل التطبيق في شاشة الدخول: بتتخفى جوه التطبيق نفسه، وآيفون بيعرض الإرشادات
+(function () {
+    const hide = () => { try { if (window.tbNative || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) { const r = document.getElementById('dl-row'); if (r) r.style.display = 'none'; } } catch (e) { } };
+    hide(); setTimeout(hide, 800);
+    window.dlIphone = function () {
+        askBox('تثبيت على الآيفون', '<ol class="text-gray-200 text-xs leading-loose" style="padding-right:18px;list-style:decimal"><li>افتح الموقع في متصفح <b>سفاري</b> (Safari).</li><li>دوس زر المشاركة <b>⬆︎</b> اللي تحت.</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>دوس <b>إضافة</b>، وهتلاقي أيقونة Fingo Salon على الشاشة.</li></ol>', () => true, 'تمام');
+    };
+})();
