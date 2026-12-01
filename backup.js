@@ -5,7 +5,7 @@
 const BK_KEEP = 30;
 let bkTimer = null, bkMap = null, bkBusy = false;
 const bkUid = () => { try { return firebase.auth().currentUser.uid; } catch (e) { return null; } };
-const bkOk = () => !!(db && cloudSynced && cloudOnline && bkUid() && (typeof salonPushOk !== 'function' || salonPushOk()));
+const bkOk = () => !!(db && cloudSynced && cloudOnline && bkUid() && !(cloudNode === CLOUD_NODE && typeof neverPulled === 'function' && neverPulled()) && (typeof salonPushOk !== 'function' || salonPushOk()));
 const bkHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h + ':' + s.length; };
 const bkDay = () => localISO(new Date(Date.now() - BIZ_SHIFT));
 function bkClean(o) {   // بنشيل بس النصوص الضخمة جداً (صور كبيرة) عشان النسخة ماتتقلش
@@ -32,6 +32,7 @@ async function bkSnapshot(label) {
     if (!bkOk()) return false;
     const uid = bkUid(), key = label || bkDay();
     try {
+        if (!label || /^before-/.test(label)) { const ex = (await db.ref('backups_idx/' + uid + '/' + key).once('value')).val(); if (ex && ex.size > 1000) return true; }   // نسخة اليوم بتتحفظ مرة واحدة بس، ماتتكتبش فوق نسخة أقدم وأسلم
         const snap = bkClean(appState), size = JSON.stringify(snap).length;
         await db.ref('backups_s/' + uid + '/' + key).set(snap);
         await db.ref('backups_idx/' + uid + '/' + key).set({ at: Date.now(), size, inv: (appState.invoices || []).length, ver: APP_BUILD });
