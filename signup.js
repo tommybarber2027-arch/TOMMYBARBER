@@ -27,7 +27,7 @@ function signupHtml(msg) {
         <div class="flex gap-2" dir="ltr"><span id="su-dial" class="fx-in" style="width:auto;flex:none;color:var(--color-gold);font-weight:900">+20</span><input id="su-wa" type="tel" inputmode="numeric" autocomplete="off" placeholder="رقم الواتساب" class="${inp}" style="text-align:left"></div>
         <input id="su-owner" autocomplete="name" maxlength="40" placeholder="اسمك" class="${inp}">
         <input id="su-name" autocomplete="off" maxlength="40" placeholder="اسم الصالون" class="${inp}">
-        <input id="su-email" type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="80" placeholder="الإيميل" class="${inp}">
+        <input id="su-email" type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="80" placeholder="الإيميل (هو اسم المستخدم بتاعك للدخول)" class="${inp}">
         <input id="su-pw" type="password" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور (6 على الأقل)" class="${inp}">
         <input id="su-pw2" type="password" autocomplete="new-password" dir="ltr" placeholder="أكّد كلمة المرور" class="${inp}">
         <button type="button" id="su-go" onclick="suSubmit()" class="fx-btn">تسجيل الحساب</button>

@@ -33,7 +33,7 @@ function trOverlay() {
     if (g && g.dataset.k === (expired ? 'e' : 'p')) return; g && g.remove();
     g = document.createElement('div'); g.id = 'trial-lock'; g.dataset.k = expired ? 'e' : 'p'; g.className = 'fx-bg'; g.style.cssText = 'position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
     g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><h2 class="fx-h"><span class="fx-shim">${expired ? 'انتهى اشتراكك' : 'تم استلام طلبك ✓'}</span></h2>
-        <p class="text-gray-300 text-xs leading-relaxed" style="margin:0">${expired ? 'تواصل معانا لتجديد الاشتراك وكل بياناتك محفوظة.' : 'تم استلام طلبك. سنتواصل معك على الواتس لتفعيل حسابك، وأول ما نفعّله البرنامج هيفتح لوحده.'}</p>
+        <p class="text-gray-300 text-xs leading-relaxed" style="margin:0">${expired ? 'تواصل معانا لتجديد الاشتراك وكل بياناتك محفوظة.' : 'تم استلام طلبك. سنتواصل معك على الواتس لتفعيل حسابك، وأول ما نفعّله البرنامج هيفتح لوحده.<br><br>اسم المستخدم بتاعك للدخول: <b dir="ltr" class="text-gold">' + esc((appState.salonInfo && appState.salonInfo.ownerEmail) || (function () { try { return localStorage.getItem('tb_sync_email') || ''; } catch (e) { return ''; } })()) + '</b><br>بعتنالك رسالة تأكيد على الإيميل ده.'}</p>
         <a href="${trWaHref(expired ? 'عايز أجدد اشتراكي.' : 'سجّلت في البرنامج وعايز أفعّل حسابي.')}" target="_blank" rel="noopener" class="fx-btn" style="text-decoration:none;text-align:center">كلّمنا على واتساب</a>
         <button type="button" class="fx-link" onclick="logoutUser()">خروج</button></div>`;
     document.body.appendChild(g);

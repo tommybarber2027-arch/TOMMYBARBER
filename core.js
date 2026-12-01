@@ -172,7 +172,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 132, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 133, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -297,24 +297,32 @@
             let g = document.getElementById('link-gate');
             if (!g) { g = document.createElement('div'); g.id = 'link-gate'; g.className = 'fixed inset-0 z-[400] bg-[#0B0A08] flex items-center justify-center p-4 overflow-y-auto'; document.body.appendChild(g); }
             if (mode === 'signup') { clearTimeout(gateTimer); g.innerHTML = signupHtml(msg); return; }
+            if (mode === 'form') {   // الجهاز مش مربوط: بنعرض شاشة الدخول العادية (اسم المستخدم + كلمة المرور) بدل شاشة الإيميل
+                clearTimeout(gateTimer); g.remove();
+                const m = document.getElementById('pin-lock-msg'); if (m && msg) { m.textContent = msg; m.classList.remove('hidden'); setTimeout(() => m.classList.add('hidden'), 6000); }
+                try { const u = document.getElementById('lg-user'); if (u && /^[0-9a-f]{20,}@/.test(u.value)) u.value = ''; } catch (e) { }
+                return;
+            }
             const inp = 'fx-in';
             g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><div class="fx-brand">${esc(APP_BRAND)}</div>` + (mode === 'check'
                 ? `<p class="text-gray-300 text-sm fx-shim">جاري التحقق...</p>`
                 : `${msg ? `<p class="text-red-400 text-xs font-bold">${msg}</p>` : ''}<input id="gt-e" type="text" autocapitalize="none" spellcheck="false" autocomplete="email" inputmode="email" dir="ltr" placeholder="اسم الصالون أو الإيميل" class="${inp}"><input id="gt-p" dir="ltr" type="password" autocomplete="off" placeholder="كلمة المرور" class="${inp}"><button type="button" onclick="gateLink()" class="fx-btn2"><span class="fx-shim">دخول</span></button><button type="button" onclick="resetByEmail(document.getElementById('gt-e').value)" class="fx-link">نسيت الباسورد؟</button><div class="text-gray-500 text-xs" style="margin-top:.4rem">لسه مسجّلتش؟</div><button type="button" onclick="gateRender('signup')" class="fx-btn"><span>تسجيل حساب جديد</span></button><button type="button" onclick="dlOpen()" class="fx-btn2"><span class="fx-shim">تحميل التطبيق</span></button><a href="https://wa.me/201000746687" target="_blank" rel="noopener" class="fx-wa" aria-label="واتساب"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a>`) + `</div>`;
             clearTimeout(gateTimer); if (mode === 'check') gateTimer = setTimeout(() => gateRender('form', 'مفيش اتصال بالسحابة. اتأكد من النت وجرّب تاني.'), 25000);
         }
+        function gateBack() { document.getElementById('link-gate')?.remove(); gateOn = !linkedOk(); }
         function gateHide() { gateOn = false; clearTimeout(gateTimer); document.getElementById('link-gate')?.remove(); }
         function gateInit() { if (!gateOn) return; gateRender(localStorage.getItem('tb_sync_email') && localStorage.getItem('tb_sync_pass') ? 'check' : 'form'); }
-        function gateLink() {
-            const e = resolveLogin(document.getElementById('gt-e').value), p = document.getElementById('gt-p').value;
-            if (!document.getElementById('gt-e').value.trim() || !p) { gateRender('form', 'اكتب الإيميل والباسورد'); return; }
+        function gateLink() { gateLinkWith(document.getElementById('gt-e').value, document.getElementById('gt-p').value); }
+        function gateLinkWith(user, p) {
+            const e = resolveLogin(user);
+            if (!String(user || '').trim() || !p) { gateRender('form', 'اكتب اسم المستخدم وكلمة المرور'); return; }
             // جهاز عمره ما اتربط: بياناته تجريبية أو قديمة، فبنمسحها ونسحب بيانات الصالون من السحابة
             if (!localStorage.getItem('tb_sync_email')) { try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
-            localStorage.setItem('tb_sync_email', e); localStorage.setItem('tb_sync_pass', p); try { localStorage.setItem('tb_owner_sync', '1'); } catch (x) { } gateRender('check'); setTimeout(() => location.reload(), 200);
+            localStorage.setItem('tb_sync_email', e); localStorage.setItem('tb_sync_pass', p); try { localStorage.setItem('tb_first_login', String(Date.now())); } catch (x) { } gateRender('check'); setTimeout(() => location.reload(), 200);
         }
         function gateAuthFail(err) {
             const bad = /auth\/(invalid-credential|wrong-password|user-not-found|user-disabled|invalid-email|invalid-login-credentials)/.test((err && err.code) || '');
-            if (bad) { try { localStorage.removeItem('tb_linked_ok'); localStorage.removeItem('tb_sync_pass'); } catch (x) { } gateOn = true; gateRender('form', 'الإيميل أو الباسورد غلط.'); }
+            if (bad) { try { localStorage.removeItem('tb_linked_ok'); localStorage.removeItem('tb_sync_pass'); } catch (x) { } gateOn = true; gateRender('form', 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
             else if (gateOn) gateRender('form', 'تعذر الاتصال بالسحابة. اتأكد من النت وجرّب تاني.');
         }
         // حساب صالون جديد بيشتغل على مساره الخاص salons/<uid>. أي حساب تاني (صالون فادي) بيفضل على المسار الأساسي
@@ -533,7 +541,12 @@
         function clearPin() { const p = document.getElementById('lg-pass'); if (p) { p.value = ''; p.type = 'password'; } }
         let loginBusy = false;
         function submitLogin() {
-            if (loginBusy || gateOn) return;
+            if (gateOn) {   // جهاز جديد: اسم المستخدم + كلمة المرور بيربطوا الجهاز بحساب الصالون على السحابة
+                const un = (document.getElementById('lg-user').value || '').trim(), pw = document.getElementById('lg-pass').value || '';
+                if (!un || !pw) { showToast('اكتب اسم المستخدم وكلمة المرور', 'error'); return; }
+                gateLinkWith(un, pw); return;
+            }
+            if (loginBusy) return;
             if (Date.now() < lockedUntil) { showToast('الدخول مقفول مؤقتاً، استنى شوية', 'error'); return; }
             const un = (document.getElementById('lg-user').value || '').trim(), typed = document.getElementById('lg-pass').value || '';
             if (!un || !typed) { showToast('اكتب اسم المستخدم وكلمة المرور', 'error'); return; }
@@ -584,6 +597,7 @@
             firebase.auth().sendPasswordResetEmail(em).then(() => secModal('اتبعت الرابط', '<p class="text-gray-300 text-xs leading-relaxed">لو الإيميل مسجّل عندنا هيوصلك رابط لتغيير كلمة المرور. بص في الوارد وفي رسائل السبام. بعد ما تغيّرها ادخل بالإيميل والكلمة الجديدة.</p>', 'تمام', () => true), () => { showToast('تعذر الإرسال. جرّب بعد شوية', 'error'); });
         }
         function forgotPassword() {
+            if (gateOn) { const v = (document.getElementById('lg-user').value || '').trim(); if (v.includes('@')) { resetByEmail(v); } else { showToast('اكتب الإيميل اللي سجّلت بيه في خانة اسم المستخدم، وبعدين دوس نسيت', 'error'); } return; }
             if (typeof bpSid === 'function' && bpSid() !== '' && !gateOn) {   // صالون بإيميل: الاسترجاع بالإيميل بس
                 let se = ''; try { se = localStorage.getItem('tb_sync_email') || ''; } catch (e) { }
                 if (se) { const u = loginFindUser(document.getElementById('lg-user').value); if (!u || u.id === masterId()) { resetByEmail(se); return; } }

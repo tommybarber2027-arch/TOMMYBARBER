@@ -53,3 +53,18 @@
         askBox('تثبيت على الآيفون', '<ol class="text-gray-200 text-xs leading-loose" style="padding-right:18px;list-style:decimal"><li>افتح الموقع في متصفح <b>سفاري</b> (Safari).</li><li>دوس زر المشاركة <b>⬆︎</b> اللي تحت.</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>دوس <b>إضافة</b>، وهتلاقي أيقونة Fingo Salon على الشاشة.</li></ol>', () => true, 'تمام');
     };
 })();
+
+// بعد ربط جهاز جديد بحساب الصالون (اسم المستخدم + كلمة المرور): دخول المدير مرة واحدة تلقائي من غير شاشة تانية
+(function () {
+    let n = 0; const iv = setInterval(() => {
+        n++;
+        try {
+            let t = 0; try { t = +localStorage.getItem('tb_first_login') || 0; } catch (e) { }
+            if (!t || Date.now() - t > 180000) { try { localStorage.removeItem('tb_first_login'); } catch (e) { } return clearInterval(iv); }
+            if (currentUser) { localStorage.removeItem('tb_first_login'); return clearInterval(iv); }
+            const u = !gateOn && cloudSynced && !startedVirgin && (appState.users || []).find(x => x.id === masterId() && x.passHash);
+            if (u) { clearInterval(iv); localStorage.removeItem('tb_first_login'); completeLogin(u); }
+            else if (n > 120) { clearInterval(iv); localStorage.removeItem('tb_first_login'); }
+        } catch (e) { clearInterval(iv); }
+    }, 500);
+})();
