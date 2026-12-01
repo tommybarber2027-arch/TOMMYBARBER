@@ -118,7 +118,7 @@
             if (prod && (existing ? existing.qty : 0) + 1 > stockAvail(prod.id)) { showToast('الكمية المتاحة من ' + prod.name + ' خلصت', 'error'); return; }
             if (existing) existing.qty += 1;
             else currentDraft.items.push(prod ? { itemId: item.id, name: item.name, category: PROD_CAT, price: Number(item.price), qty: 1, kind: 'product', cost: Number(prod.cost || 0), commPct: prodPct(prod) } : { itemId: item.id, name: item.name, category: item.category, price: Number(item.price), qty: 1 });
-            if (!existing && !prod) { const l = currentDraft.items[currentDraft.items.length - 1]; if (l && item.noComm) l.noComm = true; }
+            if (!existing && !prod) { const l = currentDraft.items[currentDraft.items.length - 1]; if (l && item.noComm) l.noComm = true; if (l && item.commPct !== undefined && item.commPct !== '' && item.commPct !== null) l.commPct = Number(item.commPct); }
             renderPOS();
         }
 
@@ -178,6 +178,31 @@
             appState.barbers.filter(b => isPerf(b) && !b.hidden && b.id !== selectedBarberId).forEach(b => opts.push(`<option value="${b.id}" ${cur === b.id ? 'selected' : ''}>عن طريق ${esc(b.name)}</option>`));
             return `<select onchange="setItemSeller('${it.itemId}', this.value)" style="margin-top:4px;background:#0f0d09;border:1px solid rgba(212,175,55,.35);color:#e8c355;border-radius:8px;padding:2px 6px;font-size:11px;max-width:170px">${opts.join('')}</select>`;
         }
+        // عمولة الخدمة بالإيد: مين نفّذها، نسبته، وعمولة البائع (مبلغ أو نسبة)
+        const svcCfgOpen = new Set();
+        function svcCfgBtn(it) {
+            if (selectedBarberId === SHOP) return '';
+            const open = svcCfgOpen.has(it.itemId), set = it.doerId || (it.doerPct !== undefined && it.doerPct !== '') || Number(it.sellVal || 0) > 0;
+            let h = `<button type="button" onclick="svcCfgToggle('${it.itemId}')" class="block text-[10px] ${set ? 'text-gold' : 'text-gray-400'} underline mt-0.5">${set ? '⚙ عمولة معدّلة' : '⚙ مين نفّذها / العمولة'}</button>`;
+            if (!open) return h;
+            const inv = selectedBarberId, st = 'background:#0f0d09;border:1px solid rgba(212,175,55,.35);color:#e8c355;border-radius:8px;padding:2px 6px;font-size:11px', diff = it.doerId && it.doerId !== inv;
+            const opts = [`<option value="" ${!it.doerId ? 'selected' : ''}>صاحب الفاتورة نفّذها</option>`].concat(appState.barbers.filter(b => !b.hidden && b.id !== inv && (isPerf(b) || b.role === 'assistant')).map(b => `<option value="${b.id}" ${it.doerId === b.id ? 'selected' : ''}>${esc(b.name)} (${esc(roleLabel(b.role))}) نفّذها</option>`)).join('');
+            h += `<div class="mt-1 space-y-1 p-2 rounded-lg border border-bordergold/50 bg-darkbg/60">
+                <select onchange="svcCfgSet('${it.itemId}','doerId',this.value)" style="${st};max-width:100%">${opts}</select>
+                <label class="flex items-center gap-1 text-[10px] text-gray-400">نسبة ${diff ? 'المنفّذ' : 'العمولة'} %<input type="number" min="0" max="100" value="${it.doerPct === undefined ? '' : it.doerPct}" placeholder="تلقائي" onchange="svcCfgSet('${it.itemId}','doerPct',this.value)" style="${st};width:64px"></label>
+                ${diff ? `<label class="flex items-center gap-1 text-[10px] text-gray-400">عمولة البائع<input type="number" min="0" value="${it.sellVal || ''}" placeholder="0" onchange="svcCfgSet('${it.itemId}','sellVal',this.value)" style="${st};width:64px"><select onchange="svcCfgSet('${it.itemId}','sellKind',this.value)" style="${st}"><option value="amt" ${it.sellKind !== 'pct' ? 'selected' : ''}>ج.م</option><option value="pct" ${it.sellKind === 'pct' ? 'selected' : ''}>%</option></select></label>` : ''}
+            </div>`;
+            return h;
+        }
+        function svcCfgToggle(id) { svcCfgOpen.has(id) ? svcCfgOpen.delete(id) : svcCfgOpen.add(id); renderInvoicePanel(); }
+        function svcCfgSet(id, k, v) {
+            const it = currentDraft.items.find(x => x.itemId === id); if (!it) return;
+            if (k === 'doerId') { if (v) it.doerId = v; else { delete it.doerId; delete it.sellVal; delete it.sellKind; } }
+            else if (k === 'doerPct') { if (v === '') delete it.doerPct; else it.doerPct = Math.min(100, Math.max(0, Number(v) || 0)); }
+            else if (k === 'sellVal') it.sellVal = Math.max(0, Number(v) || 0);
+            else if (k === 'sellKind') it.sellKind = v === 'pct' ? 'pct' : 'amt';
+            renderInvoicePanel();
+        }
         function setItemSeller(itemId, v) {
             const it = currentDraft.items.find(x => x.itemId === itemId); if (!it) return;
             if (v === 'inv') delete it.sellerId; else if (v === 'shop') it.sellerId = ''; else it.sellerId = v;
@@ -196,7 +221,7 @@
                 list.innerHTML = currentDraft.items.map(it => `
                     <div class="py-2.5 flex items-center justify-between text-xs">
                         <div class="space-y-1">
-                            <span class="font-bold text-white block">${it.name}</span>${it.kind === 'product' ? sellerSelect(it) : ''}
+                            <span class="font-bold text-white block">${it.name}</span>${it.kind === 'product' ? sellerSelect(it) : svcCfgBtn(it)}
                             <div class="flex items-center gap-2 text-[11px] text-gray-400">
                                 <span>${it.price} × قطعة</span>
                                 <div class="flex items-center gap-1.5 bg-darkbg border border-bordergold rounded-lg px-2 py-0.5">

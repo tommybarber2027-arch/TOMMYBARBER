@@ -76,11 +76,11 @@
                 const it = appState.catalog.find(x => x.id === itemId);
                 document.getElementById('edit-item-id').value = it.id;
                 document.getElementById('edit-item-name').value = it.name;
-                document.getElementById('edit-item-price').value = it.price; document.getElementById('edit-item-nocomm').checked = !!it.noComm;
+                document.getElementById('edit-item-price').value = it.price; document.getElementById('edit-item-nocomm').checked = !!it.noComm; document.getElementById('edit-item-commpct').value = (it.commPct === undefined || it.commPct === '' || it.commPct === null) ? '' : it.commPct;
             } else {
                 document.getElementById('edit-item-id').value = '';
                 document.getElementById('edit-item-name').value = '';
-                document.getElementById('edit-item-price').value = ''; document.getElementById('edit-item-nocomm').checked = false;
+                document.getElementById('edit-item-price').value = ''; document.getElementById('edit-item-nocomm').checked = false; document.getElementById('edit-item-commpct').value = '';
             }
             svcModalBtns();
             document.getElementById('item-modal').classList.remove('hidden');
@@ -104,8 +104,8 @@
             const category = document.getElementById('edit-item-cat').value;
             const name = document.getElementById('edit-item-name').value.trim();
             const price = Number(document.getElementById('edit-item-price').value);
-            const catObj = appState.categories.find(c => c.id === category), noComm = document.getElementById('edit-item-nocomm').checked;
-            if (id) { Object.assign(appState.catalog.find(x => x.id === id), { name, price, noComm }); logAudit(`تعديل خدمة: ${name}`); }
-            else { appState.catalog.push({ id: 's-' + Date.now(), category, name, price, noComm, icon: catObj?.icon || 'fa-scissors' }); logAudit(`إضافة خدمة: ${name}`); }
+            const catObj = appState.categories.find(c => c.id === category), noComm = document.getElementById('edit-item-nocomm').checked, cpv = document.getElementById('edit-item-commpct').value, commPct = cpv === '' ? '' : Math.min(100, Math.max(0, Number(cpv)));
+            if (id) { Object.assign(appState.catalog.find(x => x.id === id), { name, price, noComm, commPct }); logAudit(`تعديل خدمة: ${name}`); }
+            else { appState.catalog.push({ id: 's-' + Date.now(), category, name, price, noComm, commPct, icon: catObj?.icon || 'fa-scissors' }); logAudit(`إضافة خدمة: ${name}`); }
             saveState(); closeModal('item-modal'); renderAll(); showToast('تم حفظ الخدمة');
         }

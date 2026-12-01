@@ -60,20 +60,28 @@
                 if (it.kind !== 'product' || (it.sellerId !== undefined ? it.sellerId : inv.barberId) !== staff.id) return;
                 const lt = it.price * it.qty * invFactor(inv); prodSales += lt; prodComm += lt * (it.commPct !== undefined && it.commPct !== '' ? Number(it.commPct) : Number(appState.prodCommPct || 0)) / 100;
             }));
-            staffInvs.forEach(inv => {
-                inv.items.forEach(it => {
-                    if (it.category === 'cat_cafe') return;
-                    const lineTotal = it.price * it.qty * invFactor(inv);
-                    if (it.kind === 'product' || it.noComm) return;
-                    if (isCareCat(it.category)) careSales += lineTotal;
-                    else regularSales += lineTotal;
-                });
-            });
+            // الخدمات: العمولة لمن نفّذ (it.doerId وإلا صاحب الفاتورة). نسبة المنفذ: اللي اتكتبت بالإيد في الفاتورة (doerPct) ثم نسبة الخدمة نفسها (commPct) ثم نسبة الموظف حسب نظامه.
+            // ولو المنفّذ غير البائع: البائع ياخد مكافأة تقنيع بالإيد (sellKind: amt = مبلغ ثابت / pct = نسبة) من غير ما نفترض حاجة.
+            let sellComm = 0, regularComm = 0, careComm = 0;
+            const staffDefault = care => (payType === 'commission' || payType === 'both') ? (care ? (skinPct > 0 ? skinPct : pct) : pct) : 0;
+            filteredInvoices.forEach(inv => (inv.items || []).forEach(it => {
+                if (it.category === 'cat_cafe' || it.kind === 'product' || it.noComm) return;
+                const doer = it.doerId || inv.barberId, f = invFactor(inv), lineTotal = it.price * it.qty * f;
+                if (doer === staff.id) {
+                    const care = isCareCat(it.category);
+                    let p = (it.doerPct !== undefined && it.doerPct !== '' && it.doerPct !== null) ? Number(it.doerPct)
+                        : (it.commPct !== undefined && it.commPct !== '' && it.commPct !== null && (payType === 'commission' || payType === 'both')) ? Number(it.commPct) : staffDefault(care);
+                    if (payType === 'none') p = 0;
+                    if (care) { careSales += lineTotal; careComm += lineTotal * p / 100; } else { regularSales += lineTotal; regularComm += lineTotal * p / 100; }
+                }
+                if (it.doerId && it.doerId !== inv.barberId && inv.barberId === staff.id && payType !== 'none') {
+                    const v = Number(it.sellVal || 0);
+                    if (v > 0) sellComm += it.sellKind === 'pct' ? lineTotal * v / 100 : v * (it.qty || 1);
+                }
+            }));
 
             const totalSales = regularSales + careSales + prodSales;
-            const regularComm = (payType === 'salary' || payType === 'none') ? 0 : (regularSales * pct) / 100;
-            const careComm = (payType === 'salary' || payType === 'none') ? 0 : (careSales * (skinPct > 0 ? skinPct : pct)) / 100;
-            const totalComm = payType === 'none' ? 0 : Number((regularComm + careComm + prodComm).toFixed(2));
+            const totalComm = payType === 'none' ? 0 : Number((regularComm + careComm + prodComm + sellComm).toFixed(2));
 
             const dailyRate = baseSalary > 0 ? (baseSalary / 30) : 0;
             const absenceDeduction = Math.round(dailyRate * absentDays);
@@ -93,7 +101,7 @@
 
             return {
                 invCount: staffInvs.length, regularSales, careSales, totalSales, prodSales, prodComm: Number(prodComm.toFixed(2)),
-                regularComm: Number(regularComm.toFixed(2)), careComm: Number(careComm.toFixed(2)), totalComm,
+                sellComm: Number(sellComm.toFixed(2)), regularComm: Number(regularComm.toFixed(2)), careComm: Number(careComm.toFixed(2)), totalComm,
                 baseSalary, presentDays: att.present, absentDays, lateMinutes: att.lateMinutes,
                 chargeMinutes: att.chargeMinutes, workMinutes: att.workMinutes, lateDays: att.lateDays, lateHours,
                 absenceDeduction, lateDeduction, earlyDeduction, earlyMin, bonusTotal, penaltyTotal, totalTimeDeduction, netBaseSalary, advancesTotal, netPayable
