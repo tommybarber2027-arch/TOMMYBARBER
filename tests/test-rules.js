@@ -10,7 +10,7 @@ const H = { Authorization: 'Bearer owner' };
 const adminPut = (p, v) => fetch(url(p), { method: 'PUT', headers: H, body: JSON.stringify(v) });
 const as = async (auth, method, p, v) => { const r = await fetch(url(p, auth), { method, headers: H, body: v === undefined ? undefined : JSON.stringify(v) }); return r.ok ? 'ALLOW' : 'DENY'; };
 const setRules = async f => { const r = await fetch(`${B}/.settings/rules.json?ns=${NS}`, { method: 'PUT', headers: H, body: fs.readFileSync(f, 'utf8') }); if (!r.ok) throw new Error('rules rejected: ' + await r.text()); };
-const node = (ts, ver = 141, extra = {}) => Object.assign({ _ts: ts, appVer: ver, salonInfo: { name: 'x' } }, extra);
+const node = (ts, ver = 143, extra = {}) => Object.assign({ _ts: ts, _prev: 100, appVer: ver, salonInfo: { name: 'x' } }, extra);   // _prev 100 = built on the stored copy (stored _ts is 100 in most cases)
 const FUT = Date.now() + 30 * 864e5, PAST = Date.now() - 864e5;
 
 const cases = [
@@ -30,6 +30,9 @@ const cases = [
   ['salon: active, OLDER _ts', async () => { await adminPut('salons/u1', node(100)); await adminPut('signups/u1', { name: 'n', createdAt: 1, activeUntil: FUT }); }, () => as(SALON, 'PUT', 'salons/u1', node(50))],
   ['salon: expired (existing rule)', async () => { await adminPut('salons/u1', node(100)); await adminPut('signups/u1', { name: 'n', createdAt: 1, activeUntil: PAST }); }, () => as(SALON, 'PUT', 'salons/u1', node(200))],
   ['salon: another salon writes it', async () => { await adminPut('salons/u1', node(100)); await adminPut('signups/u1', { name: 'n', createdAt: 1, activeUntil: FUT }); }, () => as(OTHER, 'PUT', 'salons/u1', node(200))],
+  ['v8: CAS: built on an OLD cloud copy (_prev stale)', async () => adminPut('tommy_barber_v8', node(100)), () => as(OWNER, 'PUT', 'tommy_barber_v8', node(300, 143, { _prev: 90 }))],
+  ['v8: CAS: no _prev (build <=142)', async () => adminPut('tommy_barber_v8', node(100)), () => as(OWNER, 'PUT', 'tommy_barber_v8', { _ts: 300, appVer: 143 })],
+  ['salon: CAS: _prev stale', async () => { await adminPut('salons/u1', node(100)); await adminPut('signups/u1', { name: 'n', createdAt: 1, activeUntil: FUT }); }, () => as(SALON, 'PUT', 'salons/u1', node(300, 143, { _prev: 90 }))],
   ['salon: owner deletes salon', async () => adminPut('salons/u1', node(100)), () => as(OWNER, 'DELETE', 'salons/u1')],
   ['salon: owner multi-path delete', async () => { await adminPut('salons/u1', node(100)); await adminPut('signups/u1', { name: 'n', createdAt: 1 }); await adminPut('invoices_s/u1', { a: 1 }); }, () => as(OWNER, 'PATCH', '', { 'salons/u1': null, 'signups/u1': null, 'invoices_s/u1': null })],
   ['backups_s: salon writes snapshot', async () => adminPut('backups_s/u1', null), () => as(SALON, 'PUT', 'backups_s/u1/2026-12-01', node(1))],

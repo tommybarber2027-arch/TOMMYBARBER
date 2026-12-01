@@ -149,7 +149,7 @@
                 let discount = 0;
                 if (sum > b.total) discount = sum - b.total; else if (sum < b.total) items.push({ name: b.pkgName ? 'فرق الباكدج' : (b.type === 'عريس' ? 'باكدج العريس' : 'حجز'), price: b.total - sum, qty: 1, category: (appState.categories[0] || {}).id || 'cat_cut' });
                 const sub = items.reduce((t, i) => t + i.price * i.qty, 0), nextId = Math.max(appState.lastInvId || 0, appState.invoices.length ? Math.max(...appState.invoices.map(i => i.id)) : 0) + 1;
-                const inv = { id: nextId, date: getTodayISO(), time: getTimeStr(), barberId: b.barberId, barberName: b.barberName, clientName: b.clientName, clientPhone: b.phone, notes: 'من حجز ' + (b.notes || ''), paymentMethod: m, subtotal: sub, discount, total: b.total, prepaid: bkNet(b), cashierName: currentUser ? currentUser.displayName : '', shiftId: ensureShift().id, deleted: false, items };
+                const inv = { id: nextId, uid: invUid(), date: getTodayISO(), time: getTimeStr(), barberId: b.barberId, barberName: b.barberName, clientName: b.clientName, clientPhone: b.phone, notes: 'من حجز ' + (b.notes || ''), paymentMethod: m, subtotal: sub, discount, total: b.total, prepaid: bkNet(b), cashierName: currentUser ? currentUser.displayName : '', shiftId: ensureShift().id, deleted: false, items };
                 appState.invoices.unshift(inv); b.status = 'منفذ'; b.invId = nextId;
                 logAudit(`تنفيذ حجز ${b.clientName} وتحويله لفاتورة رقم ${nextId}`); saveState(); renderAll(); byId('ask-box')?.remove(); showToast('تم إنشاء الفاتورة رقم ' + nextId); openThermalReceipt(inv, false);
             }, 'نفّذ وأنشئ الفاتورة');

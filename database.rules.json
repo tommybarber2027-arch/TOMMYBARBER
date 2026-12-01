@@ -2,7 +2,7 @@
   "rules": {
     "tommy_barber_v8": {
       ".read": "auth != null && auth.token.email == 'salon@tommy.com'",
-      ".write": "auth != null && auth.token.email == 'salon@tommy.com' && newData.child('appVer').isNumber() && newData.child('appVer').val() >= (root.child('tommy_barber_cfg').child('minVer').exists() ? root.child('tommy_barber_cfg').child('minVer').val() : 52) && (!data.child('_ts').exists() || (newData.child('_ts').isNumber() && newData.child('_ts').val() >= data.child('_ts').val()))"
+      ".write": "auth != null && auth.token.email == 'salon@tommy.com' && newData.child('appVer').isNumber() && newData.child('appVer').val() >= (root.child('tommy_barber_cfg').child('minVer').exists() ? root.child('tommy_barber_cfg').child('minVer').val() : 52) && (!data.child('_ts').exists() || (newData.child('_ts').isNumber() && newData.child('_ts').val() >= data.child('_ts').val() && newData.child('_prev').val() == data.child('_ts').val()))"
     },
     "tommy_barber_exact_clone_v7": {
       ".read": "auth != null && auth.token.email == 'salon@tommy.com'",
@@ -15,7 +15,7 @@
     "salons": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "(auth != null && auth.token.email == 'salon@tommy.com' && !newData.exists()) || (auth != null && auth.uid === $uid && newData.child('appVer').isNumber() && newData.child('appVer').val() >= (root.child('tommy_barber_cfg').child('minVer').exists() ? root.child('tommy_barber_cfg').child('minVer').val() : 52) && (!data.exists() || root.child('signups').child($uid).child('activeUntil').val() > now) && (!data.child('_ts').exists() || (newData.child('_ts').isNumber() && newData.child('_ts').val() >= data.child('_ts').val())))"
+        ".write": "(auth != null && auth.token.email == 'salon@tommy.com' && !newData.exists()) || (auth != null && auth.uid === $uid && newData.child('appVer').isNumber() && newData.child('appVer').val() >= (root.child('tommy_barber_cfg').child('minVer').exists() ? root.child('tommy_barber_cfg').child('minVer').val() : 52) && (!data.exists() || root.child('signups').child($uid).child('activeUntil').val() > now) && (!data.child('_ts').exists() || (newData.child('_ts').isNumber() && newData.child('_ts').val() >= data.child('_ts').val() && newData.child('_prev').val() == data.child('_ts').val())))"
       }
     },
     "signups": {

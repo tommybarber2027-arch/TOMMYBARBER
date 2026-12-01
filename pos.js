@@ -230,7 +230,7 @@
             const lack = currentDraft.items.find(i => i.kind === 'product' && i.qty > stockAvail(i.itemId)); if (lack) { showToast('الكمية المتاحة من ' + lack.name + ' مش كفاية', 'error'); return; }
             stashFields();
             const subtotal = currentDraft.items.reduce((s, i) => s + (i.price * i.qty), 0);
-            const discount = Math.max(0, Number(currentDraft.discount) || 0);
+            const discount = Math.min(subtotal, Math.max(0, Number(currentDraft.discount) || 0));   // الخصم مايزيدش عن المجموع، وإلا التقارير بتحسب خصم أكبر من الفلوس اللي اتدفعت
             const total = Math.max(0, subtotal - discount);
             const isShop = selectedBarberId === SHOP, bId = isShop ? '' : selectedBarberId, barberName = isShop ? 'الصالون' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
             const clientName = document.getElementById('inv-client-name').value.trim();
@@ -260,7 +260,7 @@
             } else {
                 const nextId = Math.max(appState.lastInvId || 0, appState.invoices.length > 0 ? Math.max(...appState.invoices.map(i => i.id)) : 0) + 1;
                 savedInv = {
-                    id: nextId, date: getTodayISO(), time: getTimeStr(), barberId: bId, barberName,
+                    id: nextId, uid: invUid(), date: getTodayISO(), time: getTimeStr(), barberId: bId, barberName,
                     clientName, clientPhone, notes, paymentMethod: currentDraft.paymentMethod, subtotal, discount, total,
                     cashierName: currentUser ? currentUser.displayName : 'omar', shiftId: ensureShift().id, deleted: false, items: JSON.parse(JSON.stringify(currentDraft.items))
                 };

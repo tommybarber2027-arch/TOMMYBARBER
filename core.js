@@ -180,7 +180,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 142, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 143, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -194,6 +194,8 @@
         const getBase = () => { try { return Number(localStorage.getItem(LS_BASE)) || 0; } catch (e) { return 0; } };
         const setBase = t => { try { localStorage.setItem(LS_BASE, String(t || 0)); } catch (e) { } };
         // ختم وقت أي تعديل لازم يبقى أكبر من آخر نسخة شافها الجهاز، حتى لو ساعة الجهاز متأخرة. قواعد Firebase بترفض أي رفع _ts بتاعه أقدم من اللي في السحابة
+        // رقم مميز لكل فاتورة جديدة (غير رقم الفاتورة): بيفرّق بين فاتورتين خدوا نفس الرقم على جهازين
+        function invUid() { const a = new Uint8Array(6); try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < 6; i++) a[i] = Math.floor(Math.random() * 256); } return Date.now().toString(36) + Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
         const nextTs = () => Math.max(Date.now(), getBase() + 1, (Number(appState && appState._ts) || 0) + 1);
         let cloudOnline = false, quotaWarned = false;
         function setSyncUi() {
@@ -235,12 +237,23 @@
                 if ((Number(appState._ts) || 0) <= getBase()) { appState._ts = nextTs(); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) { } }
                 const snap = JSON.parse(JSON.stringify(appState)), ts = snap._ts;
                 snap.appVer = APP_BUILD;   // ختم النسخة: القواعد بترفض الكتابة من غير الرقم ده أو لو أقل من الحد الأدنى
+                // _prev = ختم نسخة السحابة اللي التعديل ده مبني عليها. القواعد بترفض الرفع لو السحابة اتغيّرت في النص (جهاز تاني رفع قبلنا بلحظة)، فمفيش جهاز يكتب فوق شغل جهاز تاني من غير ما يدمج
+                snap._prev = getBase();
                 cloudRef.set(snap).then(() => { pushDenied = false; setBase(ts); if ((appState._ts || 0) === ts) setDirty(false); setSyncUi(); }).catch(err => {
                     if (err && /permission/i.test(String(err.code || err.message || ''))) {
-                        const first = !pushDenied; pushDenied = true; setSyncUi();
-                        if (first) askBox('لازم تحدّث البرنامج', '<p class="text-gray-200 leading-relaxed text-xs">السحابة رفضت رفع التعديلات من الصفحة دي لأن نسخة البرنامج قديمة أو الربط اتقفل.<br>اقفل البرنامج وافتحه تاني (أو امسح الكاش / اعمل تحديث للصفحة). لو المشكلة فضلت كلّم الدعم.</p>', () => { try { location.reload(); } catch (e) { } }, 'تحديث الصفحة');
+                        // قبل ما نقول "حدّث البرنامج": نشوف هل الرفض سببه إن جهاز تاني سبقنا. ساعتها مستنيين نسخته تنزل وتندمج (onRemote) وبعدها نرفع تاني
+                        cloudRef.child('_ts').once('value').then(s => {
+                            const rts = Number(s.val()) || 0;
+                            if (rts === ts) { setBase(ts); if ((appState._ts || 0) === ts) setDirty(false); setSyncUi(); return; }   // الرفع بتاعنا كان وصل فعلاً
+                            if (rts !== getBase()) { setSyncUi(); return; }   // تعارض: هيتحل بالدمج أول ما نسخة السحابة توصل
+                            denied();
+                        }, denied);
                     }
                 });
+                function denied() {
+                        const first = !pushDenied; pushDenied = true; setSyncUi();
+                        if (first) askBox('لازم تحدّث البرنامج', '<p class="text-gray-200 leading-relaxed text-xs">السحابة رفضت رفع التعديلات من الصفحة دي لأن نسخة البرنامج قديمة أو الربط اتقفل.<br>اقفل البرنامج وافتحه تاني (أو امسح الكاش / اعمل تحديث للصفحة). لو المشكلة فضلت كلّم الدعم.</p>', () => { try { location.reload(); } catch (e) { } }, 'تحديث الصفحة');
+                }
             } catch (e) { }
         }
         function saveState(quiet) {
@@ -355,7 +368,21 @@
             else attachCloud();
         }
         // دمج نسختين لما الجهازين اتعدّلوا في نفس الوقت: بنضم العناصر من الطرفين (بالـ id) والأحدث بيكسب لو نفس العنصر
+        // جهازين عملوا فاتورة جديدة في نفس اللحظة (أو واحد كان أوفلاين) فالاتنين خدوا نفس الرقم. الدمج بالرقم كان بيرمي واحدة منهم.
+        // كل فاتورة جديدة ليها uid مميز: لو نفس الرقم وuid مختلف يبقى دول فاتورتين، فبنرقّم فاتورة الجهاز ده برقم جديد بدل ما تضيع
+        function renumberClashes(r, l) {
+            const ri = Array.isArray(r.invoices) ? r.invoices : [], li = Array.isArray(l.invoices) ? l.invoices : [];
+            const byId = new Map(ri.map(x => [String(x && x.id), x])); let top = Math.max(Number(r.lastInvId) || 0, Number(l.lastInvId) || 0, ...ri.map(x => Number(x && x.id) || 0), ...li.map(x => Number(x && x.id) || 0)), moved = [];
+            const out = li.map(x => {
+                const o = x && byId.get(String(x.id));
+                if (!o || !x.uid || !o.uid || o.uid === x.uid) return x;
+                const y = Object.assign({}, x, { id: ++top, renumberedFrom: x.id }); moved.push(x.id + '→' + y.id); return y;
+            });
+            return { l: moved.length ? Object.assign({}, l, { invoices: out, lastInvId: top }) : l, moved, top };
+        }
         function mergeStates(r, l) {
+            const rc = renumberClashes(r, l); l = rc.l;
+            if (rc.moved.length) { try { setTimeout(() => showToast('فاتورة اتعملت على جهازين بنفس الرقم، اترقّمت برقم جديد: ' + rc.moved.join('، '), 'error'), 800); } catch (e) { } }
             const lNew = (l._ts || 0) >= (r._ts || 0);
             const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
             const idArr = a => Array.isArray(a) && a.every(x => isObj(x) && x.id !== undefined);
@@ -368,7 +395,9 @@
                 if (isObj(rv) && isObj(lv)) { const o = {}; new Set([...Object.keys(rv), ...Object.keys(lv)]).forEach(k => { o[k] = mv(rv[k], lv[k]); }); return o; }
                 return lNew ? lv : rv;
             };
-            const m = mv(r, l); try { keepNewerCreds(m.users, r.users); keepNewerCreds(m.users, l.users); } catch (e) { } m._ts = Math.max(r._ts || 0, l._ts || 0) + 1; return m;
+            const m = mv(r, l); try { keepNewerCreds(m.users, r.users); keepNewerCreds(m.users, l.users); } catch (e) { } m._ts = Math.max(r._ts || 0, l._ts || 0) + 1;
+            m.lastInvId = Math.max(Number(r.lastInvId) || 0, Number(l.lastInvId) || 0, rc.top || 0);   // ترقيم الفواتير مايرجعش لورا بعد الدمج
+            return m;
         }
         function attachCloud() {
             // أول مرة المسار الجديد بيبقى فاضي: ننقل له بيانات المسار القديم مرة واحدة (مع حماية من رفع نسخة قديمة بالغلط)
@@ -392,7 +421,8 @@
                 if (isDirty()) {
                     if (rt === getBase()) { pushCloud(); return; }            // السحابة زي ما سيبناها، والتعديل بتاعنا بس -> نرفعه
                     const merged = mergeStates(remote, appState);              // الاتنين اتعدّلوا -> ندمج
-                    applyRemote(merged); saveState(); showToast('تم دمج تعديلات من جهاز تاني'); return;
+                    applyRemote(merged); setBase(rt);                          // الدمج مبني على نسخة السحابة rt: ده اللي لازم يتبعت في _prev
+                    saveState(); showToast('تم دمج تعديلات من جهاز تاني'); return;
                 }
                 const localInv = (appState.invoices || []).length, remoteInv = (remote.invoices || []).length;
                 if (first && localInv > 0 && remoteInv === 0) {
@@ -409,7 +439,8 @@
                 ...JSON.parse(JSON.stringify(defaultState)),
                 ...remote,
                 salonInfo: { ...defaultState.salonInfo, ...(remote.salonInfo || {}) },
-                users: remote.users || defaultState.users,
+                // نسخة سحابة ناقصة من غير مستخدمين: نفضل على المستخدمين اللي على الجهاز. قبل كده كانت بترجّع المستخدمين الافتراضيين (باسورد افتراضي) وممكن يترفعوا
+                users: (Array.isArray(remote.users) && remote.users.length) ? remote.users : ((Array.isArray(appState.users) && appState.users.some(u => u && u.passHash)) ? appState.users : defaultState.users),
                 barbers: remote.barbers || [],   // Firebase بيشيل المصفوفات الفاضية، فمانرجّعش بيانات تجريبية مكانها
                 clients: remote.clients || [],
                 attendanceRecords: remote.attendanceRecords || {},
