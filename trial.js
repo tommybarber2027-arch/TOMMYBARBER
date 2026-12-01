@@ -62,9 +62,8 @@ function wzNext() {
 function wzDone() { appState.salonMeta.setupDone = true; saveState(); document.getElementById('wz')?.remove(); try { renderAll(); } catch (e) { } }
 // بعد ربط جهاز جديد بالإيميل والباسورد: باسورد المدير جوه البرنامج بيتطابق مع الباسورد اللي كتبه (مهم بعد استرجاع الباسورد بالإيميل)
 function ownerPassSync() {
-    let f = ''; try { f = localStorage.getItem('tb_owner_sync'); } catch (e) { }
-    if (!f || !isNewSalon() || !cloudSynced) return;
-    try { localStorage.removeItem('tb_owner_sync'); const pw = localStorage.getItem('tb_sync_pass'), adm = (appState.users || []).find(u => u.id === masterId()); if (pw && adm && !checkUserPass(adm, pw)) { setUserPass(adm, pw); adm.mustChange = false; saveState(); } } catch (e) { }
+    // اتعطّلت: كانت بتغيّر باسورد المدير جوه البرنامج لباسورد الحساب أول ما يتربط جهاز جديد (وده كان بيغيّره على كل الأجهزة)
+    try { localStorage.removeItem('tb_owner_sync'); } catch (e) { }
 }
 function trTick() {
     try {
