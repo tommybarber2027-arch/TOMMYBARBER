@@ -36,7 +36,7 @@
         function factoryReset() {
             if (!isMaster(currentUser)) { showToast('المسح والتصفير للمدير الأساسي بس', 'error'); return; }
             if (!currentUser?.permissions?.settings) { showToast('غير مصرح لك بتنفيذ هذه العملية', 'error'); return; }
-            confirmDanger('ضبط المصنع: هيتمسح كل المعاملات والأرشيف وأسماء الحلاقين والعملاء والشركاء. هيفضل بس: الخدمات والأقسام، حساب المدير، وبيانات الصالون.', () => {
+            confirmDanger('ضبط المصنع: هيتمسح كل المعاملات والأرشيف وأسماء المصففين والعملاء والشركاء. هيفضل بس: الخدمات والأقسام، حساب المدير، وبيانات الصالون.', () => {
                 const keep = { catalog: appState.catalog, categories: appState.categories, products: appState.products, stockIn: appState.stockIn, prodCommPct: appState.prodCommPct, salonInfo: appState.salonInfo, salonMeta: appState.salonMeta, features: appState.features };
                 const fresh = JSON.parse(JSON.stringify(defaultState));
                 fresh.invoices = []; fresh.clients = []; fresh.advances = []; fresh.auditLogs = []; fresh.barbers = []; fresh.attendanceRecords = {};

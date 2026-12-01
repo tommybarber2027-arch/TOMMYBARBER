@@ -18,7 +18,7 @@ function qCatsByWork() {   // الأقسام الأكتر شغلاً الأول
     return (appState.categories || []).filter(c => c.id !== (typeof PROD_CAT !== 'undefined' ? PROD_CAT : '') && (appState.catalog || []).some(i => i.category === c.id && !i.hidden)).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
 }
 const qAvg = () => Number(appState.queueAvg) > 0 ? Number(appState.queueAvg) : 25;
-function qWorkers() {   // عدد الشغالين النهارده (اللي حاضر، ولو مفيش تسجيل حضور: كل الحلاقين)
+function qWorkers() {   // عدد الشغالين النهارده (اللي حاضر، ولو مفيش تسجيل حضور: كل المصففين)
     const all = (appState.barbers || []).filter(b => !b.hidden && (typeof isPerf !== 'function' || isPerf(b))), log = (appState.attendanceLog || {})[qDay()] || {};
     const pr = all.filter(b => log[b.id] && log[b.id].st === 'present' && !log[b.id].out);
     return Math.max(1, pr.length || (appState.chairMode ? chList().length : all.length));
@@ -78,7 +78,7 @@ function qCall(id) {
     const go = chair => { x.status = 'called'; x.chair = chair; x.calledAt = new Date().toISOString(); saveState(); renderQueue(); if (x.phone) qWa(x, 'call'); };
     const opts = (chairs.length ? chairs : bs.map(b => b.name)), I = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white';
     if (!opts.length) return go('');
-    askBox('نادِ على رقم ' + x.no + ' - ' + esc(x.name), `<label class="text-gray-400 text-xs">يدخل على ${chairs.length ? 'أنهي كرسي' : 'أنهي حلاق'}؟</label><select id="q-c" class="${I}">${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`, d => { go(d.querySelector('#q-c').value); }, 'نادِ');
+    askBox('نادِ على رقم ' + x.no + ' - ' + esc(x.name), `<label class="text-gray-400 text-xs">يدخل على ${chairs.length ? 'أنهي كرسي' : 'أنهي مصفف شعر'}؟</label><select id="q-c" class="${I}">${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`, d => { go(d.querySelector('#q-c').value); }, 'نادِ');
 }
 function qSet(id, st) { const x = qData().list.find(y => y.id === id); if (!x) return; x.status = st; saveState(); renderQueue(); }
 function qDel(id) { askConfirm('تشيله من الانتظار؟', () => { const q = qData(); q.list = q.list.filter(x => x.id !== id); saveState(); renderQueue(); }, 'شيله'); }

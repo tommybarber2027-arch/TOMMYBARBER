@@ -111,6 +111,7 @@ function suRenderList() {
 function suInitCard() {
     const el = document.getElementById('set-signups-card'); if (!el) return;
     const show = isMaster(currentUser) && cloudNode === CLOUD_NODE && !!cloudAuthed;
+    const pill = document.getElementById('set-pill-salons'); if (pill) pill.classList.toggle('hidden', !show);
     el.classList.toggle('hidden', !show); if (!show) return;
     if (!el.dataset.loaded) el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-400">العملاء اللي سجّلوا بأنفسهم في البرنامج.</p><button type="button" onclick="suRenderList()" class="w-full bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl">عرض القايمة</button>';
 }
@@ -127,3 +128,9 @@ function suAutoLogin() {
         else if (n > 60) { clearInterval(iv); try { localStorage.removeItem('tb_autologin'); } catch (e) { } }
     }, 300);
 }
+
+(function () {
+    const sp = window.showSettingsPanel; if (typeof sp !== 'function') return;
+    window.showSettingsPanel = showSettingsPanel = function (id) { const r = sp.apply(this, arguments); try { suInitCard(); if (id === 'salons') suRenderList(); } catch (e) { } return r; };
+    setInterval(() => { try { if (currentUser) suInitCard(); } catch (e) { } }, 4000);
+})();

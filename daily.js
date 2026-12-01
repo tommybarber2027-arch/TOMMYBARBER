@@ -37,7 +37,7 @@ function renderDaySummary() {
       ${G('شغل النهارده', [
         tile('إجمالي المبيعات', fmt(sales) + ' ج.م', 'text-gold'),
         tile('عدد الفواتير', fmt(invs.length), '', disc > 0 ? 'خصومات ' + fmt(disc) + ' ج.م' : ''),
-        tile('أكتر حلاق شغلاً', topBar ? nm(topBar[0]) : '—', '', topBar ? fmt(topBar[1]) + ' ج.م • ' + byN[topBar[0]] + ' فاتورة' : ''),
+        tile('أكتر مصفف شعر شغلاً', topBar ? nm(topBar[0]) : '—', '', topBar ? fmt(topBar[1]) + ' ج.م • ' + byN[topBar[0]] + ' فاتورة' : ''),
         tile('أكتر خدمة اتعملت', topSvc ? nm(topSvc[0]) : '—', '', topSvc ? topSvc[1].q + ' مرة' : ''),
         tile('أكتر منتج اتباع', topProd ? nm(topProd[0]) : '—', '', topProd ? 'اتباع ' + topProd[1].q + ' • ' + fmt(topProd[1].t) + ' ج.م' : 'مفيش مبيعات منتجات'),
         tile('الكاشير الأعلى', topCsh ? nm(topCsh[0]) : '—', '', topCsh ? topCsh[1] + ' فاتورة' : '')])}

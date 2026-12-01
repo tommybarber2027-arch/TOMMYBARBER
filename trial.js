@@ -33,7 +33,7 @@ function trOverlay() {
     if (g && g.dataset.k === (expired ? 'e' : 'p')) return; g && g.remove();
     g = document.createElement('div'); g.id = 'trial-lock'; g.dataset.k = expired ? 'e' : 'p'; g.className = 'fx-bg'; g.style.cssText = 'position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
     g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><h2 class="fx-h"><span class="fx-shim">${expired ? 'انتهى اشتراكك' : 'تم استلام طلبك ✓'}</span></h2>
-        <p class="text-gray-300 text-xs leading-relaxed" style="margin:0">${expired ? 'تواصل معانا لتجديد الاشتراك وكل بياناتك محفوظة.' : 'هنتواصل معاك على واتساب لتفعيل حسابك. أول ما نفعّله البرنامج هيفتح لوحده.'}</p>
+        <p class="text-gray-300 text-xs leading-relaxed" style="margin:0">${expired ? 'تواصل معانا لتجديد الاشتراك وكل بياناتك محفوظة.' : 'تم استلام طلبك. سنتواصل معك على الواتس لتفعيل حسابك، وأول ما نفعّله البرنامج هيفتح لوحده.'}</p>
         <a href="${trWaHref(expired ? 'عايز أجدد اشتراكي.' : 'سجّلت في البرنامج وعايز أفعّل حسابي.')}" target="_blank" rel="noopener" class="fx-btn" style="text-decoration:none;text-align:center">كلّمنا على واتساب</a>
         <button type="button" class="fx-link" onclick="logoutUser()">خروج</button></div>`;
     document.body.appendChild(g);
@@ -45,7 +45,7 @@ function wzRender() {
     let g = document.getElementById('wz'); if (!g) { g = document.createElement('div'); g.id = 'wz'; g.className = 'fx-bg'; g.style.cssText = 'position:fixed;inset:0;z-index:450;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto'; document.body.appendChild(g); }
     const dots = [0, 1, 2].map(i => `<i style="display:inline-block;width:${i === wzStep ? 22 : 8}px;height:8px;border-radius:9px;margin:0 3px;background:${i <= wzStep ? '#d4af37' : '#3a3322'};transition:.3s"></i>`).join('');
     let body = '';
-    if (wzStep === 0) body = `<h2 class="fx-h"><span class="fx-shim">الحلاقين</span></h2><textarea id="wz-b" class="fx-in" rows="5" placeholder="اسم كل حلاق في سطر"></textarea>`;
+    if (wzStep === 0) body = `<h2 class="fx-h"><span class="fx-shim">المصففين</span></h2><textarea id="wz-b" class="fx-in" rows="5" placeholder="اسم كل مصفف شعر في سطر"></textarea>`;
     else if (wzStep === 1) body = `<h2 class="fx-h"><span class="fx-shim">الأسعار</span></h2><div style="max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px">${(appState.catalog || []).map(s => `<div style="display:flex;gap:8px;align-items:center"><span class="text-gray-200 text-xs" style="flex:1;text-align:right">${esc(s.name)}</span><input data-wz-s="${esc(s.id)}" type="number" min="0" value="${Number(s.price) || 0}" class="fx-in" style="width:90px;padding:.45rem"></div>`).join('')}</div>`;
     else body = `<h2 class="fx-h"><span class="fx-shim">رابط الحجز أونلاين</span></h2><input class="fx-in" dir="ltr" readonly value="${bpLink()}" onclick="this.select()" style="font-size:12px">`;
     g.innerHTML = `<div class="fx-card text-center" style="margin:auto"><div>${dots}</div>${body}<button type="button" class="fx-btn" onclick="wzNext()">${wzStep === 2 ? 'ابدأ الشغل' : 'التالي'}</button><button type="button" class="fx-link" onclick="wzDone()">تخطي</button></div>`;

@@ -81,7 +81,7 @@
                 if (mins <= lead && mins > -15 && !seen[k]) {
                     seen[k] = now; ch = true;
                     const txt = mins >= 2 ? `ميعاده كمان ${Math.round(mins) >= 55 && lead === 60 ? 'ساعة' : Math.round(mins) + ' دقيقة'}` : 'ميعاده دلوقتي';
-                    alCard(`<b class="text-gold">تنبيه حجز</b><div class="al-row">العميل <b>${esc(b.clientName)}</b> ${txt} مع الحلاق <b>${esc(b.barberName || '-')}</b> (${bkTime12(b.time)})</div>`, k); alBeep();
+                    alCard(`<b class="text-gold">تنبيه حجز</b><div class="al-row">العميل <b>${esc(b.clientName)}</b> ${txt} مع المصفف <b>${esc(b.barberName || '-')}</b> (${bkTime12(b.time)})</div>`, k); alBeep();
                 }
             });
             if (ch) { Object.keys(seen).forEach(k => { if (now - seen[k] > 2 * 864e5) delete seen[k]; }); try { localStorage.setItem('tb_alerted', JSON.stringify(seen)); } catch (e) { } }

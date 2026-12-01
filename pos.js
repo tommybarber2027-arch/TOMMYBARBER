@@ -1,5 +1,5 @@
         // 1. POS
-        // ---- فاتورة مفتوحة لكل حلاق (زي ترابيزات المطعم) + "بدون حلاق" للمنتجات ----
+        // ---- فاتورة مفتوحة لكل مصفف شعر (زي ترابيزات المطعم) + "بدون مصفف شعر" للمنتجات ----
         const SHOP = '__shop', DRAFTS_KEY = 'tb_open_drafts_v1';
         let drafts = {}, editPrevKey = null, draftsInit = false;
         const newDraft = () => ({ items: [], paymentMethod: 'cash', discount: 0, name: '', phone: '', notes: '' });
@@ -63,7 +63,7 @@
                             <i class="fa-solid ${isSkin ? 'fa-spa' : 'fa-scissors'}"></i>
                         </div>
                         <span class="text-xs font-black ${isSel ? 'text-gold' : 'text-white'}">${b.name}</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full ${isSkin ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/50' : 'bg-darkbg text-gray-400'}">${isSkin ? 'بشرة / بيديكير' : 'حلاق'}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full ${isSkin ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/50' : 'bg-darkbg text-gray-400'}">${isSkin ? 'بشرة / بيديكير' : 'مصفف شعر'}</span>
                     </button>
                 `;
             }).join('');
@@ -187,7 +187,7 @@
             const nextId = editingInvoiceId || (appState.invoices.length > 0 ? Math.max(...appState.invoices.map(i => i.id)) + 1 : 1);
             const barberName = selectedBarberId === SHOP ? 'الصالون (بدون عمولة)' : (appState.barbers.find(b => b.id === selectedBarberId)?.name || '--');
             document.getElementById('inv-panel-title').textContent = editingInvoiceId ? `تعديل فاتورة رقم ${editingInvoiceId}` : `فاتورة جديدة رقم ${nextId}`;
-            document.getElementById('inv-panel-barber-name').textContent = selectedBarberId === SHOP ? barberName : `الحلاق: ${barberName}`;
+            document.getElementById('inv-panel-barber-name').textContent = selectedBarberId === SHOP ? barberName : `المصفف: ${barberName}`;
 
             const list = document.getElementById('inv-items-list');
             if (currentDraft.items.length === 0) {

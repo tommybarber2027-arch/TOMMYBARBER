@@ -160,7 +160,7 @@
 
         function exportReportsCSV() {
             const invs = getFilteredReportInvoices();
-            let csv = '\uFEFFرقم الفاتورة,التاريخ,الوقت,الحلاق,العميل,الدفع,الإجمالي,الكاشير\n';
+            let csv = '\uFEFFرقم الفاتورة,التاريخ,الوقت,المصفف,العميل,الدفع,الإجمالي,الكاشير\n';
             invs.forEach(i => { csv += `${i.id},${i.date},${i.time},"${i.barberName}","${i.clientName || ''}",${PAYLBL[i.paymentMethod] || i.paymentMethod},${i.total},"${i.cashierName || ''}"\n`; });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);

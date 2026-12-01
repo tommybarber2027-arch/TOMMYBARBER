@@ -1,4 +1,4 @@
-// مكتبة أيقونات Fingo: أيقونة مرسومة لكل خدمة + وجوه كرتونية للحلاقين بدل الأيقونات الافتراضية
+// مكتبة أيقونات Fingo: أيقونة مرسومة لكل خدمة + وجوه كرتونية للمصففين بدل الأيقونات الافتراضية
 const FI_S = 'stroke="#E8C660" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"', FI_F = 'fill="rgba(232,198,96,.16)"', FI_G = 'fill="#E8C660"';
 const FI_SVG = {
     hair: `<path ${FI_F} ${FI_S} d="M8 44C4 22 18 8 34 8c14 0 24 9 22 26-2-7-7-11-14-11-9 0-19 4-26 21z"/><path ${FI_S} fill="none" d="M18 30c4-8 12-13 22-12M14 38c5-9 14-15 26-14M26 12c6-1 12 1 17 5"/><path ${FI_G} d="M52 44l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>`,
@@ -61,7 +61,7 @@ function fiKey(name, kind, icon) {
 function fiSvg(key, s) { return `<svg viewBox="0 0 64 64" width="${s}" height="${s}" class="fi-ic" aria-hidden="true">${FI_SVG[key] || FI_SVG.scissors}</svg>`; }
 function fiTile(name, kind, s) { return `<span class="fi-tile" style="width:${s}px;height:${s}px">${fiSvg(fiKey(name, kind), Math.round(s * .66))}</span>`; }
 
-// وجوه الحلاقين الكرتونية
+// وجوه المصففين الكرتونية
 const FI_SKIN = ['#F2C9A0', '#E0A878', '#C68A5E', '#A9714A'], FI_HAIR = ['#1b1511', '#3a2a1c', '#0d0d0d', '#5a4028'], FI_SHIRT = ['#2b2b2b', '#e9e4d6', '#1c2a3a', '#3a1f1f'];
 function fiHash(s) { let h = 0; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 function fiAvatar(id, role, s) {

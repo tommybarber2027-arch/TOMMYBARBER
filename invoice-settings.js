@@ -47,7 +47,7 @@
             if (S.showPhone && phone) h += `<div dir="ltr" style="font-size:.92em;font-family:monospace">${esc(phone)}</div>`;
             h += `</div><div style="${dash}font-size:.92em">`;
             h += row(`فاتورة: #<b>${esc(inv.id)}</b>`, S.showDateTime ? `${esc(inv.date)} • ${esc(formatTime12(inv.time))}` : '');
-            if (S.showBarber || S.showClient) h += row(S.showBarber ? `الحلاق: <b>${esc(inv.barberName || '-')}</b>` : '', S.showClient ? `العميل: <b>${esc(inv.clientName || '-')}</b>` : '');
+            if (S.showBarber || S.showClient) h += row(S.showBarber ? `المصفف: <b>${esc(inv.barberName || '-')}</b>` : '', S.showClient ? `العميل: <b>${esc(inv.clientName || '-')}</b>` : '');
             if (S.showCashier && inv.cashierName) h += row(`الكاشير: <b>${esc(inv.cashierName)}</b>`, '');
             h += `</div><div style="${dash}">`;
             {   // البيان: مقسّم بأقسام، وكل بند: الاسم + (الكمية × السعر) + الإجمالي
