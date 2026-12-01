@@ -20,7 +20,7 @@ function signupHtml(msg) {
     const inp = 'fx-in';
     return `<div class="fx-card text-center">
         <svg class="app-logo fx-logo"><use href="#logo"/></svg><div class="fx-brand">${esc(APP_BRAND)}</div>
-        <h2 class="fx-h"><span class="fx-shim">✦ سجّل صالونك الآن ✦</span></h2>
+        <h2 class="fx-h"><span class="fx-shim">تسجيل حساب جديد</span></h2>
         <p id="su-msg" class="text-red-400 text-xs font-bold">${esc(msg || '')}</p>
         <select id="su-country" onchange="suCountryChanged()" class="${inp}">${SU_COUNTRIES.map(c => `<option>${c[0]}</option>`).join('')}</select>
         <div id="su-city-wrap">${suCityControl('مصر')}</div>
@@ -30,7 +30,7 @@ function signupHtml(msg) {
         <input id="su-email" type="email" inputmode="email" autocomplete="email" dir="ltr" maxlength="80" placeholder="الإيميل" class="${inp}">
         <input id="su-pw" type="password" autocomplete="new-password" dir="ltr" placeholder="كلمة المرور (6 على الأقل)" class="${inp}">
         <input id="su-pw2" type="password" autocomplete="new-password" dir="ltr" placeholder="أكّد كلمة المرور" class="${inp}">
-        <button type="button" id="su-go" onclick="suSubmit()" class="fx-btn">ابدأ الآن</button>
+        <button type="button" id="su-go" onclick="suSubmit()" class="fx-btn">تسجيل الحساب</button>
         <button type="button" onclick="gateRender('form')" class="fx-link">رجوع</button>
     </div>`;
 }
@@ -104,7 +104,7 @@ function suRenderList() {
         el.innerHTML = `<h3 class="text-sm font-black text-gold">الصالونات المسجّلة (${rows.length})</h3>` + (rows.length ? `<div class="flex flex-wrap gap-1.5">${Object.keys(gov).map(k => `<span class="px-2 py-0.5 rounded-full bg-darkbg border border-bordergold text-gray-300">${esc(k)} ${gov[k]}</span>`).join('')}</div>` + rows.map(r => {
             const d = new Date(r.createdAt || 0), st = suState(r);
             return `<div class="border-t border-bordergold/40 pt-2 space-y-1.5"><div class="flex items-start justify-between gap-2"><div><b class="text-white">${esc(r.name)}</b> <span class="text-gray-400">- ${esc(r.owner || '')}</span><div class="text-gray-400">${esc(r.country)} - ${esc(r.city)} • ${d.toLocaleDateString('en-GB')}</div><div dir="ltr" class="text-gray-300 text-left">${esc(r.email || '')}</div></div><a href="https://wa.me/${String(r.wa || '').replace(/[^0-9]/g, '')}" target="_blank" rel="noopener" dir="ltr" class="text-[#25D366] font-bold shrink-0">${esc(r.wa)}</a></div>
-            <div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><button class="${btn}" onclick="suActivate('${r.uid}',7)">أسبوع</button><button class="${btn}" onclick="suActivate('${r.uid}',30)">شهر</button><button class="${btn}" onclick="suActivate('${r.uid}',365)">سنة</button><button class="${btn}" onclick="suActivate('${r.uid}',-1)">دائم</button><button class="${btn} text-red-300" onclick="suActivate('${r.uid}',0)">إيقاف</button></div></div>`;
+            <div class="flex flex-wrap items-center gap-1.5"><b class="${st.c}">${st.t}</b><button class="${btn}" onclick="suActivate('${r.uid}',7)">أسبوع</button><button class="${btn}" onclick="suActivate('${r.uid}',30)">شهر</button><button class="${btn}" onclick="suActivate('${r.uid}',60)">شهرين</button><button class="${btn}" onclick="suActivate('${r.uid}',365)">سنة</button><button class="${btn}" onclick="suActivate('${r.uid}',-1)">دائم</button><button class="${btn} text-red-300" onclick="suActivate('${r.uid}',0)">إيقاف</button></div></div>`;
         }).join('') : '<p class="text-gray-500">لسه مفيش صالونات اتسجلت.</p>');
     }).catch(() => { el.innerHTML = '<h3 class="text-sm font-black text-gold">الصالونات المسجّلة</h3><p class="text-gray-500">مش قادر أقرا القايمة. اتأكد من نشر القواعد الجديدة.</p>'; });
 }
