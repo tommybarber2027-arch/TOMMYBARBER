@@ -128,7 +128,7 @@
             }, 'حفظ');
         }
         function buildShiftHtml(s) {
-            const S = getInvSettings(), si = appState.salonInfo || {}, st = shiftStats(s), name = ((S.title || '').trim() || si.name || 'TOMMY BARBER').toUpperCase();
+            const S = getInvSettings(), si = appState.salonInfo || {}, st = shiftStats(s), name = ((S.title || '').trim() || si.name || 'صالوني').toUpperCase();
             const fs = { sm: 10, md: 12, lg: 14 }[S.font] || 12, dash = 'border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;', closed = s.status === 'closed';
             const row = (a, b, x) => `<div style="display:flex;justify-content:space-between;gap:8px;${x || ''}"><span>${a}</span><span>${b}</span></div>`, tot = 'font-weight:900;border-top:1px solid #000;margin-top:3px;padding-top:3px';
             let h = `<div style="font-size:${fs}px;line-height:1.55;color:#000"><div style="text-align:center;${dash}"><div class="rec-salon-name" style="font-weight:900;font-size:1.4em">${esc(name)}</div><div style="font-weight:900">تقرير الشيفت رقم ${s.no}${closed ? '' : ' (مؤقت)'}</div></div>`;

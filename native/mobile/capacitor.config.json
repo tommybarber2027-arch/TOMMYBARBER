@@ -3,7 +3,7 @@
   "appName": "Fingo Salon",
   "webDir": "www",
   "server": {
-    "url": "https://tommybarber2027-arch.github.io/TOMMYBARBER/",
+    "url": "https://salon.fingosoft.com/",
     "cleartext": false,
     "androidScheme": "https"
   },

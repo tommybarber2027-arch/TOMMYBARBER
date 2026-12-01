@@ -29,7 +29,7 @@
         function buildReceiptHtml(inv, S, ov) {
             ov = ov || {};
             const si = appState.salonInfo || {};
-            const name = ((S.title || '').trim() || si.name || 'TOMMY BARBER').toUpperCase();
+            const name = ((S.title || '').trim() || si.name || 'صالوني').toUpperCase();
             const address = (S.address || '').trim() || si.address || '';
             const phone = (S.phone || '').trim() || si.phone || '';
             const payNums = ov.payNumbers != null ? ov.payNumbers : (si.paymentNumbers || '');
