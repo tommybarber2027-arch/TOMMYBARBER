@@ -172,7 +172,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 134, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 135, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -201,11 +201,13 @@
             if (isDirty()) { pushCloud(); showToast('جاري رفع التعديلات...'); return; }
             cloudRef.once('value').then(sn => { const r = sn.val(); if (r && (r._ts || 0) !== (appState._ts || 0) && !isDirty()) applyRemote(r); showToast('البيانات متزامنة ✓'); }).catch(() => showToast('تعذر الاتصال بالسحابة', 'error'));
         }
+        // جهاز عمره ما سحب بيانات الصالون من السحابة: بياناته المحلية افتراضية، فمايرفعش ومايدمجش، ياخد اللي في السحابة بس
+        function neverPulled() { try { return !localStorage.getItem('tb_pulled') && !(getBase() > 0); } catch (e) { return false; } }
         function pushCloud() {
             if (!cloudRef || !cloudSynced) return;
             if (typeof salonPushOk === 'function' && !salonPushOk()) return;   // صالون لسه متفعّلش أو انتهى اشتراكه: مفيش رفع
             // حماية من الرجوع لورا: جهاز جديد/متمسح مايرفعش حاجة على بيانات الصالون الأساسية قبل ما ياخد اللي في السحابة
-            if (startedVirgin && cloudNode === CLOUD_NODE) return;
+            if ((startedVirgin || neverPulled()) && cloudNode === CLOUD_NODE) return;
             // حماية تانية: قبل أي رفع نتأكد إن السحابة مش أحدث من اللي الجهاز شافه. لو أحدث، مانكتبش فوقها وننتظر تنزل ونندمج
             if (!pushCloud._ok) {
                 if (pushCloud._chk) return;
@@ -317,7 +319,7 @@
             const e = resolveLogin(user);
             if (!String(user || '').trim() || !p) { gateRender('form', 'اكتب اسم المستخدم وكلمة المرور'); return; }
             // جهاز عمره ما اتربط: بياناته تجريبية أو قديمة، فبنمسحها ونسحب بيانات الصالون من السحابة
-            if (!localStorage.getItem('tb_sync_email')) { try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
+            if (!localStorage.getItem('tb_sync_email')) { try { localStorage.removeItem('tb_pulled'); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
             localStorage.setItem('tb_sync_email', e); localStorage.setItem('tb_sync_pass', p); try { localStorage.setItem('tb_first_login', String(Date.now())); } catch (x) { } gateRender('check'); setTimeout(() => location.reload(), 200);
         }
         function gateAuthFail(err) {
@@ -372,7 +374,7 @@
             }, () => { cloudSynced = false; setSyncUi(); if (gateOn) gateRender('form', 'الجهاز مش مربوط. اكتب إيميل وباسورد الصالون.'); showToast('الجهاز مش مربوط بالسحابة (صلاحيات). فعّل الربط الآمن', 'error'); });
             function onRemote(remote, first) {
                 const rt = remote._ts || 0, lt = appState._ts || 0;
-                if (startedVirgin) { applyRemote(remote); return; }          // جهاز جديد/متمسح: ياخد اللي في السحابة ومايرفعش حاجة فوقها
+                if (startedVirgin || (neverPulled() && cloudNode === CLOUD_NODE)) { applyRemote(remote); return; }          // جهاز جديد/متمسح: ياخد اللي في السحابة ومايرفعش حاجة فوقها
                 if (rt === lt) { if (isDirty() && rt === getBase()) setDirty(false); setSyncUi(); return; }
                 if (isDirty()) {
                     if (rt === getBase()) { pushCloud(); return; }            // السحابة زي ما سيبناها، والتعديل بتاعنا بس -> نرفعه
@@ -389,7 +391,7 @@
             }
         }
         function applyRemote(remote) {
-            isApplyingRemote = true; const prevUsers = startedVirgin ? null : appState.users; startedVirgin = false;
+            isApplyingRemote = true; const prevUsers = (startedVirgin || neverPulled()) ? null : appState.users; startedVirgin = false; try { localStorage.setItem('tb_pulled', '1'); } catch (x) { }
             appState = {
                 ...JSON.parse(JSON.stringify(defaultState)),
                 ...remote,
