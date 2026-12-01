@@ -5,7 +5,14 @@
   "server": {
     "url": "https://salon.fingosoft.com/",
     "cleartext": false,
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": [
+      "salon.fingosoft.com",
+      "*.fingosoft.com",
+      "tommybarber2027-arch.github.io"
+    ]
   },
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false
+  }
 }
