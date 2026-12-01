@@ -163,7 +163,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 125, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 126, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -329,7 +329,7 @@
             const migrateOld = (first, n) => {
                 db.ref(OLD_NODE).once('value').then(s => {
                     const o = s.val();
-                    if (o) { try { onRemote(o, first); } catch (e) { console.error('migrate', e); } setDirty(true); pushCloud(); }
+                    if (o) { showToast('تنبيه: بيانات الصالون الحالية مش ظاهرة على السحابة. مفيش حاجة اترفعت، اتأكد من النت وافتح البرنامج تاني', 'error'); }   // اتعطّل النقل التلقائي من المسار القديم: كان ممكن يرفع بيانات قديمة فوق الجديدة
                     else if (!startedVirgin || first) saveState();
                 }, () => { if ((n || 0) < 5) setTimeout(() => migrateOld(first, (n || 0) + 1), 4000); else showToast('تعذر نقل البيانات للمسار الجديد. اتأكد من النت وافتح البرنامج تاني', 'error'); });
             };
