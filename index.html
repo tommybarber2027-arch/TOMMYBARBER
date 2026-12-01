@@ -13,10 +13,10 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="tailwind.css?v=105">
+    <link rel="stylesheet" href="tailwind.css?v=106">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="base.css?v=105">
-    <link rel="stylesheet" href="theme.css?v=105">
+    <link rel="stylesheet" href="base.css?v=106">
+    <link rel="stylesheet" href="theme.css?v=106">
 </head>
 <body class="min-h-screen flex flex-col selection:bg-gold selection:text-black overflow-x-hidden pb-16 lg:pb-0">
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="wa-ic" viewBox="0 0 24 24"><path fill="#fff" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol><linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b93b"/><stop offset="1" stop-color="#b8892b"/></linearGradient></defs><symbol id="logo" viewBox="0 0 360 468"><image href="fingo-gold.webp" x="0" y="0" width="360" height="468" style="opacity:var(--lg-g,1)"/><image href="fingo-ink.webp" x="0" y="0" width="360" height="468" style="opacity:var(--lg-i,0)"/></symbol></svg>
@@ -49,13 +49,9 @@
                     <button type="button" id="forgot-link" onclick="forgotPassword()" class="underline hover:text-gold">نسيت؟</button>
                 </div>
                 <button type="submit" class="fx-btn">دخول</button>
-<div id="dl-row" style="margin-top:12px">
-                    <div style="text-align:center;font-size:11px;color:#9a8f73;margin-bottom:8px">حمّل البرنامج على جهازك</div>
-                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-                        <a class="dl-b" href="downloads/Fingo-Salon.apk" download="Fingo-Salon.apk" aria-label="Android"><svg viewBox="0 0 24 24"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 003 0V19h2v3.5a1.5 1.5 0 003 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 002 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 003.5 8zm17 0A1.5 1.5 0 0019 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 0020.5 8zM15.53 2.16l1.3-1.3a.5.5 0 00-.7-.7l-1.48 1.48A5.9 5.9 0 0012 1c-.96 0-1.86.23-2.66.64L7.85.16a.5.5 0 00-.7.7l1.3 1.3A5.98 5.98 0 006 7h12a5.98 5.98 0 00-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg><span>أندرويد</span></a>
-                        <a class="dl-b" href="downloads/Fingo-Salon-Setup.exe" download="Fingo-Salon-Setup.exe" aria-label="Windows"><svg viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v6.7H3V5.5zm8.5-1.2L21 3v8.2h-9.5V4.3zM3 12.8h7.5v6.7L3 18.5v-5.7zm8.5 0H21V21l-9.5-1.3v-6.9z"/></svg><span>ويندوز</span></a>
-                        <a class="dl-b" href="#" onclick="dlIphone();return false" aria-label="iPhone"><svg viewBox="0 0 24 24"><path d="M16.37 12.6c-.03-2.5 2.04-3.7 2.13-3.76-1.16-1.7-2.97-1.93-3.61-1.96-1.54-.16-3 .9-3.78.9-.78 0-1.98-.88-3.25-.85-1.67.02-3.21.97-4.07 2.47-1.74 3.01-.44 7.47 1.25 9.92.83 1.2 1.82 2.55 3.12 2.5 1.25-.05 1.72-.81 3.24-.81 1.51 0 1.94.81 3.26.78 1.35-.02 2.2-1.22 3.02-2.43.95-1.39 1.34-2.74 1.37-2.81-.03-.01-2.62-1-2.68-3.95zM13.9 5.2c.69-.84 1.16-2 1.03-3.16-1 .04-2.2.66-2.92 1.5-.64.74-1.2 1.92-1.05 3.05 1.11.09 2.24-.56 2.94-1.39z"/></svg><span>آيفون</span></a>
-                    </div>
+<div id="dl-row" style="margin-top:14px;display:grid;gap:8px">
+                    <button type="button" class="dl-b" style="flex-direction:row;justify-content:center" onclick="gateOn=true;gateRender('signup');setTimeout(()=>{document.querySelectorAll('#link-gate button').forEach(x=>{if((x.getAttribute('onclick')||'').includes(&quot;gateRender('form')&quot;))x.setAttribute('onclick','gateHide()')})},0)">إنشاء حساب جديد</button>
+                    <button type="button" class="dl-b" style="flex-direction:row;justify-content:center" onclick="dlOpen()">تحميل التطبيق</button>
                 </div>
             </form>
             <div class="text-center space-y-2" style="border-top:1px solid rgba(212,175,55,.25);padding-top:16px">
@@ -63,7 +59,7 @@
                     <svg viewBox="0 0 24 24" style="width:26px;height:26px;fill:currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
                     تواصل معنا
                 </a>
-                <p class="text-[10px] text-gray-600"><span onclick="appCheckUpdate(false)" style="cursor:pointer;text-decoration:underline dotted">نسخة 12.9 ⟳</span> <a href="#" onclick="syncSetupDlg();return false" class="underline mr-2">الربط الآمن</a></p>
+                <p class="text-[10px] text-gray-600"><span onclick="appCheckUpdate(false)" style="cursor:pointer;text-decoration:underline dotted">نسخة 12.10 ⟳</span> <a href="#" onclick="syncSetupDlg();return false" class="underline mr-2">الربط الآمن</a></p>
             </div>
         </div>
     </div>
@@ -990,49 +986,49 @@
         </div>
     </div>
 
-<script defer src="core.js?v=105"></script>
-<script defer src="payroll.js?v=105"></script>
-<script defer src="pos.js?v=105"></script>
-<script defer src="invoices.js?v=105"></script>
-<script defer src="clients.js?v=105"></script>
-<script defer src="reports.js?v=105"></script>
-<script defer src="catalog.js?v=105"></script>
-<script defer src="products.js?v=105"></script>
-<script defer src="daily.js?v=105"></script>
-<script defer src="staff.js?v=105"></script>
-<script defer src="users-settings.js?v=105"></script>
-<script defer src="names.js?v=105"></script>
-<script defer src="invoice-settings.js?v=105"></script>
-<script defer src="data-tools.js?v=105"></script>
-<script defer src="attendance.js?v=105"></script>
-<script defer src="finance.js?v=105"></script>
-<script defer src="drawer.js?v=105"></script>
-<script defer src="bookings.js?v=105"></script>
-<script defer src="archive.js?v=105"></script>
-<script defer src="partners.js?v=105"></script>
-<script defer src="signup.js?v=105"></script>
-<script defer src="trial.js?v=105"></script>
-<script defer src="bookpage.js?v=105"></script>
-<script defer src="extras.js?v=105"></script>
-<script defer src="growth.js?v=105"></script>
-<script defer src="accounts.js?v=105"></script>
-<script defer src="wheel.js?v=105"></script>
-<script defer src="payments.js?v=105"></script>
-<script defer src="chairs.js?v=105"></script>
-<script defer src="ficons.js?v=105"></script>
-<script defer src="branches.js?v=105"></script>
-<script defer src="photos.js?v=105"></script>
-<script defer src="offers.js?v=105"></script>
-<script defer src="queue.js?v=105"></script>
-<script defer src="backup.js?v=105"></script>
-<script defer src="localbk.js?v=105"></script>
-<script defer src="keep.js?v=105"></script>
-<script defer src="update.js?v=105"></script>
-<script defer src="prodx.js?v=105"></script>
-<script defer src="app.js?v=105"></script>
-<script defer src="icons.js?v=105"></script>
-<script defer src="theme.js?v=105"></script>
-<script defer src="ui.js?v=105"></script>
+<script defer src="core.js?v=106"></script>
+<script defer src="payroll.js?v=106"></script>
+<script defer src="pos.js?v=106"></script>
+<script defer src="invoices.js?v=106"></script>
+<script defer src="clients.js?v=106"></script>
+<script defer src="reports.js?v=106"></script>
+<script defer src="catalog.js?v=106"></script>
+<script defer src="products.js?v=106"></script>
+<script defer src="daily.js?v=106"></script>
+<script defer src="staff.js?v=106"></script>
+<script defer src="users-settings.js?v=106"></script>
+<script defer src="names.js?v=106"></script>
+<script defer src="invoice-settings.js?v=106"></script>
+<script defer src="data-tools.js?v=106"></script>
+<script defer src="attendance.js?v=106"></script>
+<script defer src="finance.js?v=106"></script>
+<script defer src="drawer.js?v=106"></script>
+<script defer src="bookings.js?v=106"></script>
+<script defer src="archive.js?v=106"></script>
+<script defer src="partners.js?v=106"></script>
+<script defer src="signup.js?v=106"></script>
+<script defer src="trial.js?v=106"></script>
+<script defer src="bookpage.js?v=106"></script>
+<script defer src="extras.js?v=106"></script>
+<script defer src="growth.js?v=106"></script>
+<script defer src="accounts.js?v=106"></script>
+<script defer src="wheel.js?v=106"></script>
+<script defer src="payments.js?v=106"></script>
+<script defer src="chairs.js?v=106"></script>
+<script defer src="ficons.js?v=106"></script>
+<script defer src="branches.js?v=106"></script>
+<script defer src="photos.js?v=106"></script>
+<script defer src="offers.js?v=106"></script>
+<script defer src="queue.js?v=106"></script>
+<script defer src="backup.js?v=106"></script>
+<script defer src="localbk.js?v=106"></script>
+<script defer src="keep.js?v=106"></script>
+<script defer src="update.js?v=106"></script>
+<script defer src="prodx.js?v=106"></script>
+<script defer src="app.js?v=106"></script>
+<script defer src="icons.js?v=106"></script>
+<script defer src="theme.js?v=106"></script>
+<script defer src="ui.js?v=106"></script>
 <div id="foot-bar" class="hidden"></div>
 </body>
 </html>
