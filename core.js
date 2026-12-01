@@ -163,7 +163,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 126, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 127, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -195,6 +195,20 @@
         function pushCloud() {
             if (!cloudRef || !cloudSynced) return;
             if (typeof salonPushOk === 'function' && !salonPushOk()) return;   // صالون لسه متفعّلش أو انتهى اشتراكه: مفيش رفع
+            // حماية من الرجوع لورا: جهاز جديد/متمسح مايرفعش حاجة على بيانات الصالون الأساسية قبل ما ياخد اللي في السحابة
+            if (startedVirgin && cloudNode === CLOUD_NODE) return;
+            // حماية تانية: قبل أي رفع نتأكد إن السحابة مش أحدث من اللي الجهاز شافه. لو أحدث، مانكتبش فوقها وننتظر تنزل ونندمج
+            if (!pushCloud._ok) {
+                if (pushCloud._chk) return;
+                pushCloud._chk = true;
+                const go = () => { pushCloud._chk = false; pushCloud._ok = true; try { pushCloud(); } finally { pushCloud._ok = false; } };
+                cloudRef.child('_ts').once('value').then(s => {
+                    const rts = Number(s.val()) || 0;
+                    if (rts > (getBase() || 0) && rts !== (appState._ts || 0)) { pushCloud._chk = false; try { setSyncUi(); } catch (e) { } return; }
+                    go();
+                }, go);
+                return;
+            }
             try {
                 const snap = JSON.parse(JSON.stringify(appState)), ts = snap._ts;
                 snap.appVer = APP_BUILD;   // ختم النسخة: القواعد بترفض الكتابة من غير الرقم ده أو لو أقل من الحد الأدنى
