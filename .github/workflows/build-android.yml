@@ -15,10 +15,19 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - name: Build APK
         working-directory: native/mobile
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
+          # ثابت: كل النسخ بتتوقّع بنفس المفتاح، فالتحديث بيتسطّب فوق القديم من غير مسح. من غيره مانبنيش خالص
+          test -n "$KS_B64" || { echo "ANDROID_KEYSTORE_B64 secret is missing: refusing to build with a random key"; exit 1; }
+          mkdir -p ~/.android && echo "$KS_B64" | base64 -d > ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey >/dev/null
           npm install
           npx cap add android
           npx cap sync android
+          VC=$((1000 + GITHUB_RUN_NUMBER)); echo "VC=$VC" >> $GITHUB_ENV
+          sed -i "s/versionCode [0-9]*/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"1.0.$VC\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <application#' $M
           sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' $M
@@ -47,7 +56,8 @@ jobs:
           git checkout -B main origin/main
           mkdir -p downloads
           cp /tmp/dl/Fingo-Salon.apk downloads/Fingo-Salon.apk
-          git add downloads/Fingo-Salon.apk
+          echo "{\"code\":$VC,\"name\":\"1.0.$VC\",\"at\":\"$(date -u +%FT%TZ)\"}" > downloads/android-version.json   # التطبيق بيقرا الملف ده عشان يعرف إن فيه تحديث
+          git add downloads/Fingo-Salon.apk downloads/android-version.json
           git commit -m "Update Fingo-Salon.apk download" || echo "no change"
           for i in 1 2 3 4; do git push origin main && break || (git fetch origin main && git rebase origin/main); done
           gh api -X POST repos/${{ github.repository }}/pages/builds >/dev/null 2>&1 || true

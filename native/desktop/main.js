@@ -20,5 +20,27 @@ function create() {
   win.webContents.on('did-fail-load', (e, code, d, u, main) => { if (main) win.loadFile(path.join(__dirname, 'offline.html')); });
   win.webContents.setWindowOpenHandler(({ url }) => { if (!url.startsWith(URL_APP)) { shell.openExternal(url); return { action: 'deny' }; } return { action: 'allow' }; });
 }
+ipcMain.handle('tb:version', () => app.getVersion());
+
+// ===== تحديث البرنامج نفسه: أول ما يفتح (وكل 6 ساعات) بيشوف لو فيه نسخة أحدث على الموقع، ينزّلها في الخلفية ويسأل قبل ما يسطّبها فوق القديمة =====
+// النسخ بتتنشر في https://salon.fingosoft.com/downloads/ (latest.yml + Fingo-Salon-Setup.exe) من GitHub Actions. مفيش مسح للبرنامج ولا للبيانات
+function setupUpdates() {
+  let autoUpdater;
+  try { ({ autoUpdater } = require('electron-updater')); } catch (e) { return; }
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
+  let asked = false;
+  autoUpdater.on('update-downloaded', async info => {
+    if (asked) return; asked = true;
+    const w = BrowserWindow.getAllWindows()[0];
+    const r = await dialog.showMessageBox(w, { type: 'info', buttons: ['حدّث دلوقتي', 'بعدين'], defaultId: 0, cancelId: 1, title: 'تحديث Fingo Salon',
+      message: 'فيه نسخة جديدة من برنامج Fingo Salon (' + (info && info.version || '') + ')', detail: 'البرنامج هيقفل ويتحدّث ويفتح تاني لوحده في ثواني. بياناتك محفوظة ومش هتتمسح.\nلو اخترت "بعدين" هيتحدّث لوحده لما تقفل البرنامج.' });
+    if (r.response === 0) { setImmediate(() => autoUpdater.quitAndInstall(true, true)); } else asked = false;
+  });
+  autoUpdater.on('error', () => { });
+  const check = () => { try { autoUpdater.checkForUpdates().catch(() => { }); } catch (e) { } };
+  setTimeout(check, 8000); setInterval(check, 6 * 3600000);
+}
+
 const lock = app.requestSingleInstanceLock();
-if (!lock) app.quit(); else { app.whenReady().then(create); app.on('window-all-closed', () => app.quit()); }
+if (!lock) app.quit(); else { app.whenReady().then(() => { create(); setupUpdates(); }); app.on('window-all-closed', () => app.quit()); }
