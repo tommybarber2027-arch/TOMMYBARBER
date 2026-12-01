@@ -9,6 +9,46 @@ const lbGet = async k => { const d = await lbIdb(); return new Promise(res => { 
 const lbPut = async (k, v) => { const d = await lbIdb(); return new Promise((res, rej) => { const t = d.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
 const lbDel = async k => { const d = await lbIdb(); return new Promise(res => { const t = d.transaction('h', 'readwrite'); t.objectStore('h').delete(k); t.oncomplete = res; }); };
 const lbKey = () => 'dir';
+// ===== جسر التطبيق (كمبيوتر Electron / موبايل Capacitor): الكتابة في فولدر من غير أي إذن أو اختيار =====
+const lbNativeKind = () => window.tbNative ? 'desktop' : (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem ? 'mobile' : '');
+const LBN = {
+    desktop: {
+        label: async () => (await window.tbNative.dir()) || '',
+        write: (p, t) => window.tbNative.write(p, t),
+        list: async p => window.tbNative.list(p),
+        remove: p => window.tbNative.remove(p),
+        pick: async () => window.tbNative.pick()
+    },
+    mobile: {
+        dirs: ['DOCUMENTS', 'EXTERNAL', 'DATA'], cur: null,
+        label: async () => 'Documents/SalonBackup',
+        write: async function (p, t) {
+            const F = window.Capacitor.Plugins.Filesystem, tryDirs = this.cur ? [this.cur] : this.dirs; let err;
+            for (const d of tryDirs) { try { await F.writeFile({ path: 'SalonBackup/' + p, data: t, directory: d, encoding: 'utf8', recursive: true }); this.cur = d; return; } catch (e) { err = e; try { await F.requestPermissions(); } catch (e2) { } } }
+            throw err;
+        },
+        list: async function (p) { try { const r = await window.Capacitor.Plugins.Filesystem.readdir({ path: 'SalonBackup/' + p, directory: this.cur || 'DOCUMENTS' }); return (r.files || []).map(f => (f.name || f)); } catch (e) { return []; } },
+        remove: async function (p) { await window.Capacitor.Plugins.Filesystem.deleteFile({ path: 'SalonBackup/' + p, directory: this.cur || 'DOCUMENTS' }); },
+        pick: async () => null
+    }
+};
+class NativeDir {
+    constructor(kind, path, name) { this.k = LBN[kind]; this.kind = kind; this.path = path || ''; this.name = name || ''; }
+    _j(n) { return (this.path ? this.path + '/' : '') + n; }
+    async getDirectoryHandle(n) { return new NativeDir(this.kind, this._j(n), n); }
+    async getFileHandle(n) { const me = this; return { createWritable: async () => { let buf = ''; return { write: async t => { buf = t; }, close: async () => { await me.k.write(me._j(n), buf); } }; } }; }
+    async removeEntry(n) { await this.k.remove(this._j(n)); }
+    async *entries() { for (const n of await this.k.list(this.path)) yield [n, {}]; }
+    async queryPermission() { return 'granted'; }
+}
+async function lbNativeInit() {
+    const kind = lbNativeKind(); if (!kind) return false;
+    LB.native = kind; LB.dir = new NativeDir(kind, '', await LBN[kind].label()); LB.state = 'on'; lbSoon(true); return true;
+}
+async function lbNativePick() {
+    if (LB.native !== 'desktop') return; const r = await LBN.desktop.pick(); if (r) { LB.dir = new NativeDir('desktop', '', r); LB.map = null; lbSoon(true); lbRender(); showToast('اتغيّر فولدر النسخ الاحتياطي ✓'); }
+}
+
 async function lbPerm(h, ask) {
     try { let p = await h.queryPermission({ mode: 'readwrite' }); if (p === 'granted') return true; if (!ask) return false; p = await h.requestPermission({ mode: 'readwrite' }); return p === 'granted'; } catch (e) { return false; }
 }
@@ -18,6 +58,7 @@ async function lbWrite(dir, path, text) {
     await w.write(text); await w.close();
 }
 async function lbInit() {   // بيرجّع الفولدر المحفوظ (لو الإذن لسه ساري)
+    try { if (await lbNativeInit()) return; } catch (e) { LB.err = String(e && e.message || e); }
     if (!lbSupported()) { LB.state = 'unsupported'; return; }
     try {
         const h = await lbGet(lbKey()); if (!h) { LB.state = 'off'; return; }
@@ -69,7 +110,8 @@ function lbRender() {
     if (!c) { c = document.createElement('div'); c.id = 'lb-card'; c.className = 'bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs mt-3'; host.appendChild(c); }
     const I = 'px-3 py-2 rounded-xl border border-bordergold text-gray-200 font-bold text-xs';
     let st;
-    if (LB.state === 'unsupported') st = '<p class="text-amber-300 leading-relaxed">المتصفح ده مش بيدعم ده. افتح البرنامج من <b>كروم أو إيدج على الكمبيوتر</b>. (على الموبايل هتشتغل في التطبيق.)</p>';
+    if (LB.native) st = `<p class="text-emerald-300">شغّالة تلقائي ✓ بدون أي إذن</p><p class="text-gray-300">المكان: <b dir="ltr">${esc(LB.dir ? LB.dir.name : '')}</b></p><p class="text-gray-400">${LB.last ? 'آخر كتابة: ' + new Date(LB.last).toLocaleTimeString() + ' • فواتير اتكتبت في الجلسة دي: ' + LB.n : 'جاري الكتابة...'}</p>${LB.err ? '<p class="text-red-300">خطأ: ' + esc(LB.err) + '</p>' : ''}<div class="flex gap-2 flex-wrap"><button onclick="lbSoon(true)" class="${I}">اكتب كل شيء دلوقتي</button>${LB.native === 'desktop' ? `<button onclick="lbNativePick()" class="${I} bg-gold text-black">غيّر الفولدر</button>` : ''}</div>`;
+    else if (LB.state === 'unsupported') st = '<p class="text-amber-300 leading-relaxed">المتصفح ده مش بيدعم ده. افتح البرنامج من <b>كروم أو إيدج على الكمبيوتر</b>. (على الموبايل هتشتغل في التطبيق.)</p>';
     else if (LB.state === 'off') st = `<p class="text-gray-400">مش متفعّلة. اختار فولدر (مثلاً على فلاشة أو هارد تاني) مرة واحدة، وبعدها كل فاتورة بتتحفظ فيه لوحدها.</p><button onclick="lbPick()" class="${I} bg-gold text-black">اختار الفولدر</button>`;
     else if (LB.state === 'needperm') st = `<p class="text-amber-300 leading-relaxed">الفولدر: <b>${esc(LB.dir ? LB.dir.name : '')}</b>. المتصفح محتاج تأكيد الإذن في كل جلسة، دوس أي مكان في البرنامج أو الزر ده.</p><button onclick="lbReask()" class="${I}">فعّل الإذن</button>`;
     else st = `<p class="text-emerald-300">شغّالة ✓ الفولدر: <b>${esc(LB.dir ? LB.dir.name : '')}</b></p><p class="text-gray-400">${LB.last ? 'آخر كتابة: ' + new Date(LB.last).toLocaleTimeString() + ' • فواتير اتكتبت في الجلسة دي: ' + LB.n : 'جاري الكتابة...'}</p>${LB.err ? '<p class="text-red-300">خطأ: ' + esc(LB.err) + '</p>' : ''}<div class="flex gap-2 flex-wrap"><button onclick="lbSoon(true)" class="${I}">اكتب كل شيء دلوقتي</button><button onclick="lbPick()" class="${I}">غيّر الفولدر</button><button onclick="lbStop()" class="${I}">افصل</button></div>`;

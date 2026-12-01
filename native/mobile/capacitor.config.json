@@ -1,0 +1,11 @@
+{
+  "appId": "com.fingosoft.salon",
+  "appName": "Fingo Salon",
+  "webDir": "www",
+  "server": {
+    "url": "https://tommybarber2027-arch.github.io/tommybarber/",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": { "allowMixedContent": false }
+}

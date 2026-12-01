@@ -1,0 +1,17 @@
+{
+  "name": "fingo-salon",
+  "productName": "Fingo Salon",
+  "version": "1.0.0",
+  "description": "Fingo Salon - برنامج إدارة الصالون",
+  "main": "main.js",
+  "author": "Fingo Soft",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win --x64 --publish never" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.fingosoft.salon",
+    "productName": "Fingo Salon",
+    "files": ["main.js", "preload.js", "offline.html", "icon.png"],
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "language": "1025" }
+  }
+}
