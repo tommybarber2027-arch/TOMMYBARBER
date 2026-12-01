@@ -20,14 +20,17 @@ jobs:
         run: |
           # ثابت: كل النسخ بتتوقّع بنفس المفتاح، فالتحديث بيتسطّب فوق القديم من غير مسح. من غيره مانبنيش خالص
           test -n "$KS_B64" || { echo "ANDROID_KEYSTORE_B64 secret is missing: refusing to build with a random key"; exit 1; }
-          mkdir -p ~/.android && echo "$KS_B64" | base64 -d > ~/.android/debug.keystore
-          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey >/dev/null
+          KS="$RUNNER_TEMP/fingo-salon.keystore"; echo "KS=$KS" >> $GITHUB_ENV
+          echo "$KS_B64" | base64 -d > "$KS"
+          keytool -list -keystore "$KS" -storepass android -alias androiddebugkey >/dev/null
           npm install
           npx cap add android
           npx cap sync android
           VC=$((1000 + GITHUB_RUN_NUMBER)); echo "VC=$VC" >> $GITHUB_ENV
           sed -i "s/versionCode [0-9]*/versionCode $VC/; s/versionName \"[^\"]*\"/versionName \"1.0.$VC\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
+          # التوقيع صريح بالمفتاح الثابت (مش مفتاح الـ debug اللي Gradle بيعمله لوحده)
+          printf '\nandroid {\n  signingConfigs { fixed { storeFile file(System.getenv("KS")); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" } }\n  buildTypes { debug { signingConfig signingConfigs.fixed } }\n}\n' >> android/app/build.gradle
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <application#' $M
           sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' $M
@@ -41,6 +44,10 @@ jobs:
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           for i in 1 2 3; do ./gradlew assembleDebug --no-daemon --refresh-dependencies && break; echo "retry $i"; sleep 20; done; test -f app/build/outputs/apk/debug/app-debug.apk
+          # مانشرش أي APK مش متوقّع بالمفتاح الثابت (بصمته العامة هنا، مش سر)
+          AS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
+          $AS verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee /tmp/certs.txt
+          grep -qi "SHA-256 digest: 0bf67e6ae73bb2a35c5f7e07dac2cf006352e60028bdf09bb7f2e47491c8a6db" /tmp/certs.txt || { echo "APK is NOT signed with the fixed Fingo Salon key: refusing to publish"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: Fingo-Salon-Android
