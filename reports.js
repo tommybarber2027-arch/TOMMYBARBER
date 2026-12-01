@@ -56,7 +56,7 @@
 
             document.getElementById('rep-by-barber').innerHTML = barberRows.map(r => {
                 const barW = Math.round((r.sales / maxBarberSales) * 100);
-                const subLabel = r.sub || (r.payType === 'salary' ? 'راتب ثابت' : `(${r.pct || 0}%)`);
+                const subLabel = r.sub || (r.payType === 'salary' ? 'راتب ثابت' : r.payType === 'rent' ? 'إيجار كرسي' : `(${r.pct || 0}%)`);
                 return `
                     <div class="py-2.5 grid grid-cols-12 items-center gap-1">
                         <span class="col-span-3 font-bold text-white truncate">${r.name}</span>

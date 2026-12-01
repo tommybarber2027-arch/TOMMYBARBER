@@ -96,7 +96,7 @@
 
         function renderBarbersManage() {
             renderStaffFilters();
-            const typeNames = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة' };
+            const typeNames = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب ولا عمولة', rent: 'إيجار كرسي' };
             const activeInvs = appState.invoices.filter(i => !i.deleted && (i.date || '').startsWith(payrollMonth));
             let sumBase = 0, sumComms = 0, sumNet = 0;
             appState.barbers.forEach(s => { const c = calculateStaffPayroll(s, activeInvs); sumBase += c.netBaseSalary; sumComms += c.totalComm; sumNet += c.netPayable; });
@@ -126,9 +126,10 @@
                             <div class="flex flex-col gap-1.5"><button onclick="openBarberModal('${b.id}')" class="px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg hover:border-gold text-xs font-bold text-gray-300">تعديل</button><button onclick="printStatement('${b.id}')" class="px-3 py-1.5 rounded-xl border border-gold/40 bg-golddark text-gold hover:bg-gold hover:text-black text-xs font-bold transition">كشف حساب</button><button onclick="toggleBarberHidden('${b.id}')" class="px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg text-gray-300 hover:border-gold text-xs font-bold">${b.hidden ? 'إظهار' : 'إخفاء'}</button><button onclick="deleteBarber('${b.id}')" class="px-3 py-1.5 rounded-xl border border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-900/50 text-xs font-bold">حذف</button></div>
                         </div>
                         <div class="space-y-1.5 text-xs border-t border-bordergold/50 pt-2.5">
-                            ${pt !== 'commission' ? `<div class="flex justify-between"><span class="text-gray-400">الراتب الثابت (بعد الغياب والتأخير):</span><span class="font-bold text-white">${fmt(calc.netBaseSalary)} ج.م</span></div>` : ''}
-                            ${pt !== 'salary' ? `<div class="flex justify-between"><span class="text-gray-400">عمولة الشغل (${b.commissionPct || 0}%):</span><span class="font-bold text-gold">${fmt(calc.regularComm)} ج.م</span></div>` : ''}
-                            <div class="flex justify-between"><span class="text-gray-400">عمولة البشرة والعناية (${b.skinPct || 0}%):</span><span class="font-bold text-gold">${fmt(calc.careComm)} ج.م</span></div>
+                            ${pt === 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">إيراده (${calc.rentDays} يوم شغل):</span><span class="font-bold text-white">${fmt(calc.regularSales + calc.careSales)} ج.م</span></div><div class="flex justify-between"><span class="text-gray-400">حصة الصالون (إيجار الكرسي):</span><span class="font-bold text-red-300">${fmt(calc.rentShare)} ج.م</span></div>${calc.rentOwed > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عليه للصالون (إيراده أقل من الإيجار):</span><span class="font-bold text-red-400">${fmt(calc.rentOwed)} ج.م</span></div>` : ''}` : ''}
+                            ${pt !== 'commission' && pt !== 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">الراتب الثابت (بعد الغياب والتأخير):</span><span class="font-bold text-white">${fmt(calc.netBaseSalary)} ج.م</span></div>` : ''}
+                            ${pt !== 'salary' && pt !== 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">عمولة الشغل (${b.commissionPct || 0}%):</span><span class="font-bold text-gold">${fmt(calc.regularComm)} ج.م</span></div>` : ''}
+                            ${pt !== 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">عمولة البشرة والعناية (${b.skinPct || 0}%):</span><span class="font-bold text-gold">${fmt(calc.careComm)} ج.م</span></div>` : ''}
                             ${calc.prodSales > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة المنتجات (مبيعات ${fmt(calc.prodSales)}):</span><span class="font-bold text-gold">${fmt(calc.prodComm)} ج.م</span></div>` : ''}
                             <div class="flex justify-between border-t border-bordergold pt-2 text-sm">
                                 <span class="font-black text-white">صافي الباقي له:</span>
@@ -143,8 +144,9 @@
 
         function toggleBarberPayFields() {
             const pt = document.getElementById('edit-barber-paytype').value;
-            document.getElementById('barber-salary-wrap').classList.toggle('hidden', pt === 'commission' || pt === 'none');
-            document.getElementById('barber-pct-wrap').classList.toggle('hidden', pt === 'salary' || pt === 'none');
+            document.getElementById('barber-salary-wrap').classList.toggle('hidden', pt === 'commission' || pt === 'none' || pt === 'rent');
+            document.getElementById('barber-pct-wrap').classList.toggle('hidden', pt === 'salary' || pt === 'none' || pt === 'rent');
+            document.getElementById('barber-rent-wrap').classList.toggle('hidden', pt !== 'rent');
         }
 
         function toggleOwnerWorks() { const w = document.getElementById('owner-works-wrap'); if (w) w.classList.toggle('hidden', document.getElementById('edit-barber-role').value !== 'owner'); }
@@ -168,6 +170,7 @@
             document.getElementById('edit-barber-shift-end').value = bb?.shiftEnd || '22:00';
             document.getElementById('edit-barber-grace').value = bb?.graceMinutes ?? 15;
             document.getElementById('edit-barber-works').checked = !bb || bb.works !== false; toggleOwnerWorks();
+            document.getElementById('edit-barber-rentmode').value = bb?.rentMode || 'pct'; document.getElementById('edit-barber-rentpct').value = bb?.rentPct ?? 50; document.getElementById('edit-barber-rentdaily').value = bb?.rentDaily || 0;
             toggleBarberPayFields();
             document.getElementById('edit-barber-att').checked = !bb || bb.att !== false; toggleBarberAtt();
             document.getElementById('barber-modal').classList.remove('hidden');
@@ -182,8 +185,8 @@
             const phone2 = document.getElementById('edit-barber-phone2').value.trim();
             const role = document.getElementById('edit-barber-role').value;
             const payType = document.getElementById('edit-barber-paytype').value;
-            const baseSalary = (payType === 'commission' || payType === 'none') ? 0 : (Number(document.getElementById('edit-barber-salary').value) || 0);
-            const commissionPct = (payType === 'salary' || payType === 'none') ? 0 : (Number(document.getElementById('edit-barber-pct').value) || 0);
+            const baseSalary = (payType === 'commission' || payType === 'none' || payType === 'rent') ? 0 : (Number(document.getElementById('edit-barber-salary').value) || 0);
+            const commissionPct = (payType === 'salary' || payType === 'none' || payType === 'rent') ? 0 : (Number(document.getElementById('edit-barber-pct').value) || 0);
             const skinPct = Number(document.getElementById('edit-barber-skinpct').value) || 0;
             const shiftStart = document.getElementById('edit-barber-shift').value || '12:00';
             const lateHourRate = Number(document.getElementById('edit-barber-late-rate').value) || 0;
@@ -192,7 +195,7 @@
             const duplicateStaff = appState.barbers.find(b => b.id !== id && b.phone1 === phone1);
             if (duplicateStaff) { showToast(`رقم التليفون مسجل مسبقاً للموظف: ${duplicateStaff.name}`, 'error'); return; }
 
-            const payload = { att: document.getElementById('edit-barber-att').checked, works: role === 'owner' ? document.getElementById('edit-barber-works').checked : undefined, name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0) };
+            const payload = { rentMode: document.getElementById('edit-barber-rentmode').value, rentPct: Math.min(100, Math.max(0, Number(document.getElementById('edit-barber-rentpct').value) || 0)), rentDaily: Math.max(0, Number(document.getElementById('edit-barber-rentdaily').value) || 0), att: document.getElementById('edit-barber-att').checked, works: role === 'owner' ? document.getElementById('edit-barber-works').checked : undefined, name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0) };
             if (id) { Object.assign(appState.barbers.find(x => x.id === id), payload); appState.invoices.forEach(i => { if (i.barberId === id) i.barberName = name; }); (appState.advances || []).forEach(a => { if (a.staffId === id) a.staffName = name; }); logAudit(`تعديل بيانات الموظف: ${name}`); }
             else { appState.barbers.push({ id: 'b-' + Date.now(), ...payload }); logAudit(`إضافة موظف جديد: ${name}`); }
             saveState(); closeModal('barber-modal'); renderAll(); showToast('تم حفظ بيانات الموظف');
