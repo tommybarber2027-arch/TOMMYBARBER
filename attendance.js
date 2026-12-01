@@ -4,7 +4,7 @@
         const _p2 = n => String(n).padStart(2, '0');
         const nowHM = () => { const d = new Date(); return _p2(d.getHours()) + ':' + _p2(d.getMinutes()); };
         const fmtHM = t => { if (!t) return '--'; const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
-        const attStaff = () => appState.barbers.filter(b => !b.hidden);
+        const attStaff = () => appState.barbers.filter(b => !b.hidden && b.att !== false);
         function attRec(id, create) {
             appState.attendanceLog = appState.attendanceLog || {};
             const day = appState.attendanceLog[attDay] = appState.attendanceLog[attDay] || {};

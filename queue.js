@@ -20,7 +20,7 @@ function qCatsByWork() {   // الأقسام الأكتر شغلاً الأول
 const qAvg = () => Number(appState.queueAvg) > 0 ? Number(appState.queueAvg) : 25;
 function qWorkers() {   // عدد الشغالين النهارده (اللي حاضر، ولو مفيش تسجيل حضور: كل المصففين)
     const all = (appState.barbers || []).filter(b => !b.hidden && (typeof isPerf !== 'function' || isPerf(b))), log = (appState.attendanceLog || {})[qDay()] || {};
-    const pr = all.filter(b => log[b.id] && log[b.id].st === 'present' && !log[b.id].out);
+    const pr = all.filter(b => b.att === false || (log[b.id] && log[b.id].st === 'present' && !log[b.id].out));
     return Math.max(1, pr.length || (appState.chairMode ? chList().length : all.length));
 }
 const qActive = q => q.list.filter(x => x.status === 'wait');

@@ -21,7 +21,7 @@ function renderDaySummary() {
     const exp = (appState.finExpenses || []).filter(e => e.date === today && !e.draw).reduce((s, e) => s + Number(e.amount || 0), 0);
     const advs = (appState.finAdv || []).concat(appState.advances || []).filter(a => a.date === today), adv = advs.reduce((s, a) => s + Number(a.amount || 0), 0);
     const adj = (appState.payAdj || []).filter(a => a.date === today), bonus = adj.filter(a => a.kind === 'bonus').reduce((s, a) => s + Number(a.amount), 0), pen = adj.filter(a => a.kind === 'penalty').reduce((s, a) => s + Number(a.amount), 0);
-    const log = (appState.attendanceLog || {})[today] || {}, staff = (appState.barbers || []).filter(b => !b.hidden);
+    const log = (appState.attendanceLog || {})[today] || {}, staff = (appState.barbers || []).filter(b => !b.hidden && b.att !== false);
     let present = 0, absent = 0, late = 0, early = 0; const names = { absent: [], late: [], early: [] };
     staff.forEach(b => { const r = log[b.id]; if (!r) return; if (r.st === 'absent') { absent++; names.absent.push(b.name); return; } if (r.st !== 'present') return; present++;
         if (r.in && chargeMin(calcLateMinutes(b.shiftStart || '12:00', r.in), b) > 0) { late++; names.late.push(b.name); }

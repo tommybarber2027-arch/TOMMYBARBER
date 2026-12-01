@@ -41,16 +41,17 @@
             showToast(`تم تسجيل انصراف ${staff?.name} الساعة ${now12}`);
         }
 
+        function toggleBarberAtt() { const w = document.getElementById('barber-att-fields'); if (w) w.style.display = document.getElementById('edit-barber-att').checked ? '' : 'none'; }
         function renderAttendanceSection() {
             const today = getTodayISO();
             document.getElementById('att-page-date').textContent = today;
             const todayMap = (appState.attendanceRecords && appState.attendanceRecords[today]) || {};
-            const vals = appState.barbers.map(b => ({ b, r: todayMap[b.id] })), cnt = f => vals.filter(x => f(x.r || {}, x.b)).length;
+            const vals = appState.barbers.filter(b => b.att !== false).map(b => ({ b, r: todayMap[b.id] })), cnt = f => vals.filter(x => f(x.r || {}, x.b)).length;
             const nP = cnt(r => r.status === 'present'), nA = cnt(r => r.status === 'absent'), nV = cnt(r => r.status === 'leave'), nL = cnt((r, b) => r.status === 'present' && (r.lateMinutes || 0) > graceOf(b)), nW = vals.length - nP - nA - nV;
             const chip = (c, t, n) => `<span class="px-3 py-1 rounded-full border ${c}">${t} ${n}</span>`;
             document.getElementById('att-summary').innerHTML = chip('bg-emerald-950/60 border-emerald-800 text-emerald-300', 'حاضر', nP) + chip('bg-red-950/60 border-red-900 text-red-300', 'غايب', nA) + chip('bg-sky-950/60 border-sky-800 text-sky-300', 'إجازة', nV) + chip('bg-amber-950/50 border-amber-800 text-amber-300', 'متأخر بعد السماح', nL) + chip('bg-darkbg border-bordergold text-gray-300', 'لسه ما سجّلش', nW);
 
-            document.getElementById('attendance-daily-cards').innerHTML = appState.barbers.map(b => {
+            document.getElementById('attendance-daily-cards').innerHTML = appState.barbers.filter(b => b.att !== false).map(b => {
                 const rec = todayMap[b.id], st = rec?.status, pres = st === 'present', abs = st === 'absent', lv = st === 'leave';
                 const bd = pres ? 'border-emerald-700/70' : abs ? 'border-red-800/70' : lv ? 'border-sky-800/70' : 'border-bordergold';
                 const act = (js, cls, txt) => `<button type="button" onclick="${js}" class="flex-1 py-2.5 rounded-xl text-xs font-black transition ${cls}">${txt}</button>`;
@@ -71,7 +72,7 @@
 
 
             const activeInvs = appState.invoices.filter(i => !i.deleted && (i.date || '').startsWith(payrollMonth));
-            document.getElementById('attendance-report-tbody').innerHTML = appState.barbers.map(b => {
+            document.getElementById('attendance-report-tbody').innerHTML = appState.barbers.filter(b => b.att !== false).map(b => {
                 const c = calculateStaffPayroll(b, activeInvs);
                 return `
                     <tr class="hover:bg-white/[0.02]">
@@ -168,6 +169,7 @@
             document.getElementById('edit-barber-grace').value = bb?.graceMinutes ?? 15;
             document.getElementById('edit-barber-works').checked = !bb || bb.works !== false; toggleOwnerWorks();
             toggleBarberPayFields();
+            document.getElementById('edit-barber-att').checked = !bb || bb.att !== false; toggleBarberAtt();
             document.getElementById('barber-modal').classList.remove('hidden');
         }
 
@@ -190,7 +192,7 @@
             const duplicateStaff = appState.barbers.find(b => b.id !== id && b.phone1 === phone1);
             if (duplicateStaff) { showToast(`رقم التليفون مسجل مسبقاً للموظف: ${duplicateStaff.name}`, 'error'); return; }
 
-            const payload = { works: role === 'owner' ? document.getElementById('edit-barber-works').checked : undefined, name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0) };
+            const payload = { att: document.getElementById('edit-barber-att').checked, works: role === 'owner' ? document.getElementById('edit-barber-works').checked : undefined, name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0) };
             if (id) { Object.assign(appState.barbers.find(x => x.id === id), payload); appState.invoices.forEach(i => { if (i.barberId === id) i.barberName = name; }); (appState.advances || []).forEach(a => { if (a.staffId === id) a.staffName = name; }); logAudit(`تعديل بيانات الموظف: ${name}`); }
             else { appState.barbers.push({ id: 'b-' + Date.now(), ...payload }); logAudit(`إضافة موظف جديد: ${name}`); }
             saveState(); closeModal('barber-modal'); renderAll(); showToast('تم حفظ بيانات الموظف');
