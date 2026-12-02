@@ -210,7 +210,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 153, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 154, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -780,7 +780,8 @@
             const cb = document.getElementById('perm-partners'), lb = cb && cb.closest('label'); if (lb) lb.classList.toggle('hidden', !on);
             const o = document.querySelector('#edit-user-role option[value="شريك"]'); if (o) { o.hidden = !on; o.disabled = !on && o.value !== document.getElementById('edit-user-role').value; }
             const rc = document.getElementById('set-pt-reset-card'); if (rc) rc.classList.toggle('hidden', !on);
-            renderFeatureCard(); try { suInitCard(); } catch (e) { }
+            try { applyFeat(); } catch (e) { }
+            renderFeatureCard();
         }
         function renderFeatureCard() {
             const el = document.getElementById('set-feat-card'); if (!el) return;

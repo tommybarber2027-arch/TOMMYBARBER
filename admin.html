@@ -77,17 +77,50 @@ function load(){return db.ref('signups').once('value').then(s=>{DATA=s.val()||{}
 function render(){
   const par=parentsMap(),all=Object.keys(DATA).map(k=>Object.assign({uid:k},DATA[k])),mains=all.filter(r=>!par[r.uid]),nb=all.length-mains.length;
   const cnt=k=>mains.filter(r=>state(r).k===k).length;
-  $('stats').innerHTML=[['الصالونات',mains.length],['مفعّلة',cnt('on')],['مستنية التفعيل',cnt('wait')],['الفروع',nb]].map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+  $('stats').innerHTML=[['الصالونات',mains.length],['مفعّلة',cnt('on')],['مستنية التفعيل',cnt('wait')],['الفروع',nb],['إجمالي المدفوع',mains.reduce((t,r)=>t+Number(r.paidTotal||0),0)+' ج'],['لسه ما دفعش',mains.filter(r=>Number(r.fee||0)>0&&!r.paid).length],['المستحق شهرياً',mains.filter(r=>state(r).k==='on'||r.paid).reduce((t,r)=>t+Number(r.fee||0),0)+' ج']].map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
   const tabs=[['all','الكل'],['trial','تجربة'],['wait','مستني التفعيل'],['on','مفعّل'],['end','منتهي']];
   $('tabs').innerHTML=tabs.map(t=>'<button class="tab'+(TAB===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>').join('');
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
   const q=Q.trim().toLowerCase();
   const rows=mains.filter(r=>(TAB==='all'||state(r).k===TAB)&&(!q||[r.name,r.owner,r.email,r.wa,r.city,r.country].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),n=Object.keys(r.branches||{}).filter(k=>DATA[k]).length,d=new Date(r.createdAt||0);
-    return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div>'+
+    return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'<br>مصدره: <b>'+esc(r.src||'غير معروف')+'</b>'+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج'+(r.lastAt?' (آخر دفعة '+Number(r.lastAmt||0)+' ج في '+new Date(r.lastAt).toLocaleDateString('ar-EG')+')':''):'')+(featOffList(r).length?'<br><span class="warn">ميزات مقفولة: '+featOffList(r).join('، ')+'</span>':'')+(r.note?'<br>📝 '+esc(r.note):'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div>'+
     '<div class="acts"><input id="nd-'+r.uid+'" type="number" min="1" max="3650" inputmode="numeric" placeholder="أيام" style="width:70px;text-align:center" class="btn"><button class="btn g" data-a="actn" data-u="'+r.uid+'">+فعّل</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="4">+4 أيام</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="7">+أسبوع</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="10">+10 أيام</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="30">+شهر</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="60">+شهرين</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="365">+سنة</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="-1">دائم</button><button class="btn r" data-a="act" data-u="'+r.uid+'" data-d="0">إيقاف</button></div>'+
-    '<div class="acts"><button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
-  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='act')activate(u,Number(b.dataset.d));else if(a==='actn'){const n=Math.round(Number(($('nd-'+u)||{}).value));if(!(n>=1&&n<=3650))return toast('اكتب عدد أيام من 1 لـ 3650');activate(u,n)}else if(a==='br')branchDlg(u);else del(u)});
+    '<div class="acts"><button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
+  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='act')activate(u,Number(b.dataset.d));else if(a==='actn'){const n=Math.round(Number(($('nd-'+u)||{}).value));if(!(n>=1&&n<=3650))return toast('اكتب عدد أيام من 1 لـ 3650');activate(u,n)}else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='feat')featDlg(u);else del(u)});
+}
+const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف']];
+function featOffList(r){const f=r.feat||{};return FEATS.filter(x=>f[x[0]]===false).map(x=>x[1])}
+function payDlg(uid){
+  const me=DATA[uid]||{};
+  dlg('<h3>💳 الاشتراك والدفع — '+esc(me.name||'')+'</h3>'
+   +'<label>سعر الاشتراك الشهري (ج.م)</label><input id="pf" type="number" min="0" inputmode="numeric" value="'+Number(me.fee||0)+'">'
+   +'<label>مصدر العميل (جه منين؟)</label><input id="ps" maxlength="40" value="'+esc(me.src||'')+'" placeholder="مثلاً: فيسبوك، واتساب، صديق، معرض">'
+   +'<label>ملاحظات</label><input id="pn" maxlength="300" value="'+esc(me.note||'')+'">'
+   +'<label style="display:flex;gap:8px;align-items:center;color:var(--txt);margin-top:12px"><input id="pp" type="checkbox" style="width:auto" '+(me.paid?'checked':'')+'> دافع الشهر ده</label>'
+   +'<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">تسجيل دفعة جديدة</b><div style="color:var(--mut);font-size:11px;margin-top:2px">إجمالي اللي دفعه لحد دلوقتي: '+Number(me.paidTotal||0)+' ج</div>'
+   +'<label>المبلغ المدفوع (ج.م)</label><input id="pa" type="number" min="0" inputmode="numeric" placeholder="0">'
+   +'<label>يفعّل كام شهر؟ (0 = من غير تفعيل)</label><input id="pm" type="number" min="0" max="36" inputmode="numeric" value="1"></div>'
+   +'<div class="acts" style="margin-top:12px"><button class="btn g" id="psv">حفظ</button><button class="btn" id="px">إغلاق</button></div>',o=>{
+    o.querySelector('#px').onclick=()=>o.remove();
+    o.querySelector('#psv').onclick=()=>{
+      const fee=Math.max(0,Math.round(Number(o.querySelector('#pf').value)||0)),amt=Math.max(0,Math.round(Number(o.querySelector('#pa').value)||0)),mo=Math.max(0,Math.min(36,Math.round(Number(o.querySelector('#pm').value)||0)));
+      const up={},b='signups/'+uid+'/';up[b+'fee']=fee;up[b+'src']=o.querySelector('#ps').value.trim().slice(0,40)||null;up[b+'note']=o.querySelector('#pn').value.trim().slice(0,300)||null;up[b+'paid']=o.querySelector('#pp').checked||amt>0;
+      if(amt>0){up[b+'paidTotal']=Number(me.paidTotal||0)+amt;up[b+'lastAmt']=amt;up[b+'lastAt']=Date.now();}
+      if(amt>0&&mo>0){const c0=Number(me.activeUntil||0),cur=c0>1?c0:0;up[b+'activeUntil']=cur>=FOREVER-1e9?cur:Math.max(Date.now(),cur)+mo*30*864e5;}
+      db.ref().update(up).then(()=>{toast('تم الحفظ');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
+    };
+  });
+}
+function featDlg(uid){
+  const me=DATA[uid]||{},f=me.feat||{};
+  dlg('<h3>🧩 ميزات '+esc(me.name||'')+'</h3><p style="color:var(--mut);font-size:12px;margin:0 0 8px">علّم على اللي يشتغل عنده. اللي مش معلّم بيتخفى من البرنامج بتاعه ويرجع لما تفتحه.</p>'
+   +FEATS.map(x=>'<label style="display:flex;gap:8px;align-items:center;color:var(--txt);margin:8px 0"><input type="checkbox" data-f="'+x[0]+'" style="width:auto" '+(f[x[0]]===false?'':'checked')+'> '+x[1]+'</label>').join('')
+   +'<div class="acts" style="margin-top:12px"><button class="btn g" id="fsv">حفظ</button><button class="btn" id="fx">إغلاق</button></div>',o=>{
+    o.querySelector('#fx').onclick=()=>o.remove();
+    o.querySelector('#fsv').onclick=()=>{const feat={};o.querySelectorAll('[data-f]').forEach(c=>{if(!c.checked)feat[c.dataset.f]=false});
+      db.ref('signups/'+uid+'/feat').set(Object.keys(feat).length?feat:null).then(()=>{toast('تم الحفظ');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'))};
+  });
 }
 function activate(uid,days){
   const c0=Number((DATA[uid]||{}).activeUntil||0),cur=c0>1?c0:0,ref=db.ref('signups/'+uid+'/activeUntil');

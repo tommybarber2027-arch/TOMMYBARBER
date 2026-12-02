@@ -4,9 +4,18 @@ const SALON_FOREVER = 4e12;
 const salonAcc = { known: false, until: 0, uid: '', ref: null, trial: false, stopped: false };
 const isNewSalon = () => { try { return bpSid() !== '' && !!cloudAuthed; } catch (e) { return false; } };
 function accCache(uid, v) { try { const k = 'tb_acc_' + uid; if (v === undefined) return Number(localStorage.getItem(k) || 0); localStorage.setItem(k, String(v || 0)); } catch (e) { return 0; } }
+// ميزات بيتحكم فيها صاحب البرنامج لكل صالون جديد (signups/<uid>/feat): false = مخفية، وغير كده = شغّالة
+const FEAT_TABS = { bookings: 'bookings', queue: 'queue', attendance: 'attendance', partners: 'partners', finance: 'finance', archive: 'archive' };
+let salonFeat = {};
+const featOff = key => salonFeat && salonFeat[key] === false;
+function applyFeat() {
+    try { document.querySelectorAll('.nav-btn').forEach(b => { const m = (b.id || '').replace('tab-', ''); if (FEAT_TABS[m] && featOff(FEAT_TABS[m])) b.classList.add('hidden'); }); } catch (e) { }
+    try { const cur = document.querySelector('.view-section:not(.hidden)'); if (cur) { const m = cur.id.replace('view-', ''); if (FEAT_TABS[m] && featOff(FEAT_TABS[m])) switchTab('pos'); } } catch (e) { }
+}
 function accStart() {
     const uid = bpSid(); if (!uid || salonAcc.uid === uid) return;
     salonAcc.uid = uid; salonAcc.until = accCache(uid) || 0;
+    try { const f = JSON.parse(localStorage.getItem('tb_feat_' + uid) || 'null'); if (f && typeof f === 'object') { salonFeat = f; applyFeat(); } } catch (e) { }
     try {
         // المدة الفعلية: activeUntil لو صاحب البرنامج فعّل/أوقف (1 = موقوف)، وإلا التجربة المجانية trialEnds (3 أيام من التسجيل). نفس الحساب في قواعد Firebase
         salonAcc.ref = firebase.database().ref('signups/' + uid);
@@ -14,6 +23,7 @@ function accStart() {
             const v = s.val() || {}, hasA = v.activeUntil != null && v.activeUntil !== '';
             salonAcc.known = true; salonAcc.trial = !hasA && Number(v.trialEnds || 0) > 0; salonAcc.stopped = hasA && Number(v.activeUntil) <= 1;
             salonAcc.until = hasA ? Number(v.activeUntil) : Number(v.trialEnds || 0);
+            salonFeat = (v.feat && typeof v.feat === 'object') ? v.feat : {}; try { localStorage.setItem('tb_feat_' + uid, JSON.stringify(salonFeat)); } catch (e) { } applyFeat();
             accCache(uid, salonAcc.until); trTick(); if (salonPushOk() && typeof isDirty === 'function' && isDirty()) pushCloud();
         }, () => { salonAcc.known = true; });
     } catch (e) { }
@@ -81,3 +91,6 @@ function trTick() {
     } catch (e) { }
 }
 setInterval(trTick, 2000);
+
+// لو الميزة مقفولة من صاحب البرنامج، أي محاولة فتح شاشتها (من لينك أو اختصار) ترجع لشاشة الفاتورة
+(function () { const st = window.switchTab; if (typeof st !== 'function') return; window.switchTab = switchTab = function (t) { if (FEAT_TABS[t] && featOff(FEAT_TABS[t])) { try { showToast('الميزة دي مش متاحة في اشتراكك. كلّمنا لتفعيلها', 'error'); } catch (e) { } t = 'pos'; arguments[0] = t; } return st.apply(this, arguments); }; })();

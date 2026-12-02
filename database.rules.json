@@ -41,6 +41,33 @@
         "trialEnds": {
           ".validate": "newData.isNumber() && ((auth != null && auth.token.email == 'salon@tommy.com') || newData.val() <= now + 345600000)"
         },
+        "src": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "fee": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "paid": {
+          ".validate": "newData.isBoolean() && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "paidTotal": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000 && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "lastAmt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000 && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "lastAt": {
+          ".validate": "newData.isNumber() && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "feat": {
+          ".validate": "auth != null && auth.token.email == 'salon@tommy.com'",
+          "$k": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
         "$other": {
           ".validate": false
         },
