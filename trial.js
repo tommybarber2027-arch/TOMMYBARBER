@@ -97,12 +97,28 @@ function ownerPassSync() {
     // اتعطّلت: كانت بتغيّر باسورد المدير جوه البرنامج لباسورد الحساب أول ما يتربط جهاز جديد (وده كان بيغيّره على كل الأجهزة)
     try { localStorage.removeItem('tb_owner_sync'); } catch (e) { }
 }
+// تنبيه انتهاء الاشتراك: مرة واحدة بس في كل مرة يفتح فيها البرنامج، في آخر 5 أيام قبل انتهاء الاشتراك (مش للتجربة المجانية، ليها رسالتها بتاعتها في trOverlay)
+let renewBannerShown = false;
+function trRenewBanner() {
+    if (renewBannerShown || !isNewSalon() || !currentUser || salonAcc.trial || !accActive() || salonAcc.until >= SALON_FOREVER) return;
+    const d = accDays(); if (d > 5) return;
+    renewBannerShown = true;
+    const el = document.createElement('div'); el.id = 'renew-bar';
+    el.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9997;background:#2a1405;border-top:2px solid #f87171;color:#fde6e6;font-weight:800;font-size:13px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;direction:rtl;text-align:center';
+    const s = document.createElement('span'); s.style.cssText = 'flex-basis:100%;line-height:1.6';
+    s.textContent = 'باقي ' + d + ' يوم بس على انتهاء اشتراكك. جدده عشان البرنامج ما يتوقفش.';
+    const b = document.createElement('a'); b.target = '_blank'; b.rel = 'noopener'; b.href = trWaHref('عايز أجدد اشتراكي، فاضلي ' + d + ' يوم.'); b.textContent = 'جدّد على واتساب';
+    b.style.cssText = 'background:linear-gradient(90deg,#f87171,#fca5a5);color:#2a1405;border:0;border-radius:9px;padding:6px 14px;font-weight:800;text-decoration:none';
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = 'تمام'; x.style.cssText = 'background:none;border:1px solid #f8717155;color:#fde6e6;border-radius:9px;padding:6px 12px;font-weight:700';
+    x.onclick = () => el.remove();
+    el.append(s, b, x); document.body.appendChild(el);
+}
 function trTick() {
     try {
         if (isNewSalon()) accStart();
         ownerPassSync();
         if (!currentUser) { document.getElementById('trial-lock')?.remove(); return; }
-        trBadge(); trOverlay();
+        trBadge(); trOverlay(); trRenewBanner();
         if (wzCanSetup() && !document.getElementById('wz') && !document.getElementById('trial-lock')) { wzStep = 0; wzRender(); }
     } catch (e) { }
 }
