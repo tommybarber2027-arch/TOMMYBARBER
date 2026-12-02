@@ -16,7 +16,7 @@ ipcMain.handle('tb:list', (e, rel) => { try { return fs.readdirSync(safe(rel)); 
 ipcMain.handle('tb:remove', (e, rel) => { try { fs.unlinkSync(safe(rel)); } catch (x) { } return true; });
 
 function create() {
-  const win = new BrowserWindow({ width: 1366, height: 820, backgroundColor: '#0B0A08', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'),
+  const win = new BrowserWindow({ width: 1366, height: 820, backgroundColor: '#0B0A08', autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'), title: 'Skyden',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false } });
   win.maximize();
   win.loadURL(URL_APP);
