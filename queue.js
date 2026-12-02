@@ -5,6 +5,8 @@ const qDay = () => localISO(new Date(Date.now() - BIZ_SHIFT));
 function qData() {
     const q = appState.queue = appState.queue || { day: '', seq: 0, list: [] };
     if (q.day !== qDay()) { q.day = qDay(); q.seq = 0; q.list = []; }   // يوم جديد = ترقيم جديد
+    if (!Array.isArray(q.list)) q.list = [];   // فايربيز بيمسح المصفوفة الفاضية، فالجهاز اللي بيجيب البيانات من السحابة كان بيلاقي list ناقصة وشاشة الانتظار تفضل فاضية
+    if (!Number.isFinite(Number(q.seq))) q.seq = 0;
     return q;
 }
 const qDig = p => String(p || '').replace(/\D/g, '').slice(-10);
