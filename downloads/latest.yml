@@ -1,8 +1,8 @@
-version: 1.1.6
+version: 1.1.7
 files:
-  - url: Fingo-Salon-Setup.exe
-    sha512: Mo/xoFLlz/shCYhfY8PP9OHui9DRM/ZPV+oEPQ02+CmeX/GvQ5EMGj1balrhzvZFeY6H8e/3TNsBWwdcVfj2gA==
-    size: 82269221
-path: Fingo-Salon-Setup.exe
-sha512: Mo/xoFLlz/shCYhfY8PP9OHui9DRM/ZPV+oEPQ02+CmeX/GvQ5EMGj1balrhzvZFeY6H8e/3TNsBWwdcVfj2gA==
-releaseDate: '2026-12-01T15:40:27.872Z'
+  - url: Skyden-Setup.exe
+    sha512: IU/zB9whJrWinae7LCMkrX5LySEv32ZCfkB6fooSlGQk4KEPfTqNI/ox4C735WzaYC2jjNXKCc9WZ5y5yR5iEg==
+    size: 82269461
+path: Skyden-Setup.exe
+sha512: IU/zB9whJrWinae7LCMkrX5LySEv32ZCfkB6fooSlGQk4KEPfTqNI/ox4C735WzaYC2jjNXKCc9WZ5y5yR5iEg==
+releaseDate: '2026-12-02T05:07:04.293Z'
