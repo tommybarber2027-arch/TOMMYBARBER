@@ -6,9 +6,25 @@ const isNewSalon = () => { try { return bpSid() !== '' && !!cloudAuthed; } catch
 function accCache(uid, v) { try { const k = 'tb_acc_' + uid; if (v === undefined) return Number(localStorage.getItem(k) || 0); localStorage.setItem(k, String(v || 0)); } catch (e) { return 0; } }
 // ميزات بيتحكم فيها صاحب البرنامج لكل صالون جديد (signups/<uid>/feat): false = مخفية، وغير كده = شغّالة
 const FEAT_TABS = { bookings: 'bookings', queue: 'queue', attendance: 'attendance', partners: 'partners', finance: 'finance', archive: 'archive' };
+// كل ميزة مقفولة بتتشال خالص من الشاشة (مش بس تتعطّل): التبويب والشاشة وأي كارت أو زرار تابع لها
+const FEAT_CSS = {
+    bookings: '#tab-bookings,#view-bookings,#foot-bar,#al-stack',
+    queue: '#tab-queue,#view-queue',
+    attendance: '#tab-attendance,#view-attendance,#barber-att-row,#barber-att-fields',
+    partners: '#tab-partners,#view-partners',
+    finance: '#tab-finance,#view-finance,#view-drawer',
+    archive: '#tab-archive,#view-archive',
+    products: '#cat-t-prod,#prod-root',
+    chairs: '#chair-card,#chair-row',
+    wheel: '#wh-hdr,#wh-box',
+    offers: '#of-box,#of-btn',
+    branches: '#br-card'
+};
+(function () { try { const st = document.createElement('style'); st.id = 'feat-css'; st.textContent = Object.keys(FEAT_CSS).map(k => 'body.fo-' + k + ' :is(' + FEAT_CSS[k] + '){display:none!important}').join('\n'); document.head.appendChild(st); } catch (e) { } })();
 let salonFeat = {};
 const featOff = key => salonFeat && salonFeat[key] === false;
 function applyFeat() {
+    try { Object.keys(FEAT_CSS).forEach(k => document.body.classList.toggle('fo-' + k, featOff(k))); } catch (e) { }
     try { document.querySelectorAll('.nav-btn').forEach(b => { const m = (b.id || '').replace('tab-', ''); if (FEAT_TABS[m] && featOff(FEAT_TABS[m])) b.classList.add('hidden'); }); } catch (e) { }
     try { const cur = document.querySelector('.view-section:not(.hidden)'); if (cur) { const m = cur.id.replace('view-', ''); if (FEAT_TABS[m] && featOff(FEAT_TABS[m])) switchTab('pos'); } } catch (e) { }
 }

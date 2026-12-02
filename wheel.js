@@ -21,6 +21,7 @@ function whSvg(P) {
 }
 let whBusy = false;
 function whOpen(phone) {
+    if (typeof featOff === 'function' && featOff('wheel')) return;
     const s = whSpins(phone), i = gwClientInfo(phone); if (s.n < 1) { showToast('مفيش لفات متاحة للعميل ده', 'error'); return; }
     document.getElementById('wh-box')?.remove(); const P = whPrizes(), d = document.createElement('div'); d.id = 'wh-box';
     d.style.cssText = 'position:fixed;inset:0;z-index:160;background:radial-gradient(circle at 50% 30%,#2a2108,#000 70%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';

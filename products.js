@@ -10,7 +10,7 @@ const prodById = id => (appState.products || []).find(p => p.id === id);
 function stockSold(id) { let q = 0; (appState.invoices || []).forEach(i => { if (!i.deleted) (i.items || []).forEach(it => { if (it.kind === 'product' && it.itemId === id) q += Number(it.qty || 0); }); }); return q; }
 function stockOf(id) { return (appState.stockIn || []).filter(s => s.itemId === id).reduce((t, s) => t + Number(s.qty || 0), 0) - stockSold(id); }
 function stockAvail(id) { let back = 0; if (typeof editingInvoiceId !== 'undefined' && editingInvoiceId) { const inv = appState.invoices.find(i => i.id === editingInvoiceId); if (inv) (inv.items || []).forEach(it => { if (it.kind === 'product' && it.itemId === id) back += Number(it.qty || 0); }); } return stockOf(id) + back; }
-const prodActive = () => (appState.products || []).filter(p => !p.hidden);
+const prodActive = () => (typeof featOff === 'function' && featOff('products')) ? [] : (appState.products || []).filter(p => !p.hidden);
 const prodPct = p => (p && p.commPct !== undefined && p.commPct !== '' && p.commPct !== null) ? Number(p.commPct) : Number(appState.prodCommPct || 0);
 // ---------- شاشة المنتجات ----------
 function renderProducts() {

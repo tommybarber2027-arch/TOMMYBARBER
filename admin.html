@@ -89,7 +89,7 @@ function render(){
     '<div class="acts"><button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
   $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='act')activate(u,Number(b.dataset.d));else if(a==='actn'){const n=Math.round(Number(($('nd-'+u)||{}).value));if(!(n>=1&&n<=3650))return toast('اكتب عدد أيام من 1 لـ 3650');activate(u,n)}else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='feat')featDlg(u);else del(u)});
 }
-const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف']];
+const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف'],['products','المنتجات والمخزون'],['chairs','نظام الكراسي'],['wheel','عجلة الحظ'],['offers','العروض'],['branches','الفروع']];
 function featOffList(r){const f=r.feat||{};return FEATS.filter(x=>f[x[0]]===false).map(x=>x[1])}
 function payDlg(uid){
   const me=DATA[uid]||{};
@@ -114,7 +114,7 @@ function payDlg(uid){
 }
 function featDlg(uid){
   const me=DATA[uid]||{},f=me.feat||{};
-  dlg('<h3>🧩 ميزات '+esc(me.name||'')+'</h3><p style="color:var(--mut);font-size:12px;margin:0 0 8px">علّم على اللي يشتغل عنده. اللي مش معلّم بيتخفى من البرنامج بتاعه ويرجع لما تفتحه.</p>'
+  dlg('<h3>🧩 ميزات '+esc(me.name||'')+'</h3><p style="color:var(--mut);font-size:12px;margin:0 0 8px">علّم على اللي يشتغل عنده. اللي مش معلّم بيتشال من البرنامج بتاعه خالص ومش بيشوفه، ويرجع لما تفتحه.</p>'
    +FEATS.map(x=>'<label style="display:flex;gap:8px;align-items:center;color:var(--txt);margin:8px 0"><input type="checkbox" data-f="'+x[0]+'" style="width:auto" '+(f[x[0]]===false?'':'checked')+'> '+x[1]+'</label>').join('')
    +'<div class="acts" style="margin-top:12px"><button class="btn g" id="fsv">حفظ</button><button class="btn" id="fx">إغلاق</button></div>',o=>{
     o.querySelector('#fx').onclick=()=>o.remove();
