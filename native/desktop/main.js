@@ -1,5 +1,8 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path'), fs = require('fs');
+// ثابت: الاسم ده بيحدد مكان حفظ بيانات البرنامج محليًا (userData). لازم يفضل زي ما هو حتى لو غيّرنا اسم البرنامج الظاهر (productName)،
+// عشان أجهزة الكمبيوتر اللي فيها البرنامج متسطّب بالاسم القديم ما تحسش إن بياناتها اتمسحت بعد التحديث.
+app.setName('Fingo Salon');
 const URL_APP = (process.env.TB_URL || 'https://salon.fingosoft.com/');
 const cfgFile = () => path.join(app.getPath('userData'), 'backup-config.json');
 const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (e) { return {}; } };
@@ -23,7 +26,7 @@ function create() {
 ipcMain.handle('tb:version', () => app.getVersion());
 
 // ===== تحديث البرنامج نفسه: أول ما يفتح (وكل 6 ساعات) بيشوف لو فيه نسخة أحدث على الموقع، ينزّلها في الخلفية ويسأل قبل ما يسطّبها فوق القديمة =====
-// النسخ بتتنشر في https://salon.fingosoft.com/downloads/ (latest.yml + Fingo-Salon-Setup.exe) من GitHub Actions. مفيش مسح للبرنامج ولا للبيانات
+// النسخ بتتنشر في https://salon.fingosoft.com/downloads/ (latest.yml + Skyden-Setup.exe) من GitHub Actions. مفيش مسح للبرنامج ولا للبيانات
 function setupUpdates() {
   let autoUpdater;
   try { ({ autoUpdater } = require('electron-updater')); } catch (e) { return; }
@@ -33,8 +36,8 @@ function setupUpdates() {
   autoUpdater.on('update-downloaded', async info => {
     if (asked) return; asked = true;
     const w = BrowserWindow.getAllWindows()[0];
-    const r = await dialog.showMessageBox(w, { type: 'info', buttons: ['حدّث دلوقتي', 'بعدين'], defaultId: 0, cancelId: 1, title: 'تحديث Fingo Salon',
-      message: 'فيه نسخة جديدة من برنامج Fingo Salon (' + (info && info.version || '') + ')', detail: 'البرنامج هيقفل ويتحدّث ويفتح تاني لوحده في ثواني. بياناتك محفوظة ومش هتتمسح.\nلو اخترت "بعدين" هيتحدّث لوحده لما تقفل البرنامج.' });
+    const r = await dialog.showMessageBox(w, { type: 'info', buttons: ['حدّث دلوقتي', 'بعدين'], defaultId: 0, cancelId: 1, title: 'تحديث Skyden',
+      message: 'فيه نسخة جديدة من برنامج Skyden (' + (info && info.version || '') + ')', detail: 'البرنامج هيقفل ويتحدّث ويفتح تاني لوحده في ثواني. بياناتك محفوظة ومش هتتمسح.\nلو اخترت "بعدين" هيتحدّث لوحده لما تقفل البرنامج.' });
     if (r.response === 0) { setImmediate(() => autoUpdater.quitAndInstall(true, true)); } else asked = false;
   });
   autoUpdater.on('error', () => { });

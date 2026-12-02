@@ -27,7 +27,7 @@ function paint(){
  document.querySelectorAll('.js-lang').forEach(b=>b.title=lang==='en'?'العربية (مصري)':'English');
  document.querySelectorAll('.theme-ic').forEach(s=>s.innerHTML=theme==='light'?MOON:SUN);
  document.querySelectorAll('.js-theme').forEach(b=>b.title=theme==='light'?(lang==='en'?'Dark mode':'الوضع الغامق'):(lang==='en'?'Light mode':'الوضع الفاتح'));
- document.title=lang==='en'?"Fingo Salon":origTitle;
+ document.title=lang==='en'?"Skyden":origTitle;
  const mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.content=theme==='light'?'#F1F3F7':'#0B0A08';
 }
 function setLang(l){if(l===lang)return;lang=l;try{localStorage.setItem('tommy_lang',l)}catch(e){}restore(document.body);paint();walk(document.body)}

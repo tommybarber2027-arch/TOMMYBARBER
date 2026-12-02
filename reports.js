@@ -164,5 +164,5 @@
             invs.forEach(i => { csv += `${i.id},${i.date},${i.time},"${i.barberName}","${i.clientName || ''}",${PAYLBL[i.paymentMethod] || i.paymentMethod},${i.total},"${i.cashierName || ''}"\n`; });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = `TOMMY_BARBER_Reports_${getTodayISO()}.csv`; a.click(); URL.revokeObjectURL(url);
+            const a = document.createElement('a'); a.href = url; a.download = `Skyden_Reports_${getTodayISO()}.csv`; a.click(); URL.revokeObjectURL(url);
         }

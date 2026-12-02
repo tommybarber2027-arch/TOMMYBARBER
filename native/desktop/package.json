@@ -1,8 +1,8 @@
 {
   "name": "fingo-salon",
-  "productName": "Fingo Salon",
+  "productName": "Skyden",
   "version": "1.0.0",
-  "description": "Fingo Salon - برنامج إدارة الصالون",
+  "description": "Skyden - برنامج إدارة الصالون",
   "main": "main.js",
   "author": "Fingo Soft",
   "scripts": {
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "com.fingosoft.salon",
-    "productName": "Fingo Salon",
+    "productName": "Skyden",
     "files": [
       "main.js",
       "preload.js",
@@ -27,7 +27,7 @@
       "icon": "icon.png"
     },
     "nsis": {
-      "artifactName": "Fingo-Salon-Setup.exe",
+      "artifactName": "Skyden-Setup.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,

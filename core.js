@@ -210,7 +210,7 @@
         // ---- قفل النسخ القديمة: البيانات الحية بقت في مسار جديد، والمسار القديم مقفول للكتابة من قواعد Firebase ----
         // APP_BUILD = رقم نسخة البرنامج ده | القواعد في Firebase بترفض أي كتابة رقم نسختها أقل من الحد الأدنى
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
-        const APP_BUILD = 156, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
+        const APP_BUILD = 157, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
@@ -304,7 +304,7 @@
             }
             try {
                 usbFileHandle = await window.showSaveFilePicker({
-                    suggestedName: 'TOMMY_BARBER_USB_BACKUP.json',
+                    suggestedName: 'SKYDEN_USB_BACKUP.json',
                     types: [{ description: 'JSON Backup', accept: { 'application/json': ['.json'] } }]
                 });
                 await writeToUsbFile();
@@ -621,7 +621,7 @@
         }
         const clearFails = () => { failedAttempts = 0; try { localStorage.removeItem('tommy_lk'); localStorage.removeItem('tommy_lku'); } catch (e) {} };
         // شاشة الدخول: اسم مستخدم + كلمة مرور لكل المستخدمين (الاسم المحفوظ بس بيتحفظ على الجهاز لو "تذكرني" متعلّم)
-        const APP_BRAND = 'FINGO SALON', APP_TAGLINE = 'التطبيق الأفضل في إدارة صالونات الحلاقة', SUPPORT_WA = '201000746687';
+        const APP_BRAND = 'Skyden', APP_TAGLINE = 'التطبيق الأفضل في إدارة صالونات الحلاقة', SUPPORT_WA = '201000746687';
         const loginFindUser = n => { n = String(n || '').trim().toLowerCase(); if (n.includes('@')) { let se = ''; try { se = String(localStorage.getItem('tb_sync_email') || '').toLowerCase(); } catch (e) { } return n === se && isSalonAcct(se) ? (appState.users || []).find(u => u.id === masterId()) : null; } return n ? (appState.users || []).find(u => String(u.username || '').toLowerCase() === n) : null; };
         function supportLink() {
             const n = ((appState.salonInfo && appState.salonInfo.name) || '').trim();

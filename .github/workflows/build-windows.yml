@@ -19,27 +19,27 @@ jobs:
           npm version "$V" --no-git-tag-version --allow-same-version
           npm install
           npm run dist
-          ls dist; test -f dist/latest.yml && test -f dist/Fingo-Salon-Setup.exe
+          ls dist; test -f dist/latest.yml && test -f dist/Skyden-Setup.exe
           grep -E "^version|path|url" dist/latest.yml
       - uses: actions/upload-artifact@v4
         with:
-          name: Fingo-Salon-Windows
+          name: Skyden-Windows
           path: native/desktop/dist/*.exe
       - name: Publish to site downloads folder
         env: { GH_TOKEN: "${{ github.token }}" }
         shell: bash
         run: |
           mkdir -p /tmp/dl
-          cp native/desktop/dist/Fingo-Salon-Setup.exe /tmp/dl/Fingo-Salon-Setup.exe
+          cp native/desktop/dist/Skyden-Setup.exe /tmp/dl/Skyden-Setup.exe
           cp native/desktop/dist/latest.yml /tmp/dl/latest.yml
           git config user.name "build-bot"
           git config user.email "build-bot@users.noreply.github.com"
           git fetch origin main
           git checkout -B main origin/main
           mkdir -p downloads
-          cp /tmp/dl/Fingo-Salon-Setup.exe downloads/Fingo-Salon-Setup.exe
+          cp /tmp/dl/Skyden-Setup.exe downloads/Skyden-Setup.exe
           cp /tmp/dl/latest.yml downloads/latest.yml   # البرنامج المتسطّب بيقرا الملف ده (electron-updater) وبيتحدّث لوحده
-          git add downloads/Fingo-Salon-Setup.exe downloads/latest.yml
-          git commit -m "Update Fingo-Salon-Setup.exe download" || echo "no change"
+          git add downloads/Skyden-Setup.exe downloads/latest.yml
+          git commit -m "Update Skyden-Setup.exe download" || echo "no change"
           for i in 1 2 3 4; do git push origin main && break || (git fetch origin main && git rebase origin/main); done
           gh api -X POST repos/${{ github.repository }}/pages/builds >/dev/null 2>&1 || true

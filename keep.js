@@ -43,14 +43,14 @@
         d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px';
         d.onclick = e => { if (e.target === d) dlClose(); };
         d.innerHTML = '<div style="background:#15130f;border:1px solid #6b5420;border-radius:20px;max-width:360px;width:100%;padding:20px;direction:rtl;text-align:center"><div style="color:#e8c766;font-weight:900;font-size:16px;margin-bottom:4px">تحميل التطبيق</div><div style="color:#9a8f73;font-size:12px;margin-bottom:14px">اختار جهازك</div><div style="display:grid;gap:10px">'
-            + '<a class="dl-b" style="flex-direction:row;justify-content:center;font-size:14px" href="downloads/Fingo-Salon-Setup.exe?v=1219" download="Fingo-Salon-Setup-1219.exe" onclick="setTimeout(dlClose,300)">' + IC.win + '<span>ويندوز (كمبيوتر)</span></a>'
-            + '<a class="dl-b" style="flex-direction:row;justify-content:center;font-size:14px" href="downloads/Fingo-Salon.apk?v=1219" download="Fingo-Salon-1219.apk" onclick="setTimeout(dlClose,300)">' + IC.and + '<span>أندرويد</span></a>'
+            + '<a class="dl-b" style="flex-direction:row;justify-content:center;font-size:14px" href="downloads/Skyden-Setup.exe?v=1220" download="Skyden-Setup-1220.exe" onclick="setTimeout(dlClose,300)">' + IC.win + '<span>ويندوز (كمبيوتر)</span></a>'
+            + '<a class="dl-b" style="flex-direction:row;justify-content:center;font-size:14px" href="downloads/Skyden.apk?v=1220" download="Skyden-1220.apk" onclick="setTimeout(dlClose,300)">' + IC.and + '<span>أندرويد</span></a>'
             + '<a class="dl-b" style="flex-direction:row;justify-content:center;font-size:14px" href="#" onclick="dlClose();dlIphone();return false">' + IC.ios + '<span>آيفون</span></a>'
             + '</div><button type="button" onclick="dlClose()" style="margin-top:14px;background:none;border:0;color:#9a8f73;font-size:12px">إغلاق</button></div>';
         document.body.appendChild(d);
     };
     window.dlIphone = function () {
-        askBox('تثبيت على الآيفون', '<ol class="text-gray-200 text-xs leading-loose" style="padding-right:18px;list-style:decimal"><li>افتح الموقع في متصفح <b>سفاري</b> (Safari).</li><li>دوس زر المشاركة <b>⬆︎</b> اللي تحت.</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>دوس <b>إضافة</b>، وهتلاقي أيقونة Fingo Salon على الشاشة.</li></ol>', () => true, 'تمام');
+        askBox('تثبيت على الآيفون', '<ol class="text-gray-200 text-xs leading-loose" style="padding-right:18px;list-style:decimal"><li>افتح الموقع في متصفح <b>سفاري</b> (Safari).</li><li>دوس زر المشاركة <b>⬆︎</b> اللي تحت.</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>دوس <b>إضافة</b>، وهتلاقي أيقونة Skyden على الشاشة.</li></ol>', () => true, 'تمام');
     };
 })();
 

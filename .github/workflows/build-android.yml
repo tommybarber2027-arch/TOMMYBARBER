@@ -40,7 +40,7 @@ jobs:
           R=android/app/src/main/res
           rm -rf $R/mipmap-anydpi-v26
           for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do n=${d%%:*}; s=${d##*:}; mkdir -p $R/mipmap-$n; for f in ic_launcher ic_launcher_round ic_launcher_foreground; do $IM ../../icon-512.png -resize ${s}x${s} $R/mipmap-$n/$f.png; done; done
-          sed -i 's#<string name="app_name">.*</string>#<string name="app_name">Fingo Salon</string>#; s#<string name="title_activity_main">.*</string>#<string name="title_activity_main">Fingo Salon</string>#' $R/values/strings.xml
+          sed -i 's#<string name="app_name">.*</string>#<string name="app_name">Skyden</string>#; s#<string name="title_activity_main">.*</string>#<string name="title_activity_main">Skyden</string>#' $R/values/strings.xml
           cd android
           chmod +x gradlew
           echo "sdk.dir=$ANDROID_HOME" > local.properties
@@ -48,24 +48,24 @@ jobs:
           # مانشرش أي APK مش متوقّع بالمفتاح الثابت (بصمته العامة هنا، مش سر)
           AS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
           $AS verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee /tmp/certs.txt
-          grep -qi "SHA-256 digest: 0bf67e6ae73bb2a35c5f7e07dac2cf006352e60028bdf09bb7f2e47491c8a6db" /tmp/certs.txt || { echo "APK is NOT signed with the fixed Fingo Salon key: refusing to publish"; exit 1; }
+          grep -qi "SHA-256 digest: 0bf67e6ae73bb2a35c5f7e07dac2cf006352e60028bdf09bb7f2e47491c8a6db" /tmp/certs.txt || { echo "APK is NOT signed with the fixed Skyden key: refusing to publish"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: Fingo-Salon-Android
+          name: Skyden-Android
           path: native/mobile/android/app/build/outputs/apk/debug/*.apk
       - name: Publish to site downloads folder
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir -p /tmp/dl
-          cp native/mobile/android/app/build/outputs/apk/debug/app-debug.apk /tmp/dl/Fingo-Salon.apk
+          cp native/mobile/android/app/build/outputs/apk/debug/app-debug.apk /tmp/dl/Skyden.apk
           git config user.name "build-bot"
           git config user.email "build-bot@users.noreply.github.com"
           git fetch origin main
           git checkout -B main origin/main
           mkdir -p downloads
-          cp /tmp/dl/Fingo-Salon.apk downloads/Fingo-Salon.apk
+          cp /tmp/dl/Skyden.apk downloads/Skyden.apk
           echo "{\"code\":$VC,\"name\":\"1.0.$VC\",\"at\":\"$(date -u +%FT%TZ)\"}" > downloads/android-version.json   # التطبيق بيقرا الملف ده عشان يعرف إن فيه تحديث
-          git add downloads/Fingo-Salon.apk downloads/android-version.json
-          git commit -m "Update Fingo-Salon.apk download" || echo "no change"
+          git add downloads/Skyden.apk downloads/android-version.json
+          git commit -m "Update Skyden.apk download" || echo "no change"
           for i in 1 2 3 4; do git push origin main && break || (git fetch origin main && git rebase origin/main); done
           gh api -X POST repos/${{ github.repository }}/pages/builds >/dev/null 2>&1 || true
