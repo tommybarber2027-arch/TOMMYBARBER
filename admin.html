@@ -41,7 +41,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
 </head>
 <body>
 <div class="wrap">
-<header><img src="icon-192.png" alt=""><div><h1>Skyden Admin</h1><small>لوحة تحكم صاحب البرنامج</small></div><div class="sp"></div><button class="btn" id="out" style="display:none">خروج</button></header>
+<header><img src="icon-192.png" alt=""><div><h1>Skyden Admin</h1><small>لوحة تحكم صاحب البرنامج</small></div><div class="sp"></div><button class="btn g" id="suppTabBtn" style="display:none;position:relative">💬 الدعم الفني<span id="suppBadge" style="display:none;position:absolute;top:-6px;left:-6px;background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:900"></span></button><button class="btn" id="out" style="display:none">خروج</button></header>
 
 <div id="login" class="card login" style="display:none">
   <h3 style="margin:0 0 6px;color:var(--gold)">تسجيل الدخول</h3>
@@ -152,9 +152,83 @@ $('q').oninput=e=>{Q=e.target.value;render()};
 $('out').onclick=()=>auth.signOut();
 $('lgo').onclick=()=>{$('lerr').textContent='';auth.signInWithEmailAndPassword($('em').value.trim(),$('pw').value).catch(()=>{$('lerr').textContent='الإيميل أو الباسورد غلط'})};
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lgo').click()});
+
+// ======= الدعم الفني: صندوق الرسايل بين أصحاب الصالونات وصاحب البرنامج =======
+let SUPP={},suppOpenUid=null,suppOpenDlg=null,suppRef=null;
+function suppName(uid){return (DATA[uid]&&DATA[uid].name)||uid}
+function suppThreads(){
+  return Object.keys(SUPP).map(uid=>{
+    const msgs=Object.values(SUPP[uid]&&SUPP[uid].msgs||{}).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+    const last=msgs[msgs.length-1]||null;
+    return {uid,msgs,last,waiting:!!(last&&last.from==='user')};
+  }).filter(t=>t.msgs.length).sort((a,b)=>((b.last&&b.last.createdAt)||0)-((a.last&&a.last.createdAt)||0));
+}
+function suppBadgeRefresh(){
+  const n=suppThreads().filter(t=>t.waiting).length;
+  const b=$('suppBadge');
+  if(n>0){b.textContent=n>9?'9+':String(n);b.style.display='block'}else{b.style.display='none'}
+  if(suppOpenDlg)suppRenderThread();
+  if(suppOpenDlg&&suppOpenDlg._isList)suppRenderList();
+}
+function loadSupport(){
+  if(suppRef)return;
+  suppRef=db.ref('support_s');
+  suppRef.on('value',s=>{SUPP=s.val()||{};suppBadgeRefresh()},()=>{});
+}
+function suppListDlg(){
+  suppOpenDlg=dlg('<h3>💬 صندوق رسايل الدعم الفني</h3><div id="suppListBody"></div><div class="acts" style="margin-top:12px"><button class="btn" id="suppListX">إغلاق</button></div>',o=>{
+    o.querySelector('#suppListX').onclick=()=>{suppOpenDlg=null;o.remove()};
+  });
+  suppOpenDlg._isList=true;
+  suppRenderList();
+}
+function suppRenderList(){
+  const box=suppOpenDlg&&suppOpenDlg.querySelector('#suppListBody');
+  if(!box)return;
+  const th=suppThreads();
+  box.innerHTML=th.length?th.map(t=>{
+    const prev=t.last?esc((t.last.text||'').slice(0,60)):'';
+    return '<div class="row" data-u="'+t.uid+'" style="cursor:pointer">'
+      +'<div class="top"><div><div class="nm">'+esc(suppName(t.uid))+'</div><div class="sub">'+(t.last?(t.last.from==='admin'?'انت: ':'')+prev:'مفيش رسايل')+'</div></div>'
+      +(t.waiting?'<div class="st bad">محتاج رد</div>':'<div class="st ok">تمام</div>')+'</div></div>';
+  }).join(''):'<div class="msg">لسه مفيش رسايل من حد.</div>';
+  box.querySelectorAll('[data-u]').forEach(r=>r.onclick=()=>{const u=r.dataset.u;suppOpenDlg.remove();suppOpenDlg=null;suppThreadDlg(u)});
+}
+function suppThreadDlg(uid){
+  suppOpenUid=uid;
+  suppOpenDlg=dlg('<h3>💬 '+esc(suppName(uid))+'</h3><div id="suppMsgs" style="max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>'
+    +'<div style="display:flex;gap:8px"><input id="suppReply" placeholder="اكتب ردك هنا..." maxlength="1000" style="flex:1"><button class="btn g" id="suppSend">إرسال</button></div>'
+    +'<div class="acts" style="margin-top:12px"><button class="btn" id="suppBack">⬅ رجوع للقايمة</button><button class="btn" id="suppX">إغلاق</button></div>',o=>{
+    o.querySelector('#suppX').onclick=()=>{suppOpenDlg=null;suppOpenUid=null;o.remove()};
+    o.querySelector('#suppBack').onclick=()=>{suppOpenDlg=null;suppOpenUid=null;o.remove();suppListDlg()};
+    const doSend=()=>{
+      const inp=o.querySelector('#suppReply'),text=inp.value.trim();
+      if(!text)return;
+      inp.value='';
+      db.ref('support_s/'+uid+'/msgs').push({from:'admin',text,createdAt:firebase.database.ServerValue.TIMESTAMP}).catch(()=>toast('تعذر الإرسال'));
+    };
+    o.querySelector('#suppSend').onclick=doSend;
+    o.querySelector('#suppReply').addEventListener('keydown',e=>{if(e.key==='Enter')doSend()});
+  });
+  suppRenderThread();
+}
+function suppRenderThread(){
+  if(!suppOpenUid||!suppOpenDlg)return;
+  const box=suppOpenDlg.querySelector('#suppMsgs');
+  if(!box)return;
+  const msgs=Object.values((SUPP[suppOpenUid]&&SUPP[suppOpenUid].msgs)||{}).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  box.innerHTML=msgs.length?msgs.map(m=>{
+    const mine=m.from==='admin';
+    return '<div style="display:flex;'+(mine?'justify-content:flex-end':'justify-content:flex-start')+'"><div style="max-width:78%;padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;'
+      +(mine?'background:var(--gold);color:#1a1405':'background:#1f1b10;color:#f0e6c8;border:1px solid var(--line)')+'">'+esc(m.text||'')+'</div></div>';
+  }).join(''):'<div class="msg">مفيش رسايل لسه.</div>';
+  box.scrollTop=box.scrollHeight;
+}
+$('suppTabBtn').onclick=()=>suppListDlg();
+
 auth.onAuthStateChanged(u=>{
-  if(u&&u.email===ADMIN){$('login').style.display='none';$('app').style.display='block';$('out').style.display='';load()}
-  else{$('app').style.display='none';$('out').style.display=u?'':'none';$('login').style.display='block';if(u){$('lerr').textContent='الحساب ده مش حساب صاحب البرنامج';auth.signOut()}}
+  if(u&&u.email===ADMIN){$('login').style.display='none';$('app').style.display='block';$('out').style.display='';$('suppTabBtn').style.display='';load();loadSupport()}
+  else{$('app').style.display='none';$('out').style.display=u?'':'none';$('suppTabBtn').style.display='none';$('login').style.display='block';if(u){$('lerr').textContent='الحساب ده مش حساب صاحب البرنامج';auth.signOut()}}
 });
 </script>
 </body>

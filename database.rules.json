@@ -325,6 +325,30 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "(auth != null && auth.uid === $uid) || (auth != null && auth.token.email == 'salon@tommy.com' && !newData.exists())"
       }
+    },
+    "support_s": {
+      ".read": "auth != null && auth.token.email == 'salon@tommy.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "msgs": {
+          "$mid": {
+            ".write": "auth != null && (auth.uid === $uid || auth.token.email == 'salon@tommy.com')",
+            ".validate": "newData.hasChildren(['from','text','createdAt']) && newData.child('createdAt').val() == now && ((auth.uid === $uid && newData.child('from').val() == 'user') || (auth.token.email == 'salon@tommy.com' && newData.child('from').val() == 'admin'))",
+            "from": {
+              ".validate": "newData.isString()"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1000"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }
