@@ -1,8 +1,8 @@
-version: 1.1.7
+version: 1.1.8
 files:
   - url: Skyden-Setup.exe
-    sha512: IU/zB9whJrWinae7LCMkrX5LySEv32ZCfkB6fooSlGQk4KEPfTqNI/ox4C735WzaYC2jjNXKCc9WZ5y5yR5iEg==
-    size: 82269461
+    sha512: O4wTnM2EdgB7Kg0xqM4KCkXM2mi6xhBVToDN6Nm9rkXJPsJV4q1jh0L6UFfnRkA7IK2xYGUiDLnLFFgm8KtMFw==
+    size: 82269372
 path: Skyden-Setup.exe
-sha512: IU/zB9whJrWinae7LCMkrX5LySEv32ZCfkB6fooSlGQk4KEPfTqNI/ox4C735WzaYC2jjNXKCc9WZ5y5yR5iEg==
-releaseDate: '2026-12-02T05:07:04.293Z'
+sha512: O4wTnM2EdgB7Kg0xqM4KCkXM2mi6xhBVToDN6Nm9rkXJPsJV4q1jh0L6UFfnRkA7IK2xYGUiDLnLFFgm8KtMFw==
+releaseDate: '2026-12-02T06:37:56.882Z'
