@@ -94,7 +94,7 @@ function gwAlerts() {
     const rep = byId('view-reports'); if (!rep || !currentUser) return; let b = byId('gw-alerts');
     const out = [];
     try { (appState.products || []).filter(p => !p.hidden && stockOf(p.id) <= Number(p.minStock || 0)).forEach(p => out.push(`🔻 ${esc(p.name)} قرب يخلص (باقي ${stockOf(p.id)})`)); } catch (e) { }
-    try { const n = bkArr().filter(x => x.status === 'انتظار').length; if (n) out.push(`🆕 ${n} طلب حجز منتظر ردك`); } catch (e) { }
+    try { if (typeof featOff === 'function' && featOff('bookings')) throw 0; const n = bkArr().filter(x => x.status === 'انتظار').length; if (n) out.push(`🆕 ${n} طلب حجز منتظر ردك`); } catch (e) { }
     try { const s = curShift && curShift(); if (s) { const st = shiftStats(s); if (st.expected < 0) out.push('⚠️ رصيد الدرج بالسالب، راجع المصروفات'); } } catch (e) { }
     const gone = (() => { const seen = new Map(); appState.invoices.filter(i => !i.deleted && i.clientPhone).forEach(i => { const o = seen.get(i.clientPhone); if (!o || i.date > o) seen.set(i.clientPhone, i.date); }); let n = 0; seen.forEach(d => { if (Date.now() - new Date(d + 'T12:00:00').getTime() > 45 * 864e5) n++; }); return n; })();
     if (gone) out.push(`💬 ${gone} عميل غايب +45 يوم <a href="#" onclick="switchTab('clients');gwSetMin(45);return false" class="text-gold underline">ابعتلهم رسالة</a>`);

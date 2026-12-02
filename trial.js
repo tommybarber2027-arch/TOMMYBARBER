@@ -8,12 +8,12 @@ function accCache(uid, v) { try { const k = 'tb_acc_' + uid; if (v === undefined
 const FEAT_TABS = { bookings: 'bookings', queue: 'queue', attendance: 'attendance', partners: 'partners', finance: 'finance', archive: 'archive' };
 // كل ميزة مقفولة بتتشال خالص من الشاشة (مش بس تتعطّل): التبويب والشاشة وأي كارت أو زرار تابع لها
 const FEAT_CSS = {
-    bookings: '#tab-bookings,#view-bookings,#foot-bar,#al-stack',
+    bookings: '#tab-bookings,#view-bookings,#foot-bar,#al-stack,[data-feat~=bookings]',
     queue: '#tab-queue,#view-queue',
-    attendance: '#tab-attendance,#view-attendance,#barber-att-row,#barber-att-fields',
-    partners: '#tab-partners,#view-partners',
-    finance: '#tab-finance,#view-finance,#view-drawer',
-    archive: '#tab-archive,#view-archive',
+    attendance: '#tab-attendance,#view-attendance,#barber-att-row,#barber-att-fields,[data-feat~=attendance]',
+    partners: '#tab-partners,#view-partners,#fin-t-partners,#fin-p-partners,[data-feat~=partners]',
+    finance: '#tab-finance,#view-finance,#view-drawer,[data-feat~=finance]',
+    archive: '#tab-archive,#view-archive,[data-feat~=archive]',
     products: '#cat-t-prod,#prod-root',
     chairs: '#chair-card,#chair-row',
     wheel: '#wh-hdr,#wh-box',

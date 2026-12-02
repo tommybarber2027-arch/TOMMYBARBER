@@ -57,7 +57,7 @@ function accXferDlg() {
 }
 const ACC_SPEC = { 'سلفة لموظف': 'adv', 'مرتب موظف': 'salary', 'مكافأة / منحة': 'bonus', 'سحب شريك على الحساب': 'partner' };
 const ACC_CATS = ['سلفة لموظف', 'مرتب موظف', 'مكافأة / منحة', 'إيجار المكان', 'كهرباء', 'مياه', 'إنترنت وتليفون', 'أدوات وخامات حلاقة', 'نظافة', 'صيانة وتشطيب', 'دعاية وإعلان', 'زكاة وصدقات', 'سحب شريك على الحساب', 'مصروف آخر'];
-const accCats = () => ACC_CATS.concat(appState.accCats || []);
+const accCats = () => ACC_CATS.concat(appState.accCats || []).filter(c => !(typeof featOff === 'function' && featOff('partners') && /شريك/.test(c)));
 function accAddCat() { const n = (byId('ap-newcat')?.value || '').trim(); if (!n) { showToast('اكتب اسم البند', 'error'); return; } (appState.accCats = appState.accCats || []); if (!accCats().includes(n)) appState.accCats.push(n); saveState(); accPayDlg(n); }
 function accPayDlg(cat) {
     cat = cat || byId('ap-cat')?.value || ACC_CATS[3]; const type = ACC_SPEC[cat] || 'exp'; const keep = { amt: byId('ap-amt')?.value || '', note: byId('ap-note')?.value || '', date: byId('ap-date')?.value || getTodayISO(), src: byId('ap-src')?.value || 'vault' };
@@ -79,11 +79,13 @@ function accPayDlg(cat) {
         check(() => { appState.finAdv.unshift({ id: finId(), date, staffId: b.id, staffName: b.name, type: 'سلفة', amount: amt, note: type === 'salary' ? ('صرف مرتب' + (note ? ' - ' + note : '')) : note, src, shiftId: sid(), at: now }); homeOut((type === 'salary' ? 'مرتب ' : 'سلفة ') + b.name); logAudit(`${type === 'salary' ? 'صرف مرتب' : 'سلفة'} ${b.name}: ${amt}`); done('تم. اتخصمت من مستحقاته'); });
     }, 'تسجيل');
 }
+const noPartners = () => typeof featOff === 'function' && featOff('partners');
+const accRc = () => ACC_RC.filter(c => !(noPartners() && /شريك/.test(c[0])));
 const ACC_RC = [['إيراد اشتراك / تعاقد (شركة أو جهة)', 1], ['إيراد آخر', 1], ['تحصيل دين من حد', 0], ['إيداع رأس مال من شريك', 0], ['تعديل رصيد', 0]];
 function accRcptDlg() {
     const T = getTodayISO(), parts = (appState.partners && appState.partners.list) || [];
-    askBox('سند قبض', `<div class="space-y-2"><div><label class="${accLbl}">قبضت فلوس عن إيه؟</label><select id="ar-type" class="${accInp}">${ACC_RC.map(c => `<option>${c[0]}</option>`).join('')}</select></div><div><label class="${accLbl}">من مين</label><input id="ar-who" class="${accInp}" list="ar-dl" placeholder="اسم الشركة أو الشخص"><datalist id="ar-dl">${parts.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></div><div class="grid grid-cols-2 gap-2"><div><label class="${accLbl}">المبلغ</label><input id="ar-amt" type="number" inputmode="decimal" class="${accInp}"></div><div><label class="${accLbl}">التاريخ</label><input id="ar-date" type="date" max="${T}" class="${accInp}" value="${T}"></div></div><div><label class="${accLbl}">دخلت فين</label>${accSel('ar-dst', 'vault')}</div><div><label class="${accLbl}">ملاحظة</label><input id="ar-note" class="${accInp}"></div><p class="text-gray-500 text-xs leading-relaxed">الإيراد (اشتراك أو إيراد آخر) بيدخل في أرباح الصالون. رأس المال والديون والتعديل بيزوّدوا الفلوس بس من غير ما يتحسبوا ربح.</p></div>`, () => {
-        const amt = Math.round(Number(byId('ar-amt').value) * 100) / 100, ti = byId('ar-type').selectedIndex, t = ACC_RC[ti][0], rev = !!ACC_RC[ti][1], who = byId('ar-who').value.trim(), note = byId('ar-note').value.trim(), date = byId('ar-date').value || T, dst = byId('ar-dst').value;
+    askBox('سند قبض', `<div class="space-y-2"><div><label class="${accLbl}">قبضت فلوس عن إيه؟</label><select id="ar-type" class="${accInp}">${accRc().map(c => `<option>${c[0]}</option>`).join('')}</select></div><div><label class="${accLbl}">من مين</label><input id="ar-who" class="${accInp}" list="ar-dl" placeholder="اسم الشركة أو الشخص"><datalist id="ar-dl">${parts.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></div><div class="grid grid-cols-2 gap-2"><div><label class="${accLbl}">المبلغ</label><input id="ar-amt" type="number" inputmode="decimal" class="${accInp}"></div><div><label class="${accLbl}">التاريخ</label><input id="ar-date" type="date" max="${T}" class="${accInp}" value="${T}"></div></div><div><label class="${accLbl}">دخلت فين</label>${accSel('ar-dst', 'vault')}</div><div><label class="${accLbl}">ملاحظة</label><input id="ar-note" class="${accInp}"></div><p class="text-gray-500 text-xs leading-relaxed">الإيراد (اشتراك أو إيراد آخر) بيدخل في أرباح الصالون. رأس المال والديون والتعديل بيزوّدوا الفلوس بس من غير ما يتحسبوا ربح.</p></div>`, () => {
+        const amt = Math.round(Number(byId('ar-amt').value) * 100) / 100, ti = byId('ar-type').selectedIndex, t = accRc()[ti][0], rev = !!accRc()[ti][1], who = byId('ar-who').value.trim(), note = byId('ar-note').value.trim(), date = byId('ar-date').value || T, dst = byId('ar-dst').value;
         if (!(amt > 0)) { showToast('اكتب المبلغ', 'error'); return false; } if (date > T) { showToast('التاريخ لازم يكون النهاردة أو قبله', 'error'); return false; }
         const at = date === T ? new Date().toISOString() : date + 'T12:00:00.000Z', label = [t, who, note].filter(Boolean).join(' - '), id = Date.now().toString(36);
         if (dst === 'home') (appState.homeAdj = appState.homeAdj || []).push({ id: 'h' + id, at, date, amount: amt, note: label, kind: 'rcpt', rev });
@@ -106,7 +108,8 @@ function accVaultHtml() {
     const rd = window.renderDrawer; if (typeof rd === 'function') window.renderDrawer = renderDrawer = function () { const r = rd.apply(this, arguments); try { const v = document.getElementById('fin-p-vault'); if (v) v.innerHTML = accVaultHtml(); } catch (e) { console.error(e); } return r; };
     const fr = window.finRefresh; if (typeof fr !== 'function') return;
     window.finRefresh = finRefresh = function () {
-        const pf = !!currentUser?.permissions?.finance, pp = !!(typeof ptSuper === 'function' && (ptSuper() || currentUser?.permissions?.partners));
+        const pf = !!currentUser?.permissions?.finance, pp = !noPartners() && !!(typeof ptSuper === 'function' && (ptSuper() || currentUser?.permissions?.partners));
+        if (noPartners() && finTab === 'partners') finTab = pf ? 'log' : 'vault';
         if (!accInit && pf) { finTab = 'log'; accInit = true; } if (finTab === 'exp' || finTab === 'adv') finTab = pf ? 'log' : 'vault';
         const r = fr.apply(this, arguments);
         try {
