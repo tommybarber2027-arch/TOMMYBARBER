@@ -142,7 +142,10 @@ function payDlg(uid,onDone){
   const me=DATA[uid]||{};
   const methods=[['instapay','إنستا باي'],['vodafone','فودافون كاش'],['cash','كاش']];
   const tos=[['fady','رقم فادي'],['partner','رقم الشريك'],['other','رقم تاني']];
+  const pst=state(me);
+  const untilTxt=(me.activeUntil&&Number(me.activeUntil)>1&&Number(me.activeUntil)<FOREVER-1e9)?(' — هينتهي في '+new Date(Number(me.activeUntil)).toLocaleDateString('ar-EG')):'';
   dlg('<h3>💳 الاشتراك والدفع — '+esc(me.name||'')+'</h3>'
+   +'<div class="sub" style="margin:-4px 0 12px">الحالة الحالية: <span class="'+pst.c+'" style="font-weight:800">'+pst.t+'</span>'+untilTxt+'</div>'
    +'<label>سعر الاشتراك الشهري (ج.م)</label><input id="pf" type="number" min="0" inputmode="numeric" value="'+Number(me.fee||0)+'">'
    +'<label>مصدر العميل (جه منين؟)</label><input id="ps" maxlength="40" value="'+esc(me.src||'')+'" placeholder="مثلاً: فيسبوك، واتساب، صديق، معرض">'
    +'<label>ملاحظات</label><input id="pn" maxlength="300" value="'+esc(me.note||'')+'">'
@@ -150,6 +153,7 @@ function payDlg(uid,onDone){
    +'<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">تسجيل دفعة جديدة</b><div style="color:var(--mut);font-size:11px;margin-top:2px">إجمالي اللي دفعه لحد دلوقتي: '+Number(me.paidTotal||0)+' ج</div>'
    +'<label>المبلغ المدفوع (ج.م)</label><input id="pa" type="number" min="0" inputmode="numeric" placeholder="0">'
    +'<label>يفعّل كام شهر؟ (0 = من غير تفعيل)</label><input id="pm" type="number" min="0" max="36" inputmode="numeric" value="1">'
+   +'<div class="sub" style="margin-top:-6px">دفع سنوي؟ اكتب 12. اشتراك دائم من غير دفع متكرر؟ استخدم زرار «⏱ مدة الاشتراك» واختار «اشتراك دائم».</div>'
    +'<label>طريقة الدفع</label><select id="pmt">'+methods.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('')+'</select>'
    +'<label id="ptoLbl">حوّل على مين</label><select id="pto">'+tos.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select>'
    +'<input id="ptoOther" maxlength="40" placeholder="اكتب الرقم أو الاسم" style="display:none;margin-top:6px">'
