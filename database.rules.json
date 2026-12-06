@@ -392,6 +392,35 @@
           }
         }
       }
+    },
+    "admin_audit": {
+      ".read": "auth != null && auth.token.email == 'salon@tommy.com'",
+      ".indexOn": ["ts"],
+      "$eid": {
+        ".write": "auth != null && auth.token.email == 'salon@tommy.com' && !data.exists()",
+        ".validate": "newData.hasChildren(['action','ts','by'])",
+        "uid": {
+          ".validate": "newData.isString() || newData.val() == null"
+        },
+        "name": {
+          ".validate": "newData.isString() || newData.val() == null"
+        },
+        "action": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "detail": {
+          ".validate": "newData.isString() && newData.val().length <= 300 || newData.val() == null"
+        },
+        "by": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
