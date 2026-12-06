@@ -151,7 +151,7 @@ function dlg(html,wire){const o=document.createElement('div');o.className='ov';o
 function parentsMap(){const par={};Object.keys(DATA).forEach(m=>Object.keys(DATA[m].branches||{}).forEach(b=>{(par[b]=par[b]||[]).push(m)}));return par}
 function load(){return db.ref('signups').once('value').then(s=>{DATA=s.val()||{};render()}).catch(e=>{$('list').innerHTML='<div class="msg bad">مش قادر أقرا القايمة. تأكد إنك داخل بحساب صاحب البرنامج وإن القواعد منشورة.</div>'})}
 function render(){
-  const par=parentsMap(),all=Object.keys(DATA).map(k=>Object.assign({uid:k},DATA[k])),mains=all.filter(r=>!par[r.uid]),nb=all.length-mains.length;
+  const par=parentsMap(),all=Object.keys(DATA).map(k=>Object.assign({uid:k},DATA[k])),mains=all,nb=all.filter(r=>par[r.uid]).length;
   const cnt=k=>mains.filter(r=>state(r).k===k).length;
   $('stats').innerHTML=[['الصالونات',mains.length],['مفعّلة',cnt('on')],['مستنية التفعيل',cnt('wait')],['الفروع',nb],['إجمالي المدفوع',mains.reduce((t,r)=>t+Number(r.paidTotal||0),0)+' ج'],['لسه ما دفعش',mains.filter(r=>Number(r.fee||0)>0&&!r.paid).length],['المستحق شهرياً',mains.filter(r=>state(r).k==='on'||r.paid).reduce((t,r)=>t+Number(r.fee||0),0)+' ج']].map(x=>'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
   const tabs=[['all','الكل'],['trial','تجربة'],['wait','مستني التفعيل'],['on','مفعّل'],['end','منتهي']];
