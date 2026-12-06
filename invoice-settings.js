@@ -10,6 +10,7 @@
             INV_TOG.forEach(k => { const e = document.getElementById('inv-s-' + k); if (e) e.checked = !!S[k]; });
             INV_TXT.forEach(k => { const e = document.getElementById('inv-s-' + k); if (e) e.value = S[k] || ''; });
             INV_SEL.forEach(k => { const e = document.getElementById('inv-s-' + k); if (e) e.value = S[k]; });
+            const ov = document.getElementById('inv-override-box'); if (ov && (S.title || S.address || S.phone)) ov.open = true;
         }
         function readInvForm() {
             const S = {};
@@ -88,14 +89,15 @@
             el.style.maxWidth = '100%';
             el.innerHTML = buildReceiptHtml(sample, S, { payNumbers: pn ? pn.value.trim() : null });
         }
-        function saveInvoiceSettings(e) {
+        // حفظة واحدة موحّدة: بتاخد بيانات الصالون (الاسم/العنوان/التليفون...) وإعدادات شكل الفاتورة مع بعض، عشان مفيش تكرار ولا حاجة تتفوت لو عدّلت في القسمين مع بعض
+        function saveSalonAndInvoiceSettings(e) {
             if (e) e.preventDefault();
             if (!currentUser?.permissions?.settings) { showToast('غير مصرح لك', 'error'); return; }
+            applySalonFields();
             appState.invoiceSettings = readInvForm();
-            const pn = document.getElementById('set-payment-numbers'); if (pn) appState.salonInfo.paymentNumbers = pn.value.trim();
             applyPaper(appState.invoiceSettings);
-            logAudit('تعديل إعدادات الفاتورة والإيصال');
-            saveState(); renderSettings(); showToast('تم حفظ تعديلات الفاتورة وتطبيقها');
+            logAudit('تعديل بيانات الصالون والفاتورة');
+            saveState(); renderSettings(); showToast('تم حفظ الإعدادات');
         }
         function resetInvoiceSettings() {
             askConfirm('ترجّع شكل الفاتورة للإعدادات الأصلية؟', () => {

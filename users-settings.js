@@ -134,16 +134,14 @@
             `).join('');
         }
 
-        function saveSalonSettings(e) {
-            if (e) e.preventDefault();
-            if (!currentUser?.permissions?.settings) { showToast('غير مصرح لك', 'error'); return; }
+        // بيانات الصالون (الاسم/العنوان/التليفون/أرقام الدفع): بتتقرأ هنا بس بتتحفظ مع إعدادات الفاتورة سوا، في حفظة واحدة (saveSalonAndInvoiceSettings في invoice-settings.js)
+        function applySalonFields() {
             { const a = document.getElementById('set-late-mode'), b = document.getElementById('set-late-deduct'); if (a) appState.salonInfo.lateMode = a.value; if (b) appState.salonInfo.lateDeduct = b.value; }
             appState.salonInfo.name = document.getElementById('set-name').value.trim().toUpperCase();
             appState.salonInfo.sub = document.getElementById('set-sub').value.trim();
             appState.salonInfo.address = document.getElementById('set-address').value.trim();
             appState.salonInfo.phone = document.getElementById('set-phone').value.trim();
             appState.salonInfo.paymentNumbers = document.getElementById('set-payment-numbers').value.trim();
-            saveState(); renderSettings(); showToast('تم حفظ الإعدادات');
         }
 
         function openResetOperationalModal() {

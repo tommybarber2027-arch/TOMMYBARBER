@@ -78,7 +78,7 @@
                     <div>
                         <h1 id="header-salon-name" class="text-base sm:text-xl font-black text-gold leading-tight">صالوني</h1>
                         <p id="header-salon-sub" class="text-[11px] text-gray-400 leading-none">صالون رجالي</p>
-                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.51</p>
+                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.52</p>
                     </div>
                 </div>
 
@@ -509,8 +509,7 @@
             <!-- 8. الإعدادات -->
             <section id="view-settings" class="view-section hidden space-y-4">
                 <div id="set-pills" class="tab-grid">
-                    <button type="button" data-sp="general" onclick="showSettingsPanel('general')" class="set-pill">بيانات الصالون</button>
-                    <button type="button" data-sp="invoice" onclick="showSettingsPanel('invoice')" class="set-pill">الفاتورة والإيصال</button>
+                    <button type="button" data-sp="general" onclick="showSettingsPanel('general')" class="set-pill">بيانات الصالون والفاتورة</button>
                     <button type="button" data-sp="extras" onclick="showSettingsPanel('extras')" class="set-pill">الشريط والتنبيهات</button>
                     <button type="button" data-sp="backup" onclick="showSettingsPanel('backup')" class="set-pill">النسخ الاحتياطي والاسترجاع</button>
                     <button type="button" data-sp="data" onclick="showSettingsPanel('data')" class="set-pill">المسح والحذف وضبط المصنع</button>
@@ -519,52 +518,54 @@
                     <button type="button" data-sp="audit" onclick="showSettingsPanel('audit')" class="set-pill">سجل المراجعة والأمان</button>
                 </div>
 
-                <!-- بيانات الصالون -->
-                <div id="set-p-general" class="set-panel max-w-2xl">
-                    <form onsubmit="saveSalonSettings(event)" class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
-                        <h3 class="text-sm font-black text-gold">بيانات الصالون</h3>
-                        <div>
-                            <label class="block text-gray-400 mb-1">اسم الصالون</label>
-                            <input type="text" id="set-name" required class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
-                        </div>
-                        <div>
-                            <label class="block text-gray-400 mb-1">الوصف الفرعي</label>
-                            <input type="text" id="set-sub" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
-                        </div>
-                        <div>
-                            <label class="block text-gray-400 mb-1">العنوان (يظهر في الإيصال)</label>
-                            <input type="text" id="set-address" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
-                        </div>
-                        <div>
-                            <label class="block text-gray-400 mb-1">رقم التليفون</label>
-                            <input type="text" id="set-phone" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
-                        </div>
-                        <button type="submit" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">حفظ الإعدادات</button>
-                    </form>
-                </div>
-
-                <!-- الفاتورة -->
-                <div id="set-p-invoice" class="set-panel hidden">
-                    <form id="inv-set-form" onsubmit="saveInvoiceSettings(event)" oninput="updateInvPreview()" onchange="updateInvPreview()" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                <!-- بيانات الصالون والفاتورة (قسم واحد موحّد: نفس البيانات اللي بتظهر في الفاتورة والإيصال) -->
+                <div id="set-p-general" class="set-panel">
+                    <form id="inv-set-form" onsubmit="saveSalonAndInvoiceSettings(event)" oninput="updateInvPreview()" onchange="updateInvPreview()" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                        <div class="space-y-4">
                         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
-                            <h3 class="text-sm font-black text-gold">تعديل شكل الفاتورة والإيصال</h3>
-                            <p class="text-gray-400 leading-relaxed">أي تعديل هنا بيتطبق على طول على الفواتير المطبوعة وعلى المعاينة اللي جنبه بعد ما تضغط حفظ.</p>
+                            <h3 class="text-sm font-black text-gold">بيانات الصالون</h3>
+                            <p class="text-gray-400 leading-relaxed">البيانات دي هي نفسها اللي بتظهر في الفاتورة والإيصال تلقائي، مكان واحد بس.</p>
                             <div>
-                                <label class="block text-gray-400 mb-1">الاسم اللي يظهر أعلى الفاتورة (سيبه فاضي لاستخدام اسم الصالون)</label>
-                                <input type="text" id="inv-s-title" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                                <label class="block text-gray-400 mb-1">اسم الصالون</label>
+                                <input type="text" id="set-name" required class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                             </div>
                             <div>
-                                <label class="block text-gray-400 mb-1">العنوان على الفاتورة (سيبه فاضي لاستخدام عنوان الصالون)</label>
-                                <input type="text" id="inv-s-address" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
+                                <label class="block text-gray-400 mb-1">الوصف الفرعي</label>
+                                <input type="text" id="set-sub" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
                             </div>
                             <div>
-                                <label class="block text-gray-400 mb-1">التليفون على الفاتورة (سيبه فاضي لاستخدام رقم الصالون)</label>
-                                <input type="text" id="inv-s-phone" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
+                                <label class="block text-gray-400 mb-1">العنوان (يظهر في الإيصال)</label>
+                                <input type="text" id="set-address" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 mb-1">رقم التليفون</label>
+                                <input type="text" id="set-phone" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
                             </div>
                             <div>
                                 <label class="block text-gray-400 mb-1">أرقام فودافون كاش / إنستا باي</label>
                                 <input type="text" id="set-payment-numbers" placeholder="مثلاً: فودافون كاش / إنستا باي: 01xxxxxxxxx" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
                             </div>
+                        </div>
+                        <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
+                            <h3 class="text-sm font-black text-gold">تعديل شكل الفاتورة والإيصال</h3>
+                            <p class="text-gray-400 leading-relaxed">أي تعديل هنا بيتطبق على طول على الفواتير المطبوعة وعلى المعاينة اللي جنبه بعد ما تضغط حفظ.</p>
+                            <details id="inv-override-box" class="bg-darkbg border border-bordergold rounded-xl p-3">
+                                <summary class="text-gold font-bold cursor-pointer text-[11px]">بيانات مختلفة على الفاتورة؟ (اختياري)</summary>
+                                <div class="space-y-3 mt-3">
+                                    <div>
+                                        <label class="block text-gray-400 mb-1">الاسم اللي يظهر أعلى الفاتورة (سيبه فاضي لاستخدام اسم الصالون)</label>
+                                        <input type="text" id="inv-s-title" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-gray-400 mb-1">العنوان على الفاتورة (سيبه فاضي لاستخدام عنوان الصالون)</label>
+                                        <input type="text" id="inv-s-address" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-gray-400 mb-1">التليفون على الفاتورة (سيبه فاضي لاستخدام رقم الصالون)</label>
+                                        <input type="text" id="inv-s-phone" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
+                                    </div>
+                                </div>
+                            </details>
                             <div class="grid grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-gray-400 mb-1">رسالة الشكر (سطر 1)</label>
@@ -633,9 +634,10 @@
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 gap-2">
-                                <button type="submit" class="bg-gold text-black font-black py-2.5 rounded-xl">حفظ تعديلات الفاتورة</button>
+                                <button type="submit" class="bg-gold text-black font-black py-2.5 rounded-xl">حفظ الإعدادات</button>
                                 <button type="button" onclick="resetInvoiceSettings()" class="bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl">رجوع للشكل الأصلي</button>
                             </div>
+                        </div>
                         </div>
                         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs lg:sticky lg:top-24">
                             <h3 class="text-sm font-black text-gold">معاينة الفاتورة (بيانات تجريبية)</h3>
@@ -1065,10 +1067,10 @@
 <script defer src="daily.js?v=112"></script>
 <script defer src="reports2.js?v=2"></script>
 <script defer src="staff.js?v=111"></script>
-<script defer src="users-settings.js?v=113"></script>
+<script defer src="users-settings.js?v=114"></script>
 <script defer src="names.js?v=111"></script>
-<script defer src="invoice-settings.js?v=111"></script>
-<script defer src="data-tools.js?v=111"></script>
+<script defer src="invoice-settings.js?v=112"></script>
+<script defer src="data-tools.js?v=112"></script>
 <script defer src="attendance.js?v=111"></script>
 <script defer src="finance.js?v=111"></script>
 <script defer src="drawer.js?v=111"></script>
