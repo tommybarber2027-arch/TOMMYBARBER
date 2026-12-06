@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark">
 <head>
 <script>try{if(localStorage.getItem("tommy_theme")==="light")document.documentElement.classList.add("light")}catch(e){}</script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Skyden - سكايدن</title>
     <meta name="theme-color" content="#0B0A08">
     <meta name="mobile-web-app-capable" content="yes">
@@ -14,10 +13,10 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="stylesheet" href="tailwind.css?v=113">
+    <link rel="stylesheet" href="tailwind.css?v=111">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="base.css?v=113">
-    <link rel="stylesheet" href="theme.css?v=113">
+    <link rel="stylesheet" href="base.css?v=111">
+    <link rel="stylesheet" href="theme.css?v=112">
 </head>
 <body class="min-h-screen flex flex-col selection:bg-gold selection:text-black overflow-x-hidden pb-16 lg:pb-0">
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="wa-ic" viewBox="0 0 24 24"><path fill="#fff" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol><linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e2b93b"/><stop offset="1" stop-color="#b8892b"/></linearGradient></defs><symbol id="logo" viewBox="0 0 360 468"><image href="fingo-gold.webp" x="0" y="0" width="360" height="468" style="opacity:var(--lg-g,1)"/><image href="fingo-ink.webp" x="0" y="0" width="360" height="468" style="opacity:var(--lg-i,0)"/></symbol></svg>
@@ -27,7 +26,7 @@
     <div id="toast-container" class="fixed top-4 left-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
     <!-- ========================================================= -->
-    <!-- LOGIN SCREEN                                              -->
+    <!-- PIN / PASSWORD LOGIN SCREEN                               -->
     <!-- ========================================================= -->
     <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-[#0B0A08] fx-bg">
         <div class="ui-ctl flex items-center gap-1.5"><button type="button" class="js-theme ctl-btn" aria-label="Theme"><svg class="ic theme-ic" viewBox="0 0 24 24"></svg></button></div>
@@ -50,14 +49,14 @@
                     <button type="button" id="forgot-link" onclick="forgotPassword()" class="underline hover:text-gold">نسيت؟</button>
                 </div>
                 <button type="submit" class="fx-btn">دخول</button>
-                <div id="dl-row" style="margin-top:14px;display:grid;gap:8px">
+<div id="dl-row" style="margin-top:14px;display:grid;gap:8px">
                     <button type="button" class="dl-b" style="flex-direction:row;justify-content:center" onclick="gateOn=true;gateRender('signup');setTimeout(()=>{document.querySelectorAll('#link-gate button').forEach(x=>{if((x.getAttribute('onclick')||'').includes(&quot;gateRender('form')&quot;))x.setAttribute('onclick','gateBack()')})},0)">إنشاء حساب جديد</button>
                     <button type="button" class="dl-b" style="flex-direction:row;justify-content:center" onclick="dlOpen()">تحميل التطبيق</button>
                 </div>
             </form>
             <div class="text-center space-y-2" style="border-top:1px solid rgba(212,175,55,.25);padding-top:16px">
                 <a id="lg-wa" href="https://wa.me/201000746687" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;color:#25D366;font-weight:800;font-size:15px;white-space:nowrap;text-decoration:none" aria-label="تواصل معنا على واتساب">
-                    <svg viewBox="0 0 24 24" style="width:26px;height:26px;fill:currentColor"><use href="#wa-ic"/></svg>
+                    <svg viewBox="0 0 24 24" style="width:26px;height:26px;fill:currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
                     تواصل معنا
                 </a>
                 <p class="text-[10px] text-gray-600"><span onclick="appCheckUpdate(false)" style="cursor:pointer;text-decoration:underline dotted">نسخة 12.43 ⟳</span> <a href="#" onclick="syncSetupDlg();return false" class="underline mr-2">حساب الصالون</a></p>
@@ -418,6 +417,9 @@
                 <div id="prod-root" class="hidden space-y-3"></div>
             </section>
 
+            <!-- 5. الحضور والانصراف -->
+            
+
             <!-- 6. المصففين والعمالة -->
             <section id="view-barbers" class="view-section hidden space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -428,6 +430,7 @@
                         <button onclick="openBarberModal()" class="bg-gold hover:bg-goldhover text-black font-black px-4 py-2 rounded-xl text-xs">+ موظف جديد</button>
                     </div>
                 </div>
+
 
                 <div id="team-roles" class="hidden bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
                     <h3 class="text-sm font-black text-gold">الوظائف</h3>
@@ -460,9 +463,11 @@
 
                 <label class="text-xs text-gray-300 flex items-center gap-2">شهر الحساب (الرواتب والعمولات) <input type="month" class="pm-input bg-panelbg border border-bordergold rounded-xl px-3 py-1.5 text-xs text-white" onchange="setPayrollMonth(this.value)"></label>
                 <div id="barbers-manage-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
             </section>
 
             <!-- 7. المستخدمين -->
+            
             <section id="view-users" class="view-section hidden space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="text-base font-black text-white">المستخدمين والصلاحيات (1 مدير + حتى 6 كاشير)</h2>
@@ -569,29 +574,17 @@
                                     </select>
                                 </div>
                             </div>
-
-                            <!-- رفع وتخصيص لوجو الفاتورة من البرنامج -->
-                            <div class="bg-darkbg border border-bordergold rounded-xl p-3 space-y-2.5">
-                                <div class="flex items-center justify-between">
-                                    <label class="text-[11px] text-gold font-bold">صورة لوجو الفاتورة (تخصيص من الجهاز)</label>
-                                    <button type="button" id="inv-logo-reset-btn" onclick="clearCustomInvoiceLogo()" class="hidden text-[11px] text-red-400 hover:text-red-300 font-bold">استعادة الافتراضي</button>
-                                </div>
+                            <div class="bg-darkbg border border-bordergold rounded-xl p-3 space-y-2">
+                                <p class="text-[11px] text-gold font-bold">لوجو الفاتورة</p>
                                 <div class="flex items-center gap-3">
-                                    <div id="inv-logo-thumb-wrap" class="w-14 h-14 rounded-xl bg-white border border-bordergold flex items-center justify-center overflow-hidden shrink-0 p-1">
-                                        <img id="inv-logo-thumb" class="max-w-full max-h-full object-contain hidden" alt="Logo">
-                                        <span id="inv-logo-default-lbl" class="text-[10px] text-gray-600 font-bold text-center">الافتراضي</span>
-                                    </div>
-                                    <div class="flex-1 space-y-1.5">
-                                        <label class="cursor-pointer inline-flex items-center justify-center gap-2 w-full bg-panelbg hover:bg-cardbg border border-gold/50 hover:border-gold text-gold font-black py-2 px-3 rounded-xl transition">
-                                            <i class="fa-solid fa-image"></i>
-                                            <span>اختيار صورة لوجو جديدة</span>
-                                            <input type="file" id="inv-logo-file" accept="image/*" onchange="handleInvoiceLogoUpload(event)" class="hidden">
-                                        </label>
-                                        <p class="text-[10px] text-gray-400">يتم تحسين الصورة وضبط تباينها تلقائياً لتناسب الطباعة الحرارية بوضوح.</p>
+                                    <img id="inv-logo-prev" src="receipt-logo.webp" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:contain;background:#fff;padding:2px" class="shrink-0">
+                                    <div class="flex-1 grid gap-2">
+                                        <label class="cursor-pointer bg-gold text-black font-black py-2 rounded-xl text-center">رفع لوجو من جهازك<input type="file" accept="image/*" onchange="onInvLogoFile(event)" class="hidden"></label>
+                                        <button type="button" onclick="clearInvLogo()" class="bg-panelbg border border-bordergold text-gray-300 font-bold py-2 rounded-xl">الرجوع للوجو الافتراضي</button>
                                     </div>
                                 </div>
+                                <p class="text-[11px] text-gray-500 leading-relaxed">ارفع لوجو أسود على خلفية بيضاء. البرنامج بيحوله لأسود وأبيض لوحده عشان الطباعة الحرارية، واضغط حفظ بعد الرفع.</p>
                             </div>
-
                             <div class="bg-darkbg border border-bordergold rounded-xl p-3 space-y-2">
                                 <p class="text-[11px] text-gold font-bold mb-1">اختار اللي يظهر في الفاتورة:</p>
                                 <div class="grid grid-cols-2 gap-2">
@@ -623,7 +616,9 @@
                     </form>
                 </div>
 
+                <!-- النسخ الاحتياطي -->
                 <div id="set-p-extras" class="set-panel hidden"></div>
+
 
                 <div id="set-p-backup" class="set-panel hidden max-w-2xl">
                     <div class="bg-panelbg border border-emerald-800/60 rounded-2xl p-4 space-y-3 text-xs">
@@ -651,24 +646,27 @@
                     </div>
                 </div>
 
+                <!-- المسح والحذف وضبط المصنع -->
                 <div id="set-p-data" class="set-panel hidden max-w-2xl space-y-3">
                     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
-                        <h3 class="text-sm font-black text-gold">الأرشيف (نقل المعاملات القديمة)</h3>
-                        <p class="text-gray-300 leading-relaxed">بينقل فواتير ومصاريف وسلف وشيفتات وحجوزات الشهور المنتهية من الشغل اليومي والتقارير إلى الأرشيف، وتقدر ترجّعها في أي وقت.</p>
+                        <div class="flex items-center gap-2"><span class="ic-fx"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg></span><h3 class="text-sm font-black text-gold">الأرشيف (نقل المعاملات القديمة)</h3></div>
+                        <p class="text-gray-300 leading-relaxed">بينقل فواتير ومصاريف وسلف وشيفتات وحجوزات الشهور المنتهية من الشغل اليومي والتقارير إلى الأرشيف، وتقدر ترجّعها في أي وقت. رصيد الخزنة مش بيتغير، والشهر الحالي مش بيتأرشف.</p>
                         <div class="grid grid-cols-2 gap-2"><button type="button" onclick="archiveOldInvoices()" class="bg-gold text-black font-black py-2.5 rounded-xl">فتح الأرشيف</button><button type="button" onclick="archiveAllNow()" class="bg-darkbg border border-bordergold text-gold font-black py-2.5 rounded-xl">أرشفة كل الشهور المنتهية</button></div>
                     </div>
                     <div class="bg-panelbg border border-red-900/60 rounded-2xl p-4 space-y-3 text-xs">
-                        <h3 class="text-sm font-black text-red-400">حذف جميع الفواتير والمعاملات</h3>
-                        <p class="text-gray-300 leading-relaxed">بيمسح كل الفواتير والترقيم يبدأ من 1، وكمان الشيفتات والخزنة والمصاريف والسلف والحضور والحجوزات وسجل المراجعة.</p>
+                        <div class="flex items-center gap-2 text-red-400"><span class="ic-fx ic-red"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></span><h3 class="text-sm font-black">حذف جميع الفواتير والمعاملات</h3></div>
+                        <p class="text-gray-300 leading-relaxed">بيمسح كل <b>الفواتير</b> والترقيم يبدأ من 1، وكمان الشيفتات والخزنة والمصاريف والسلف والحضور والحجوزات وسجل المراجعة. بيسيب <b>العملاء</b> و<b>المصففين والعمالة</b> و<b>الخدمات</b> و<b>المستخدمين</b> زي ما هم. لو عايز تحتفظ بالمعاملات القديمة استخدم الأرشيف اللي فوق بدل الحذف.</p>
                         <button type="button" onclick="openResetOperationalModal()" style="width:100%;background:rgba(127,29,29,.45);color:#fecaca;border:1px solid #b91c1c;font-weight:900;padding:11px;border-radius:12px" class="transition hover:opacity-90">حذف جميع الفواتير والمعاملات</button>
                     </div>
+
                     <div class="bg-panelbg border border-red-700 rounded-2xl p-4 space-y-3 text-xs">
-                        <h3 class="text-sm font-black text-red-400">ضبط المصنع</h3>
-                        <p class="text-gray-300 leading-relaxed">بيمسح كل المعاملات وأسماء المصففين والعمالة والعملاء، وبيسيب الخدمات والأقسام وحساب المدير وبيانات الصالون بس.</p>
+                        <div class="flex items-center gap-2 text-red-400"><span class="ic-fx ic-red"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><h3 class="text-sm font-black">ضبط المصنع</h3></div>
+                        <p class="text-gray-300 leading-relaxed">بيمسح كل المعاملات و<b>أسماء المصففين والعمالة</b> و<b>العملاء</b>، وبيسيب <b>الخدمات والأقسام</b> وحساب المدير وبيانات الصالون بس. استخدمه لما تبدأ صالون من الصفر.</p>
                         <button type="button" onclick="factoryReset()" style="width:100%;background:#b91c1c;color:#fff;font-weight:900;padding:11px;border-radius:12px" class="transition hover:opacity-90">ضبط المصنع</button>
                     </div>
                 </div>
 
+                <!-- سجل المراجعة -->
                 <div id="set-p-support" class="set-panel hidden max-w-2xl">
                     <div class="fx-card text-center" style="margin:0 auto">
                         <h3 class="fx-h"><span class="fx-shim">الدعم الفني</span></h3>
@@ -775,10 +773,11 @@
                     <label class="block text-gray-400 mb-1">السعر (ج.م)</label>
                     <input type="number" id="edit-item-price" required min="1" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                 </div>
-                <label class="flex items-center gap-2 text-gray-200"><input type="checkbox" id="edit-item-nocomm" class="accent-gold"> بدون عمولة للمصفف شعر</label>
+                <label class="flex items-center gap-2 text-gray-200"><input type="checkbox" id="edit-item-nocomm" class="accent-gold"> بدون عمولة للمصفف شعر (الخدمة دي مش بتتحسب عمولة)</label>
                 <div>
                     <label class="block text-gray-400 mb-1">نسبة عمولة الخدمة دي % (اختياري)</label>
                     <input type="number" id="edit-item-commpct" min="0" max="100" placeholder="فاضي = حسب نسبة كل موظف" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                    <p class="text-[10px] text-gray-500 mt-1">بتتطبق على اللي شغال بنسبة أو براتب + نسبة. وتقدر تغيّرها وقت الفاتورة لكل عملية.</p>
                 </div>
                 <button type="submit" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">حفظ الخدمة</button>
                 <div id="edit-item-extra" class="hidden grid grid-cols-2 gap-2 pt-1"></div>
@@ -804,6 +803,7 @@
                         <select id="edit-barber-role" onchange="toggleOwnerWorks()" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></select>
                     </div>
                 </div>
+
                 <input type="hidden" id="edit-barber-name-en">
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
@@ -815,7 +815,8 @@
                         <input type="tel" id="edit-barber-phone2" dir="ltr" placeholder="رقم بديل (اختياري)" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
                     </div>
                 </div>
-                <label id="owner-works-wrap" class="hidden flex items-center gap-2 text-gold font-bold text-xs"><input type="checkbox" id="edit-barber-works" checked> صاحب الصالون بيشتغل بنفسه</label>
+
+                <label id="owner-works-wrap" class="hidden flex items-center gap-2 text-gold font-bold text-xs"><input type="checkbox" id="edit-barber-works" checked> صاحب الصالون بيشتغل بنفسه (يظهر في الفواتير والكراسي)</label>
                 <div>
                     <label class="block text-gray-400 mb-1">نظام الراتب والعمولة</label>
                     <select id="edit-barber-paytype" onchange="toggleBarberPayFields()" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-black">
@@ -826,6 +827,7 @@
                         <option value="none">بدون راتب ولا عمولة</option>
                     </select>
                 </div>
+
                 <div class="grid grid-cols-2 gap-2.5">
                     <div id="barber-salary-wrap">
                         <label class="block text-gray-400 mb-1">الراتب الثابت الشهري (ج.م)</label>
@@ -836,9 +838,11 @@
                         <input type="number" id="edit-barber-pct" min="0" max="100" value="30" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                     </div>
                 </div>
+
                 <div id="barber-rent-wrap" class="hidden space-y-2 p-3 rounded-xl border border-gold/30 bg-golddark/20">
+                    <p class="text-[11px] text-gray-300">إيراده كله بتاعه، ويدفع للصالون حصة عن كل يوم شغل:</p>
                     <select id="edit-barber-rentmode" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
-                        <option value="pct">نسبة من إيراده اليومي</option>
+                        <option value="pct">نسبة من إيراده اليومي (مثلاً 50% للصالون)</option>
                         <option value="daily">مبلغ ثابت كل يوم</option>
                         <option value="max">الأعلى: المبلغ الثابت أو النسبة</option>
                     </select>
@@ -851,16 +855,30 @@
                     <label class="block text-gray-400 mb-1">نسبة عمولة البشرة والعناية والصبغات (%)</label>
                     <input type="number" id="edit-barber-skinpct" min="0" max="100" value="10" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                 </div>
-                <label id="barber-att-row" class="flex items-center gap-2 text-gray-300 cursor-pointer"><input type="checkbox" id="edit-barber-att" checked onchange="toggleBarberAtt()" class="w-4 h-4 accent-yellow-500"> تسجيل الحضور والانصراف والتأخير لهذا الموظف</label>
+
+                <label id="barber-att-row" class="flex items-center gap-2 text-gray-300 cursor-pointer"><input type="checkbox" id="edit-barber-att" checked onchange="toggleBarberAtt()" class="w-4 h-4 accent-yellow-500"> تسجيل الحضور والانصراف والتأخير لهذا الموظف (اختياري)</label>
                 <div id="barber-att-fields" class="space-y-2.5">
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div><label class="block text-gray-400 mb-1">ميعاد الحضور الرسمي</label><input type="time" id="edit-barber-shift" value="12:00" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
-                        <div><label class="block text-gray-400 mb-1">قيمة ساعة التأخير (ج.م)</label><input type="number" id="edit-barber-late-rate" min="0" value="25" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-gray-400 mb-1">ميعاد الحضور الرسمي</label>
+                        <input type="time" id="edit-barber-shift" value="12:00" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                     </div>
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <div><label class="block text-gray-400 mb-1">ميعاد الانصراف الرسمي</label><input type="time" id="edit-barber-shift-end" value="22:00" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
-                        <div><label class="block text-gray-400 mb-1">سماح التأخير (دقيقة)</label><input type="number" id="edit-barber-grace" min="0" value="15" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">قيمة ساعة التأخير (ج.م)</label>
+                        <input type="number" id="edit-barber-late-rate" min="0" value="25" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                     </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-gray-400 mb-1">ميعاد الانصراف الرسمي</label>
+                        <input type="time" id="edit-barber-shift-end" value="22:00" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">سماح التأخير (دقيقة)</label>
+                        <input type="number" id="edit-barber-grace" min="0" value="15" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                    </div>
+                </div>
                 </div>
                 <button type="submit" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">حفظ بيانات الموظف</button>
                 <button type="button" id="barber-delete-btn" onclick="deleteBarber(document.getElementById('edit-barber-id').value)" class="hidden w-full border border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-900/50 font-black py-2.5 rounded-xl">حذف الموظف</button>
@@ -875,9 +893,18 @@
                 <button onclick="closeModal('advance-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form onsubmit="saveAdvance(event)" class="space-y-3 text-xs">
-                <div><label class="block text-gray-400 mb-1">اختر الموظف</label><select id="adv-staff-id" required class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></select></div>
-                <div><label class="block text-gray-400 mb-1">المبلغ (ج.م)</label><input type="number" id="adv-amount" required min="1" placeholder="مثلاً: 200" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
-                <div><label class="block text-gray-400 mb-1">السبب / البيان</label><input type="text" id="adv-reason" required placeholder="سُلفة نقدية / خصم..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"></div>
+                <div>
+                    <label class="block text-gray-400 mb-1">اختر الموظف</label>
+                    <select id="adv-staff-id" required class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></select>
+                </div>
+                <div>
+                    <label class="block text-gray-400 mb-1">المبلغ (ج.م)</label>
+                    <input type="number" id="adv-amount" required min="1" placeholder="مثلاً: 200" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                </div>
+                <div>
+                    <label class="block text-gray-400 mb-1">السبب / البيان</label>
+                    <input type="text" id="adv-reason" required placeholder="سُلفة نقدية / خصم..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
+                </div>
                 <button type="submit" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">تسجيل وخصم</button>
             </form>
         </div>
@@ -892,13 +919,34 @@
             <form onsubmit="saveUser(event)" class="space-y-3 text-xs">
                 <input type="hidden" id="edit-user-id">
                 <div class="grid grid-cols-2 gap-2.5">
-                    <div><label class="block text-gray-400 mb-1">الاسم الظاهر</label><input type="text" id="edit-user-display" required oninput="autoEnUser()" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
-                    <div><label class="block text-gray-400 mb-1">الصفة</label><select id="edit-user-role" onchange="userRoleChanged()" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"><option value="كاشير">كاشير</option><option value="إدارة">إدارة</option><option value="محاسب">محاسب</option><option value="إداري">إداري</option><option value="شريك">شريك</option><option value="مدير" id="role-opt-master" disabled hidden>المدير (الأساسي)</option></select></div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">الاسم الظاهر</label>
+                        <input type="text" id="edit-user-display" required oninput="autoEnUser()" placeholder="مثلاً: omar" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">الصفة</label>
+                        <select id="edit-user-role" onchange="userRoleChanged()" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                            <option value="كاشير">كاشير</option>
+                            <option value="إدارة">إدارة</option>
+                            <option value="محاسب">محاسب</option>
+                            <option value="إداري">إداري</option>
+                            <option value="شريك">شريك</option>
+                            <option value="مدير" id="role-opt-master" disabled hidden>المدير (الأساسي)</option>
+                        </select>
+                    </div>
                 </div>
                 <input type="hidden" id="edit-user-display-en">
-                <div id="edit-user-partner-wrap" class="hidden"><label class="block text-gray-400 mb-1">مربوط بأنهي شريك</label><select id="edit-user-partner" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></select></div>
-                <div><label class="block text-gray-400 mb-1">اسم المستخدم</label><input type="text" id="edit-user-username" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
-                <div><label class="block text-gray-400 mb-1">كلمة المرور (أرقام فقط)</label><input type="password" id="edit-user-password" inputmode="numeric" maxlength="12" autocomplete="off" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-black tracking-widest"><input type="hidden" id="edit-user-pin"></div>
+                <div id="edit-user-partner-wrap" class="hidden"><label class="block text-gray-400 mb-1">مربوط بأنهي شريك (بنوده بس هي اللي يقدر يعدّلها)</label><select id="edit-user-partner" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></select></div>
+                <div>
+                    <label class="block text-gray-400 mb-1">اسم المستخدم (اللي بيكتبه في شاشة الدخول: 3 لـ 24 حرف أو رقم من غير مسافات)</label>
+                    <input type="text" id="edit-user-username" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="مثال: omar" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                </div>
+                <div>
+                    <label class="block text-gray-400 mb-1">كلمة المرور (أرقام فقط: المدير 6 أرقام على الأقل، الكاشير 4 على الأقل، وتقدر تزوّد لحد 12). سيبها فاضية لو مش هتغيّرها</label>
+                    <input type="password" id="edit-user-password" inputmode="numeric" maxlength="12" autocomplete="off" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-black tracking-widest">
+                    <input type="hidden" id="edit-user-pin">
+                </div>
+
                 <div class="bg-darkbg border border-bordergold rounded-xl p-3 space-y-2">
                     <p class="text-[11px] text-gold font-bold mb-1">صلاحيات الشاشات والعمليات الحساسة:</p>
                     <div class="grid grid-cols-2 gap-2">
@@ -911,17 +959,18 @@
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-catalog" class="accent-gold"> تعديل الخدمات والأسعار</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-barbers" class="accent-gold"> المصففين والرواتب</label>
                         <label data-feat="attendance" class="flex items-center gap-2"><input type="checkbox" id="perm-attendance" class="accent-gold"> الحضور والانصراف</label>
-                        <label class="flex items-center gap-2"><input type="checkbox" id="perm-drawer" class="accent-gold"> الخزنة</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="perm-drawer" class="accent-gold"> الخزنة (الرصيد والتسليم)</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-endShift" class="accent-gold"> إنهاء الشيفت</label>
                         <label data-feat="bookings" class="flex items-center gap-2"><input type="checkbox" id="perm-bookings" class="accent-gold"> الحجوزات</label>
-                        <label data-feat="archive" class="flex items-center gap-2"><input type="checkbox" id="perm-archive" class="accent-gold"> الأرشيف</label>
-                        <label data-feat="partners" class="flex items-center gap-2"><input type="checkbox" id="perm-partners" class="accent-gold"> الشركاء</label>
-                        <label class="flex items-center gap-2"><input type="checkbox" id="perm-finance" class="accent-gold"> المالية</label>
-                        <label class="flex items-center gap-2"><input type="checkbox" id="perm-finEdit" class="accent-gold"> حذف السجلات المالية</label>
+                        <label data-feat="archive" class="flex items-center gap-2"><input type="checkbox" id="perm-archive" class="accent-gold"> الأرشيف (للمدير)</label>
+                        <label data-feat="partners" class="flex items-center gap-2"><input type="checkbox" id="perm-partners" class="accent-gold"> الشركاء (حساب التأسيس)</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="perm-finance" class="accent-gold"> المالية (عرض وتسجيل)</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" id="perm-finEdit" class="accent-gold"> حذف السجلات المالية (مصروفات/سلف)</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-users" class="accent-gold"> إدارة المستخدمين</label>
                         <label class="flex items-center gap-2"><input type="checkbox" id="perm-settings" class="accent-gold"> الإعدادات وسجل المراجعة</label>
                     </div>
                 </div>
+
                 <div class="grid grid-cols-2 gap-2 pt-2">
                     <button type="submit" class="bg-gold hover:bg-goldhover text-black font-black py-2.5 rounded-xl transition">حفظ الصلاحيات</button>
                     <button type="button" onclick="closeModal('user-modal')" class="bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl">إلغاء</button>
@@ -938,8 +987,14 @@
             </div>
             <form onsubmit="saveNewClient(event)" class="space-y-3 text-xs">
                 <input type="hidden" id="edit-client-old-phone">
-                <div><label class="block text-gray-400 mb-1">اسم العميل (إجباري)</label><input type="text" id="new-client-name" required class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
-                <div><label class="block text-gray-400 mb-1">رقم التليفون (إجباري)</label><input type="tel" id="new-client-phone" required dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold"></div>
+                <div>
+                    <label class="block text-gray-400 mb-1">اسم العميل (إجباري)</label>
+                    <input type="text" id="new-client-name" required placeholder="الاسم بالكامل..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                </div>
+                <div>
+                    <label class="block text-gray-400 mb-1">رقم التليفون (إجباري ومميز للعميل)</label>
+                    <input type="tel" id="new-client-phone" required dir="ltr" placeholder="010xxxxxxxx" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                </div>
                 <button type="submit" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">حفظ بيانات العميل</button>
             </form>
         </div>
@@ -948,10 +1003,13 @@
     <div id="reset-ops-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-panelbg border border-red-700 rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs">
             <div class="flex justify-between items-center border-b border-bordergold pb-2">
-                <h3 class="text-sm font-black text-red-400">تأكيد البدء على نظيف</h3>
+                <h3 class="text-sm font-black text-red-400"><i class="fa-solid fa-triangle-exclamation ml-1"></i> تأكيد البدء على نظيف</h3>
                 <button onclick="closeModal('reset-ops-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <p class="text-gray-300 leading-relaxed">هل أنت متأكد من مسح جميع الفواتير والحسابات وسجل الحضور والانصراف والسُلف للبدء من جديد؟</p>
+            <p class="text-gray-300 leading-relaxed">
+                هل أنت متأكد من مسح جميع <b>الفواتير والحسابات وسجل الحضور والانصراف والسُلف</b> للبدء من جديد؟
+                <br><span class="text-gold font-bold">سيتم الاحتفاظ بأسماء وأرقام العملاء المسجلين والمصففين والخدمات والمستخدمين كما هم.</span>
+            </p>
             <div class="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" onclick="executeOperationalReset()" class="bg-red-600 hover:bg-red-500 text-white font-black py-2.5 rounded-xl">نعم، ابدأ على نظيف</button>
                 <button type="button" onclick="closeModal('reset-ops-modal')" class="bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl">إلغاء</button>
@@ -973,7 +1031,7 @@
 <script defer src="staff.js?v=111"></script>
 <script defer src="users-settings.js?v=113"></script>
 <script defer src="names.js?v=111"></script>
-<script defer src="invoice-settings.js?v=113"></script>
+<script defer src="invoice-settings.js?v=111"></script>
 <script defer src="data-tools.js?v=111"></script>
 <script defer src="attendance.js?v=111"></script>
 <script defer src="finance.js?v=111"></script>
@@ -1007,3 +1065,4 @@
 <script defer src="ui.js?v=112"></script>
 <div id="foot-bar" class="hidden"></div>
 </body>
+</html>
