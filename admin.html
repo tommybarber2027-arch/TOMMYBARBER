@@ -133,56 +133,100 @@ function render(){
   $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),n=Object.keys(r.branches||{}).filter(k=>DATA[k]).length,d=new Date(r.createdAt||0),pr=presInfo(r.uid);
     return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+(pr.n?' <span class="chip" title="فتح التطبيق على جهاز على الأقل">✓ متحقّق</span>':'')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span> <a href="https://wa.me/'+waNum(r.wa)+'" target="_blank" rel="noopener" title="واتساب" style="color:#25D366;text-decoration:none;font-weight:900">🟢 واتساب</a>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'<br>مصدره: <b>'+esc(r.src||'غير معروف')+'</b>'+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج'+(r.lastAt?' (آخر دفعة '+Number(r.lastAmt||0)+' ج في '+new Date(r.lastAt).toLocaleDateString('ar-EG')+')':''):'')+(featOffList(r).length?'<br><span class="warn">ميزات مقفولة: '+featOffList(r).join('، ')+'</span>':'')+' • '+(r.maxDevices?('حتى '+Number(r.maxDevices)+' جهاز بنفس الوقت'):'بدون حد على عدد الأجهزة')+(r.blockMobile?' • 🚫 الموبايل مقفول':'')+(r.blockComputer?' • 🚫 الكمبيوتر مقفول':'')+(r.note?'<br>📝 '+esc(r.note):'')+'</div></div><div style="text-align:left"><div class="st '+st.c+'">'+st.t+'</div><div class="sub" style="margin-top:4px;white-space:nowrap">'+pr.t+'</div></div></div>'+
     '<div class="acts"><button class="btn g" data-a="period" data-u="'+r.uid+'">⏱ مدة الاشتراك</button>'
-    +'<button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn g" data-a="dev" data-u="'+r.uid+'">📱 الأجهزة'+(pr.n?' ('+pr.n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
-  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='period')periodDlg((DATA[u]&&DATA[u].name)||u,days=>activate(u,days));else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='feat')featDlg(u);else if(a==='dev')deviceDlg(u);else del(u)});
+    +'<button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="dlim" data-u="'+r.uid+'">🔢 حد الأجهزة</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn g" data-a="dev" data-u="'+r.uid+'">📱 الأجهزة'+(pr.n?' ('+pr.n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
+  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='period')periodDlg((DATA[u]&&DATA[u].name)||u,days=>activate(u,days));else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='dlim')deviceLimitDlg(u);else if(a==='feat')featDlg(u);else if(a==='dev')deviceDlg(u);else del(u)});
 }
 const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف'],['products','المنتجات والمخزون'],['chairs','نظام الكراسي'],['wheel','عجلة الحظ'],['offers','العروض'],['branches','الفروع']];
 function featOffList(r){const f=r.feat||{};return FEATS.filter(x=>f[x[0]]===false).map(x=>x[1])}
 function payDlg(uid){
   const me=DATA[uid]||{};
+  const methods=[['instapay','إنستا باي'],['vodafone','فودافون كاش'],['cash','كاش']];
+  const tos=[['fady','رقم فادي'],['partner','رقم الشريك'],['other','رقم تاني']];
   dlg('<h3>💳 الاشتراك والدفع — '+esc(me.name||'')+'</h3>'
    +'<label>سعر الاشتراك الشهري (ج.م)</label><input id="pf" type="number" min="0" inputmode="numeric" value="'+Number(me.fee||0)+'">'
    +'<label>مصدر العميل (جه منين؟)</label><input id="ps" maxlength="40" value="'+esc(me.src||'')+'" placeholder="مثلاً: فيسبوك، واتساب، صديق، معرض">'
    +'<label>ملاحظات</label><input id="pn" maxlength="300" value="'+esc(me.note||'')+'">'
-   +'<label>عدد الأجهزة المسموح بيها في نفس الوقت</label><select id="pdv"><option value="0"'+(!me.maxDevices?' selected':'')+'>بدون حد</option>'+[1,2,3,4,5,6,8,10,15,20,30,50].map(n=>'<option value="'+n+'"'+(Number(me.maxDevices||0)===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'
-   +'<div style="display:flex;gap:16px;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input id="pbm" type="checkbox" style="width:auto" '+(me.blockMobile?'checked':'')+'> قفل الموبايل</label><label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input id="pbc" type="checkbox" style="width:auto" '+(me.blockComputer?'checked':'')+'> قفل الكمبيوتر</label></div>'
    +'<label style="display:flex;gap:8px;align-items:center;color:var(--txt);margin-top:12px"><input id="pp" type="checkbox" style="width:auto" '+(me.paid?'checked':'')+'> دافع الشهر ده</label>'
    +'<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">تسجيل دفعة جديدة</b><div style="color:var(--mut);font-size:11px;margin-top:2px">إجمالي اللي دفعه لحد دلوقتي: '+Number(me.paidTotal||0)+' ج</div>'
    +'<label>المبلغ المدفوع (ج.م)</label><input id="pa" type="number" min="0" inputmode="numeric" placeholder="0">'
    +'<label>يفعّل كام شهر؟ (0 = من غير تفعيل)</label><input id="pm" type="number" min="0" max="36" inputmode="numeric" value="1">'
-   +'<label>صورة إثبات الدفع (اختياري - انستا/فودافون كاش/تحويل بنكي...)</label><input id="pf2" type="file" accept="image/*"></div>'
-   +proofListHtml(me)
+   +'<label>طريقة الدفع</label><select id="pmt">'+methods.map(m=>'<option value="'+m[0]+'">'+m[1]+'</option>').join('')+'</select>'
+   +'<label id="ptoLbl">حوّل على مين</label><select id="pto">'+tos.map(t=>'<option value="'+t[0]+'">'+t[1]+'</option>').join('')+'</select>'
+   +'<input id="ptoOther" maxlength="40" placeholder="اكتب الرقم أو الاسم" style="display:none;margin-top:6px">'
+   +'</div>'
+   +legacyProofListHtml(me)
+   +paymentsListHtml(me)
    +'<div class="acts" style="margin-top:12px"><button class="btn g" id="psv">حفظ</button><button class="btn" id="px">إغلاق</button></div><div class="err" id="perr"></div>',o=>{
     o.querySelector('#px').onclick=()=>o.remove();
     o.querySelectorAll('[data-pv]').forEach(a=>a.onclick=e=>{e.preventDefault();window.open(a.getAttribute('href'),'_blank')});
+    const syncToUi=()=>{
+      const isCash=o.querySelector('#pmt').value==='cash';
+      o.querySelector('#ptoLbl').textContent=isCash?'استلمها مين':'حوّل على مين';
+      o.querySelector('#ptoOther').style.display=o.querySelector('#pto').value==='other'?'block':'none';
+    };
+    o.querySelector('#pmt').onchange=syncToUi;
+    o.querySelector('#pto').onchange=syncToUi;
+    syncToUi();
     o.querySelector('#psv').onclick=()=>{
       const fee=Math.max(0,Math.round(Number(o.querySelector('#pf').value)||0)),amt=Math.max(0,Math.round(Number(o.querySelector('#pa').value)||0)),mo=Math.max(0,Math.min(36,Math.round(Number(o.querySelector('#pm').value)||0)));
+      const method=o.querySelector('#pmt').value,toSel=o.querySelector('#pto').value;
+      const toTextRaw=o.querySelector('#ptoOther').value.trim().slice(0,40);
+      if(amt>0&&toSel==='other'&&!toTextRaw){o.querySelector('#perr').textContent='اكتب الرقم أو الاسم';return}
       const up={},b='signups/'+uid+'/';up[b+'fee']=fee;up[b+'src']=o.querySelector('#ps').value.trim().slice(0,40)||null;up[b+'note']=o.querySelector('#pn').value.trim().slice(0,300)||null;
-      const mdv=Math.max(0,Math.min(50,Math.round(Number(o.querySelector('#pdv').value)||0)));if(mdv!==Number(me.maxDevices||0))up[b+'maxDevices']=mdv||null;
-      const bm=o.querySelector('#pbm').checked,bc=o.querySelector('#pbc').checked;if(bm!==!!me.blockMobile)up[b+'blockMobile']=bm||null;if(bc!==!!me.blockComputer)up[b+'blockComputer']=bc||null;
       up[b+'paid']=o.querySelector('#pp').checked||amt>0;
-      if(amt>0){up[b+'paidTotal']=Number(me.paidTotal||0)+amt;up[b+'lastAmt']=amt;up[b+'lastAt']=Date.now();}
+      const toLbl=toSel==='other'?toTextRaw:(tos.find(t=>t[0]===toSel)||[])[1]||toSel;
+      const methodLbl=(methods.find(m=>m[0]===method)||[])[1]||method;
+      const toPhrase=(method==='cash'?'استلمها ':'حوّل على ')+toLbl;
+      if(amt>0){
+        up[b+'paidTotal']=Number(me.paidTotal||0)+amt;up[b+'lastAmt']=amt;up[b+'lastAt']=Date.now();
+        const pid=db.ref('signups/'+uid+'/payments').push().key;
+        const entry={amt,method,to:toSel,at:Date.now()};
+        if(toSel==='other')entry.toText=toTextRaw;
+        try{entry.by=(auth.currentUser&&auth.currentUser.email)||'';}catch(e){}
+        up[b+'payments/'+pid]=entry;
+      }
       if(amt>0&&mo>0){const c0=Number(me.activeUntil||0),cur=c0>1?c0:0;up[b+'activeUntil']=cur>=FOREVER-1e9?cur:Math.max(Date.now(),cur)+mo*30*864e5;}
-      const fileInp=o.querySelector('#pf2'),file=fileInp&&fileInp.files&&fileInp.files[0];
-      const finish=()=>db.ref().update(up).then(()=>{toast('تم الحفظ');logAction(uid,'تعديل الاشتراك والدفع',amt>0?('دفعة '+amt+' ج'):'بيانات بس');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
-      if(!file){finish();return}
-      if(!file.type.startsWith('image/')||file.size>8*1024*1024){o.querySelector('#perr').textContent='الصورة لازم تكون أقل من 8 ميجا';return}
-      o.querySelector('#psv').disabled=true;o.querySelector('#psv').textContent='جاري الرفع...';
-      const stg=getStg();
-      if(!stg){o.querySelector('#perr').textContent='خدمة رفع الصور مش متاحة دلوقتي';o.querySelector('#psv').disabled=false;o.querySelector('#psv').textContent='حفظ';return}
-      const pid=db.ref('signups/'+uid+'/paymentProofs').push().key;
-      const sref=stg.ref('payment_proofs/'+uid+'/'+pid+'_'+file.name.replace(/[^\w.\-]/g,'_').slice(0,60));
-      sref.put(file).then(t=>t.ref.getDownloadURL()).then(url=>{
-        up['signups/'+uid+'/paymentProofs/'+pid]={url,amt,ts:Date.now()};
-        finish();
-      }).catch(()=>{o.querySelector('#perr').textContent='فشل رفع الصورة. القواعد ومساحة التخزين لازم تكون متنشورة الأول';o.querySelector('#psv').disabled=false;o.querySelector('#psv').textContent='حفظ'});
+      db.ref().update(up).then(()=>{
+        toast('تم الحفظ');
+        logAction(uid,'تعديل الاشتراك والدفع',amt>0?('دفعة '+amt+' ج — '+methodLbl+' — '+toPhrase):'بيانات بس');
+        o.remove();load();
+      }).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
     };
   });
 }
-function proofListHtml(me){
+function deviceLimitDlg(uid){
+  const me=DATA[uid]||{};
+  dlg('<h3>🔢 حد الأجهزة — '+esc(me.name||'')+'</h3>'
+   +'<label>عدد الأجهزة المسموح بيها في نفس الوقت</label><select id="dlv"><option value="0"'+(!me.maxDevices?' selected':'')+'>بدون حد</option>'+[1,2,3,4,5,6,8,10,15,20,30,50].map(n=>'<option value="'+n+'"'+(Number(me.maxDevices||0)===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'
+   +'<div style="display:flex;gap:16px;margin-top:10px"><label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input id="dlm" type="checkbox" style="width:auto" '+(me.blockMobile?'checked':'')+'> قفل الموبايل</label><label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input id="dlc" type="checkbox" style="width:auto" '+(me.blockComputer?'checked':'')+'> قفل الكمبيوتر</label></div>'
+   +'<div class="acts" style="margin-top:14px"><button class="btn g" id="dlsv">حفظ</button><button class="btn" id="dlx">إغلاق</button></div>',o=>{
+    o.querySelector('#dlx').onclick=()=>o.remove();
+    o.querySelector('#dlsv').onclick=()=>{
+      const up={},b='signups/'+uid+'/';
+      const mdv=Math.max(0,Math.min(50,Math.round(Number(o.querySelector('#dlv').value)||0)));if(mdv!==Number(me.maxDevices||0))up[b+'maxDevices']=mdv||null;
+      const bm=o.querySelector('#dlm').checked,bc=o.querySelector('#dlc').checked;if(bm!==!!me.blockMobile)up[b+'blockMobile']=bm||null;if(bc!==!!me.blockComputer)up[b+'blockComputer']=bc||null;
+      if(!Object.keys(up).length){o.remove();return}
+      db.ref().update(up).then(()=>{toast('تم الحفظ');logAction(uid,'تعديل حد الأجهزة');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
+    };
+  });
+}
+function paymentsListHtml(me){
+  const list=Object.values(me.payments||{}).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30);
+  if(!list.length)return'';
+  const methodLbl={instapay:'إنستا باي',vodafone:'فودافون كاش',cash:'كاش'};
+  const toLbl={fady:'رقم فادي',partner:'رقم الشريك'};
+  return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">سجل الدفعات</b><div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">'
+    +list.map(p=>{
+      const to=p.to==='other'?esc(p.toText||''):(toLbl[p.to]||'');
+      const label=p.method==='cash'?('استلمها '+to):('حوّل على '+to);
+      return '<div class="row" style="padding:8px 0"><div class="sub">✓ <b style="color:var(--txt)">'+Number(p.amt||0)+' ج</b> — '+esc(methodLbl[p.method]||p.method||'')+(to?' — '+label:'')+'<br>'+(p.at?new Date(p.at).toLocaleString('ar-EG'):'')+'</div></div>';
+    }).join('')
+    +'</div></div>';
+}
+function legacyProofListHtml(me){
   const list=Object.values(me.paymentProofs||{}).sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(!list.length)return'';
-  return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">صور إثبات الدفع السابقة</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+  return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">صور إثبات الدفع القديمة</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
     +list.map(p=>'<a data-pv href="'+esc(p.url)+'" style="display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"><img src="'+esc(p.url)+'" style="width:100%;height:100%;object-fit:cover" alt="إثبات دفع '+Number(p.amt||0)+' ج"></a>').join('')
     +'</div></div>';
 }

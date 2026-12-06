@@ -110,6 +110,33 @@
         },
         "blockComputer": {
           ".validate": "newData.isBoolean() && (auth != null && (auth.token.email == 'salon@tommy.com' || (auth.token.email == 'mhhhh2418@gmail.com' && auth.token.email_verified == true)))"
+        },
+        "payments": {
+          ".validate": "auth != null && (auth.token.email == 'salon@tommy.com' || (auth.token.email == 'mhhhh2418@gmail.com' && auth.token.email_verified == true))",
+          "$pid": {
+            ".validate": "newData.hasChildren(['amt','method','to','at']) && (auth != null && (auth.token.email == 'salon@tommy.com' || (auth.token.email == 'mhhhh2418@gmail.com' && auth.token.email_verified == true)))",
+            "amt": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"
+            },
+            "method": {
+              ".validate": "newData.isString() && (newData.val() == 'instapay' || newData.val() == 'vodafone' || newData.val() == 'cash')"
+            },
+            "to": {
+              ".validate": "newData.isString() && (newData.val() == 'fady' || newData.val() == 'partner' || newData.val() == 'other')"
+            },
+            "toText": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "by": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     },
