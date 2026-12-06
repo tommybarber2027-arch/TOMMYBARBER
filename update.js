@@ -46,6 +46,7 @@
                         let stillNewer = false;
                         try { stillNewer = await latest() > ((typeof APP_BUILD !== 'undefined') ? APP_BUILD : 0); } catch (e) { stillNewer = false; }
                         if (!stillNewer) { secs = 15; if (c) c.textContent = secs; return; }
+                        if (busy()) { secs = 15; if (c) c.textContent = secs; return; }   // الفحص ممكن ياخد شوية ثواني على نت ضعيف - لو الكاشير فتح فاتورة أو نافذة في الفترة دي، نرجع نستنى تاني
                         clearInterval(iv); appUpdateNow();
                     } finally { checking = false; }
                 })();

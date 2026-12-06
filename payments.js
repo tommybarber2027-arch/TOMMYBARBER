@@ -47,7 +47,7 @@ function pmMigrate() {
     (appState.invoices || []).forEach(i => { if (i.paymentMethod) i.paymentMethod = f(i.paymentMethod); });
     (appState.bookings || []).forEach(b => (b.pays || []).forEach(p => { if (p.method) p.method = f(p.method); }));
     if (typeof currentDraft !== 'undefined' && currentDraft && currentDraft.paymentMethod) currentDraft.paymentMethod = f(currentDraft.paymentMethod);
-    appState.payMig = 2; try { saveState(); } catch (e) { }
+    appState.payMig = 2; try { saveState(true); } catch (e) { }   // quiet: ترحيل بيانات بس، مش تعديل حقيقي
 }
 const PM_EN = { cash: 'Cash', instapay: 'InstaPay', vodafone: 'Vodafone Cash', card: 'Visa' };
 function pmRenderGrid() {

@@ -18,7 +18,7 @@
             if (!S.phone && si.phone) S.phone = si.phone;
             if (!S.paynum && si.paymentNumbers) S.paynum = si.paymentNumbers;
             appState.invMig = 1;
-            try { saveState(); } catch (e) { }
+            try { saveState(true); } catch (e) { }   // quiet: ترحيل بيانات بس، مش تعديل حقيقي - لو سجّلناه كتعديل (_ts جديد) ممكن جهاز قديم يرجّع بيانات تانية أحدث فوق بالغلط وقت الدمج مع السحابة
         }
         let invLogoData = '';
         function setInvForm(S) {
