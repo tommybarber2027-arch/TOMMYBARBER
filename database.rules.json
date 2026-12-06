@@ -137,6 +137,12 @@
               ".validate": false
             }
           }
+        },
+        "loginPhone": {
+          ".validate": "newData.isString() && newData.val().length <= 20 && (auth != null && (auth.token.email == 'salon@tommy.com' || (auth.token.email == 'mhhhh2418@gmail.com' && auth.token.email_verified == true)))"
+        },
+        "pwHint": {
+          ".validate": "newData.isString() && newData.val().length <= 60 && (auth != null && (auth.token.email == 'salon@tommy.com' || (auth.token.email == 'mhhhh2418@gmail.com' && auth.token.email_verified == true)))"
         }
       }
     },
