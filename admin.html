@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0B0A08">
-<title>Skyden Admin - لوحة التحكم</title>
+<title>لوحة التحكم</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root{--bg:#0b0a08;--card:#14120e;--line:rgba(212,175,55,.28);--gold:#e8c660;--txt:#f3efe4;--mut:#9b9582;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}
@@ -29,7 +29,8 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .nm{font-weight:900;font-size:15px}.sub{color:var(--mut);font-size:12px;margin-top:2px;line-height:1.7}
 .st{font-weight:800;font-size:12px}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.acts .btn{min-width:88px;text-align:center}
 .chip{display:inline-block;padding:2px 9px;border:1px solid var(--line);border-radius:999px;color:var(--gold);font-size:11px;margin:2px}
 .msg{color:var(--mut);text-align:center;padding:24px}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -41,7 +42,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
 </head>
 <body>
 <div class="wrap">
-<header><img src="icon-192.png" alt=""><div><h1>Skyden Admin</h1><small>لوحة تحكم صاحب البرنامج</small></div><div class="sp"></div><button class="btn g" id="suppTabBtn" style="display:none;position:relative">💬 الدعم الفني<span id="suppBadge" style="display:none;position:absolute;top:-6px;left:-6px;background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:900"></span></button><button class="btn" id="auditBtn" style="display:none">📋 سجل العمليات</button><button class="btn" id="adminBtn" style="display:none">👤 أدمن تاني</button><button class="btn" id="out" style="display:none">خروج</button></header>
+<header><img src="icon-192.png" alt=""><h1>لوحة التحكم</h1><div class="sp"></div><button class="btn g" id="suppTabBtn" style="display:none;position:relative">💬 الدعم الفني<span id="suppBadge" style="display:none;position:absolute;top:-6px;left:-6px;background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:900"></span></button><button class="btn" id="auditBtn" style="display:none">📋 سجل العمليات</button><button class="btn" id="adminBtn" style="display:none">👤 أدمن تاني</button><button class="btn" id="out" style="display:none">خروج</button></header>
 
 <div id="login" class="card login" style="display:none">
   <h3 style="margin:0 0 6px;color:var(--gold)">تسجيل الدخول</h3>
@@ -77,12 +78,36 @@ function loadPresence(){
   presRef=db.ref('presence');
   presRef.on('value',s=>{PRES=s.val()||{};render()},()=>{});
 }
+function fmtWhen(ts){
+  if(!ts)return'';
+  const d=new Date(ts),diff=Date.now()-ts;
+  if(diff<120000)return'دلوقتي';
+  if(diff<3600000)return'من '+Math.round(diff/60000)+' دقيقة';
+  if(diff<86400000)return'من '+Math.round(diff/3600000)+' ساعة';
+  return d.toLocaleDateString('ar-EG')+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+}
 function presInfo(uid){
-  const devs=PRES[uid]||{},list=Object.values(devs);
+  const devs=PRES[uid]||{},list=Object.entries(devs).map(([id,d])=>Object.assign({id},d));
   const on=list.filter(d=>d&&d.online&&(Date.now()-Number(d.ts||0))<300000);
-  if(!on.length)return{online:false,t:'⚪ مقفول'};
+  if(!on.length){
+    const lastTs=list.reduce((m,d)=>Math.max(m,Number((d&&d.ts)||0)),0);
+    return{online:false,t:lastTs?'⚪ غير متصل - آخر ظهور '+fmtWhen(lastTs):'⚪ لسه ما فتحش التطبيق',n:list.length};
+  }
   const types=[...new Set(on.map(d=>d.type==='mobile'?'📱 موبايل':'💻 كمبيوتر'))];
-  return{online:true,t:'🟢 شغال دلوقتي ('+types.join('، ')+')'+(on.length>1?' • '+on.length+' جهاز':'')};
+  return{online:true,t:'🟢 شغال دلوقتي ('+types.join('، ')+')'+(on.length>1?' • '+on.length+' جهاز':''),n:list.length};
+}
+function deviceDlg(uid){
+  const name=(DATA[uid]&&DATA[uid].name)||uid;
+  const devs=Object.entries(PRES[uid]||{}).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>Number(a.since||a.ts||0)-Number(b.since||b.ts||0));
+  const rows=devs.map((d,i)=>{
+    const isOn=d.online&&(Date.now()-Number(d.ts||0))<300000;
+    const icon=d.type==='mobile'?'📱 موبايل':'💻 كمبيوتر';
+    return '<div class="row"><div class="top"><div><div class="nm">'+icon+(i===0?' <span class="chip">✓ أول جهاز</span>':'')+'</div>'
+      +'<div class="sub">'+(isOn?'<span class="ok">🟢 شغال دلوقتي</span>':'<span class="bad">⚪ غير متصل</span>')+' • آخر ظهور '+fmtWhen(d.ts)+(d.since?' • متصل من '+fmtWhen(d.since):'')+'</div></div></div></div>';
+  }).join('');
+  dlg('<h3>📱 أجهزة — '+esc(name)+'</h3><div style="max-height:60vh;overflow:auto">'+(rows||'<div class="msg">لسه ما فتحش التطبيق من أي جهاز.</div>')+'</div><div class="acts" style="margin-top:12px"><button class="btn" id="devX">إغلاق</button></div>',o=>{
+    o.querySelector('#devX').onclick=()=>o.remove();
+  });
 }
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2800)}
 function logAction(uid,action,detail){
@@ -105,11 +130,11 @@ function render(){
   $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render()});
   const q=Q.trim().toLowerCase();
   const rows=mains.filter(r=>(TAB==='all'||state(r).k===TAB)&&(!q||[r.name,r.owner,r.email,r.wa,r.city,r.country].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),n=Object.keys(r.branches||{}).filter(k=>DATA[k]).length,d=new Date(r.createdAt||0);
-    return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span> <a href="https://wa.me/'+waNum(r.wa)+'" target="_blank" rel="noopener" title="واتساب" style="color:#25D366;text-decoration:none;font-weight:900">🟢 واتساب</a>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'<br>مصدره: <b>'+esc(r.src||'غير معروف')+'</b>'+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج'+(r.lastAt?' (آخر دفعة '+Number(r.lastAmt||0)+' ج في '+new Date(r.lastAt).toLocaleDateString('ar-EG')+')':''):'')+(featOffList(r).length?'<br><span class="warn">ميزات مقفولة: '+featOffList(r).join('، ')+'</span>':'')+' • '+(r.maxDevices?('حتى '+Number(r.maxDevices)+' جهاز بنفس الوقت'):'بدون حد على عدد الأجهزة')+(r.blockMobile?' • 🚫 الموبايل مقفول':'')+(r.blockComputer?' • 🚫 الكمبيوتر مقفول':'')+(r.note?'<br>📝 '+esc(r.note):'')+'</div></div><div style="text-align:left"><div class="st '+st.c+'">'+st.t+'</div><div class="sub" style="margin-top:4px;white-space:nowrap">'+presInfo(r.uid).t+'</div></div></div>'+
+  $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),n=Object.keys(r.branches||{}).filter(k=>DATA[k]).length,d=new Date(r.createdAt||0),pr=presInfo(r.uid);
+    return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+(pr.n?' <span class="chip" title="فتح التطبيق على جهاز على الأقل">✓ متحقّق</span>':'')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span> <a href="https://wa.me/'+waNum(r.wa)+'" target="_blank" rel="noopener" title="واتساب" style="color:#25D366;text-decoration:none;font-weight:900">🟢 واتساب</a>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'<br>مصدره: <b>'+esc(r.src||'غير معروف')+'</b>'+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج'+(r.lastAt?' (آخر دفعة '+Number(r.lastAmt||0)+' ج في '+new Date(r.lastAt).toLocaleDateString('ar-EG')+')':''):'')+(featOffList(r).length?'<br><span class="warn">ميزات مقفولة: '+featOffList(r).join('، ')+'</span>':'')+' • '+(r.maxDevices?('حتى '+Number(r.maxDevices)+' جهاز بنفس الوقت'):'بدون حد على عدد الأجهزة')+(r.blockMobile?' • 🚫 الموبايل مقفول':'')+(r.blockComputer?' • 🚫 الكمبيوتر مقفول':'')+(r.note?'<br>📝 '+esc(r.note):'')+'</div></div><div style="text-align:left"><div class="st '+st.c+'">'+st.t+'</div><div class="sub" style="margin-top:4px;white-space:nowrap">'+pr.t+'</div></div></div>'+
     '<div class="acts"><button class="btn g" data-a="period" data-u="'+r.uid+'">⏱ مدة الاشتراك</button>'
-    +'<button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
-  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='period')periodDlg((DATA[u]&&DATA[u].name)||u,days=>activate(u,days));else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='feat')featDlg(u);else del(u)});
+    +'<button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn g" data-a="dev" data-u="'+r.uid+'">📱 الأجهزة'+(pr.n?' ('+pr.n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
+  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='period')periodDlg((DATA[u]&&DATA[u].name)||u,days=>activate(u,days));else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='feat')featDlg(u);else if(a==='dev')deviceDlg(u);else del(u)});
 }
 const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف'],['products','المنتجات والمخزون'],['chairs','نظام الكراسي'],['wheel','عجلة الحظ'],['offers','العروض'],['branches','الفروع']];
 function featOffList(r){const f=r.feat||{};return FEATS.filter(x=>f[x[0]]===false).map(x=>x[1])}
