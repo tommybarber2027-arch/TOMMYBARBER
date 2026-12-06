@@ -6,9 +6,9 @@ function renderDaySummary() {
     let box = document.getElementById('rep-day'); if (!box) { box = document.createElement('div'); box.id = 'rep-day'; v.appendChild(box); }
     const today = dsDay(), invs = appState.invoices.filter(i => !i.deleted && i.date === today);
     const sales = invs.reduce((s, i) => s + Number(i.total || 0), 0), disc = invs.reduce((s, i) => s + Number(i.discount || 0), 0);
-    const pay = { cash: 0, instapay: 0, vodafone: 0, card: 0 }; invs.forEach(i => { pay[pmNorm(i.paymentMethod)] += Number(i.total || 0) - Number(i.prepaid || 0); });
-    const dep = collectedDeposits(d => d === today); PM_KEYS.forEach(m => { pay[m] += dep[m] || 0; });
-    const prepaidIn = invs.reduce((t, i) => t + Number(i.prepaid || 0), 0), collected = PM_KEYS.reduce((t, m) => t + pay[m], 0);
+    const pay = {}; PM_KEYS.forEach(k => pay[k] = 0); invs.forEach(i => { const m = pmNorm(i.paymentMethod); pay[m] = (pay[m] || 0) + Number(i.total || 0) - Number(i.prepaid || 0); });
+    const dep = collectedDeposits(d => d === today); PM_KEYS.forEach(m => { pay[m] = (pay[m] || 0) + (dep[m] || 0); });
+    const prepaidIn = invs.reduce((t, i) => t + Number(i.prepaid || 0), 0), collected = PM_KEYS.reduce((t, m) => t + (pay[m] || 0), 0);
     let pSales = 0, pQty = 0, pProfit = 0; const svc = {}, by = {}, prod = {}, csh = {}, byN = {};
     invs.forEach(inv => { const f = invFactor(inv); (inv.items || []).forEach(it => {
         const t = it.price * it.qty * f;
@@ -41,7 +41,7 @@ function renderDaySummary() {
         tile('أكتر منتج اتباع', topProd ? nm(topProd[0]) : '—', '', topProd ? 'اتباع ' + topProd[1].q + ' • ' + fmt(topProd[1].t) + ' ج.م' : 'مفيش مبيعات منتجات'),
         tile('الكاشير الأعلى', topCsh ? nm(topCsh[0]) : '—', '', topCsh ? topCsh[1] + ' فاتورة' : '')])}
       ${(typeof featOff === 'function' && featOff('attendance')) ? '' : G('الحضور', [tile('حاضر', present + ' من ' + staff.length, 'text-emerald-300'), tile('غايب', absent, absent ? 'text-red-300' : 'text-white', names.absent.map(esc).join('، ')), tile('متأخر', late, late ? 'text-amber-300' : 'text-white', names.late.map(esc).join('، ')), tile('انصرف بدري', early, early ? 'text-amber-300' : 'text-white', names.early.map(esc).join('، '))])}
-      ${G('المحصّل فعلاً: ' + fmt(collected) + ' ج.م', PM_KEYS.map(k => tile(PAYLBL[k], fmt(pay[k]) + ' ج.م')))}
+      ${G('المحصّل فعلاً: ' + fmt(collected) + ' ج.م', PM_KEYS.map(k => tile(PAYLBL[k], fmt(pay[k] || 0) + ' ج.م')))}
       ${G('الفلوس دلوقتي', [cash('drawer', 'الدرج'), cash('vault', 'الخزنة'), cash('home', 'خزنة البيت'), tile('الإجمالي', fmt(money) + ' ج.م', 'text-gold')])}
       ${G('المصروفات والسلف', [tile('المصروفات', fmt(exp) + ' ج.م', 'text-red-300'), tile('سلف للموظفين', fmt(adv) + ' ج.م', 'text-red-300', advs.length + ' سلفة'), tile('مكافآت وجزاءات', fmt(bonus) + ' / ' + fmt(pen), '', 'مكافآت / جزاءات'), tile('صافي اليوم', fmt(net) + ' ج.م', net < 0 ? 'text-red-300' : 'text-emerald-300', 'مبيعات − مصروفات − سلف')])}
       <p class="text-gray-500 text-[11px] leading-relaxed mt-3">المبيعات = قيمة الفواتير. المحصّل = اللي دخل فعلاً (العربون يوم ما اتدفع والمتبقي يوم الزيارة)، فمفيش حاجة بتتحسب مرتين.</p></div>`;

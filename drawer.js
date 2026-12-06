@@ -8,7 +8,7 @@
         const dwMoney = n => Number(n || 0).toLocaleString('en-US') + ' ج.م';
         const dwDT = iso => iso ? new Date(iso).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '--';
         const DW_PAY = { cash: 'كاش', visa: 'إنستا باي', instapay: 'إنستا باي', wallet: 'فودافون كاش', vodafone: 'فودافون كاش', card: 'فيزا' };
-        const dwPayLabel = m => DW_PAY[m] || m || 'أخرى';
+        const dwPayLabel = m => PAYLBL[m] || DW_PAY[m] || m || 'أخرى';
         const shiftsArr = () => (appState.shifts = appState.shifts || []);
         const curShift = () => shiftsArr().find(s => s.status === 'open');
         const canVault = () => !!(currentUser && currentUser.permissions && currentUser.permissions.drawer);
