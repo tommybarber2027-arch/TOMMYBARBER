@@ -191,7 +191,8 @@ function renderAttendanceReport() {
     const v = document.getElementById('rep-tab-attendance'); if (!v) return;
     if (!repPerm('attendance')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">القسم ده متقفل أو مش مصرح لك بيه.</div>'; return; }
     const m = payrollMonth;
-    const list = (appState.barbers || []).filter(b => !b.hidden);
+    const allList = (appState.barbers || []).filter(b => !b.hidden);
+    const list = allList.filter(b => b.att !== false), skipped = allList.filter(b => b.att === false);
     const rows = list.map(b => { const invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m)); const c = calculateStaffPayroll(b, invs); return { id: b.id, name: b.name, presentDays: c.presentDays, absentDays: c.absentDays, workMinutes: c.workMinutes, lateMinutes: c.lateMinutes, chargeMinutes: c.chargeMinutes, lateDays: c.lateDays }; });
     const tot = rows.reduce((a, r) => ({ present: a.present + r.presentDays, absent: a.absent + r.absentDays, work: a.work + r.workMinutes, late: a.late + r.lateMinutes, charge: a.charge + r.chargeMinutes }), { present: 0, absent: 0, work: 0, late: 0, charge: 0 });
     v.innerHTML = `
@@ -216,7 +217,8 @@ function renderAttendanceReport() {
         <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
           <td class="p-2 text-right">الإجمالي</td><td class="p-2">${tot.present}</td><td class="p-2">${tot.absent}</td><td class="p-2">${fmtDur(tot.work)}</td><td class="p-2">${fmtDur(tot.late)}</td>
         </tr></tfoot>
-      </table></div>` : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين.</p>'}
+      </table></div>` : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين متابعين الحضور بتاعهم.</p>'}
+      ${skipped.length ? `<p class="text-gray-500 text-[11px] leading-relaxed">مش متابَع حضورهم (متابعة الحضور متقفلة لهم من إعداداتهم): ${skipped.map(b => esc(b.name)).join('، ')}.</p>` : ''}
       <p class="text-gray-500 text-[11px] leading-relaxed">التقرير ده بيجمع حضور وغياب وتأخير كل الموظفين في شهر واحد. لتفاصيل أكتر عن موظف معيّن (مرتبه، سلفه، تاريخه الكامل) ادخل تقرير "الموظفين".</p>
     </div>`;
 }

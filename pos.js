@@ -119,6 +119,7 @@
             if (existing) existing.qty += 1;
             else currentDraft.items.push(prod ? { itemId: item.id, name: item.name, category: PROD_CAT, price: Number(item.price), qty: 1, kind: 'product', cost: Number(prod.cost || 0), commPct: prodPct(prod) } : { itemId: item.id, name: item.name, category: item.category, price: Number(item.price), qty: 1 });
             if (!existing && !prod) { const l = currentDraft.items[currentDraft.items.length - 1]; if (l && item.noComm) l.noComm = true; if (l && item.commPct !== undefined && item.commPct !== '' && item.commPct !== null) l.commPct = Number(item.commPct); }
+            drafts[posKey()] = currentDraft; persistDrafts();
             renderPOS();
         }
 
@@ -128,6 +129,7 @@
             if (delta > 0 && currentDraft.items[idx].kind === 'product' && currentDraft.items[idx].qty + delta > stockAvail(itemId)) { showToast('الكمية المتاحة خلصت', 'error'); return; }
             currentDraft.items[idx].qty += delta;
             if (currentDraft.items[idx].qty <= 0) currentDraft.items.splice(idx, 1);
+            drafts[posKey()] = currentDraft; persistDrafts();
             renderPOS();
         }
 

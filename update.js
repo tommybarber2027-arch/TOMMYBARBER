@@ -10,7 +10,16 @@
         try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { }
         location.reload();
     };
-    // الشريط ده مالوش زرار إقفال عمداً، وبيتحدّث لوحده بعد شوية ثواني حتى لو محدش دوس "حدّث الآن" - عشان محدش يفضل شغال بنسخة قديمة تنساها الدنيا (وده كان بيسبب مشاكل قبل كده)
+    // التحديث التلقائي لازم ميضيّعش فاتورة شغالة تحت الإيد: لو في عناصر في الفاتورة الحالية أو أي نافذة/دايلوج مفتوحة، نوقف العد التنازلي لحد ما يخلص الكاشير شغله
+    function busy() {
+        try {
+            if (typeof currentDraft !== 'undefined' && currentDraft && Array.isArray(currentDraft.items) && currentDraft.items.length) return true;
+            if (document.querySelector('[id$="-modal"]:not(.hidden)')) return true;
+            if (document.getElementById('ask-box')) return true;
+        } catch (e) { }
+        return false;
+    }
+    // الشريط ده مالوش زرار إقفال عمداً، وبيتحدّث لوحده بعد شوية ثواني حتى لو محدش دوس "حدّث الآن" - عشان محدش يفضل شغال بنسخة قديمة تنساها الدنيا (وده كان بيسبب مشاكل قبل كده). لكن لو في فاتورة شغالة أو نافذة مفتوحة، بيستنى لحد ما تخلص عشان محدش يفقد شغله
     function bar() {
         if (shown) return; shown = true;
         const d = document.createElement('div'); d.id = 'upd-bar';
@@ -18,7 +27,11 @@
         let secs = 15;
         d.innerHTML = '<span>فيه نسخة جديدة من البرنامج، هيتحدّث تلقائي خلال <b id="upd-cd">' + secs + '</b> ثانية</span><button type="button" onclick="appUpdateNow()" style="background:#1a1405;color:#f0d27a;border:0;border-radius:9px;padding:5px 12px;font-weight:800">حدّث دلوقتي</button>';
         document.body.appendChild(d);
-        const iv = setInterval(() => { secs--; const c = document.getElementById('upd-cd'); if (c) c.textContent = secs; if (secs <= 0) { clearInterval(iv); appUpdateNow(); } }, 1000);
+        const iv = setInterval(() => {
+            const c = document.getElementById('upd-cd');
+            if (busy()) { if (c) c.textContent = secs; return; }
+            secs--; if (c) c.textContent = secs; if (secs <= 0) { clearInterval(iv); appUpdateNow(); }
+        }, 1000);
     }
     // بيرجّع true لو فيه تحديث. quiet=false بيظهر رسالة "أنت على آخر نسخة"
     window.appCheckUpdate = async function (quiet) {

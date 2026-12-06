@@ -5,9 +5,10 @@
         const INV_SEL = ['paper', 'font', 'logo'];
         const getInvSettings = () => Object.assign({}, DEFAULT_INV_SET, appState.invoiceSettings || {});
         // العنوان/التليفون/أرقام الدفع بقوا كلهم بيتعدّلوا من جوه إعدادات الفاتورة بس، مش من بيانات الصالون. الدوال دي مصدر واحد موحّد لأي حد محتاج القيم دي (الفاتورة، صفحة الحجز، باركود الدفع)
-        function invAddr() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.address || '').trim() || si.address || ''; }
-        function invPhone() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.phone || '').trim() || si.phone || ''; }
-        function invPayNum() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.paynum || '').trim() || si.paymentNumbers || ''; }
+        // ملحوظة: الرجوع لـ salonInfo القديمة بيحصل بس لو الترحيل (invMigrateContact) لسه ما حصلش؛ بعد ما يحصل مرة، فضي الحقل هنا تبقى قيمته فاضية فعلاً (عشان لو العميل مسح العنوان/التليفون قصداً من إعدادات الفاتورة، ما يرجعش يظهر تاني من القديم)
+        function invAddr() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.address || '').trim() || (appState.invMig === 1 ? '' : (si.address || '')); }
+        function invPhone() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.phone || '').trim() || (appState.invMig === 1 ? '' : (si.phone || '')); }
+        function invPayNum() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.paynum || '').trim() || (appState.invMig === 1 ? '' : (si.paymentNumbers || '')); }
         // ترحيل مرة واحدة بس: لو حد كان كاتب عنوان/تليفون/أرقام دفع في بيانات الصالون القديمة (قبل ما يتفصلوا)، نقلها لإعدادات الفاتورة الجديدة عشان ما يضيعش
         function invMigrateContact() {
             if (!appState || appState.invMig === 1) return;
@@ -45,9 +46,9 @@
             ov = ov || {};
             const si = appState.salonInfo || {};
             const name = ((S.title || '').trim() || si.name || 'صالوني').toUpperCase();
-            const address = (S.address || '').trim() || si.address || '';
-            const phone = (S.phone || '').trim() || si.phone || '';
-            const payNums = ov.payNumbers != null ? ov.payNumbers : ((S.paynum || '').trim() || si.paymentNumbers || '');
+            const address = (S.address || '').trim() || (appState.invMig === 1 ? '' : (si.address || ''));
+            const phone = (S.phone || '').trim() || (appState.invMig === 1 ? '' : (si.phone || ''));
+            const payNums = ov.payNumbers != null ? ov.payNumbers : ((S.paynum || '').trim() || (appState.invMig === 1 ? '' : (si.paymentNumbers || '')));
             const payLabels = PAYLBL;
             const fs = { sm: 10, md: 12, lg: 14 }[S.font] || 12;
             const lw = { sm: 12, md: 16, lg: 22 }[S.logo] || 16;
