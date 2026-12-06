@@ -389,13 +389,18 @@
           },
           "$other": {
             ".validate": false
+          },
+          "since": {
+            ".validate": "newData.isNumber()"
           }
         }
       }
     },
     "admin_audit": {
       ".read": "auth != null && auth.token.email == 'salon@tommy.com'",
-      ".indexOn": ["ts"],
+      ".indexOn": [
+        "ts"
+      ],
       "$eid": {
         ".write": "auth != null && auth.token.email == 'salon@tommy.com' && !data.exists()",
         ".validate": "newData.hasChildren(['action','ts','by'])",

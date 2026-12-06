@@ -67,7 +67,8 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
 <script>
 const firebaseConfig={apiKey:"AIzaSyD3NFgHKlVKJbZ4_tBaYQbreDOTdK6QI3I",authDomain:"tommy-barber.firebaseapp.com",databaseURL:"https://tommy-barber-default-rtdb.firebaseio.com",projectId:"tommy-barber",storageBucket:"tommy-barber.firebasestorage.app",messagingSenderId:"401586383604",appId:"1:401586383604:web:f3da40e6960cbe86c44ca1"};
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.database(),stg=firebase.storage(),ADMIN='salon@tommy.com',FOREVER=4102444800000;
+const auth=firebase.auth(),db=firebase.database(),ADMIN='salon@tommy.com',FOREVER=4102444800000;
+function getStg(){try{return firebase.storage();}catch(e){return null;}}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA={},TAB='all',Q='',PRES={},presRef=null;
 function loadPresence(){
@@ -129,7 +130,7 @@ function payDlg(uid){
     o.querySelectorAll('[data-pv]').forEach(a=>a.onclick=e=>{e.preventDefault();window.open(a.getAttribute('href'),'_blank')});
     o.querySelector('#psv').onclick=()=>{
       const fee=Math.max(0,Math.round(Number(o.querySelector('#pf').value)||0)),amt=Math.max(0,Math.round(Number(o.querySelector('#pa').value)||0)),mo=Math.max(0,Math.min(36,Math.round(Number(o.querySelector('#pm').value)||0)));
-      const up={},b='signups/'+uid+'/';up[b+'fee']=fee;up[b+'src']=o.querySelector('#ps').value.trim().slice(0,40)||null;up[b+'note']=o.querySelector('#pn').value.trim().slice(0,300)||null;up[b+'maxDevices']=Math.max(1,Math.min(4,Math.round(Number(o.querySelector('#pdv').value)||1)));up[b+'paid']=o.querySelector('#pp').checked||amt>0;
+      const up={},b='signups/'+uid+'/';up[b+'fee']=fee;up[b+'src']=o.querySelector('#ps').value.trim().slice(0,40)||null;up[b+'note']=o.querySelector('#pn').value.trim().slice(0,300)||null;const mdv=Math.max(1,Math.min(4,Math.round(Number(o.querySelector('#pdv').value)||1)));if(mdv!==Number(me.maxDevices||1))up[b+'maxDevices']=mdv;up[b+'paid']=o.querySelector('#pp').checked||amt>0;
       if(amt>0){up[b+'paidTotal']=Number(me.paidTotal||0)+amt;up[b+'lastAmt']=amt;up[b+'lastAt']=Date.now();}
       if(amt>0&&mo>0){const c0=Number(me.activeUntil||0),cur=c0>1?c0:0;up[b+'activeUntil']=cur>=FOREVER-1e9?cur:Math.max(Date.now(),cur)+mo*30*864e5;}
       const fileInp=o.querySelector('#pf2'),file=fileInp&&fileInp.files&&fileInp.files[0];
@@ -137,6 +138,8 @@ function payDlg(uid){
       if(!file){finish();return}
       if(!file.type.startsWith('image/')||file.size>8*1024*1024){o.querySelector('#perr').textContent='الصورة لازم تكون أقل من 8 ميجا';return}
       o.querySelector('#psv').disabled=true;o.querySelector('#psv').textContent='جاري الرفع...';
+      const stg=getStg();
+      if(!stg){o.querySelector('#perr').textContent='خدمة رفع الصور مش متاحة دلوقتي';o.querySelector('#psv').disabled=false;o.querySelector('#psv').textContent='حفظ';return}
       const pid=db.ref('signups/'+uid+'/paymentProofs').push().key;
       const sref=stg.ref('payment_proofs/'+uid+'/'+pid+'_'+file.name.replace(/[^\w.\-]/g,'_').slice(0,60));
       sref.put(file).then(t=>t.ref.getDownloadURL()).then(url=>{
