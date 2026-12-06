@@ -119,7 +119,8 @@
             if (existing) existing.qty += 1;
             else currentDraft.items.push(prod ? { itemId: item.id, name: item.name, category: PROD_CAT, price: Number(item.price), qty: 1, kind: 'product', cost: Number(prod.cost || 0), commPct: prodPct(prod) } : { itemId: item.id, name: item.name, category: item.category, price: Number(item.price), qty: 1 });
             if (!existing && !prod) { const l = currentDraft.items[currentDraft.items.length - 1]; if (l && item.noComm) l.noComm = true; if (l && item.commPct !== undefined && item.commPct !== '' && item.commPct !== null) l.commPct = Number(item.commPct); }
-            drafts[posKey()] = currentDraft; persistDrafts();
+            if (!editingInvoiceId) drafts[posKey()] = currentDraft;
+            persistDrafts();
             renderPOS();
         }
 
@@ -129,20 +130,22 @@
             if (delta > 0 && currentDraft.items[idx].kind === 'product' && currentDraft.items[idx].qty + delta > stockAvail(itemId)) { showToast('الكمية المتاحة خلصت', 'error'); return; }
             currentDraft.items[idx].qty += delta;
             if (currentDraft.items[idx].qty <= 0) currentDraft.items.splice(idx, 1);
-            drafts[posKey()] = currentDraft; persistDrafts();
+            if (!editingInvoiceId) drafts[posKey()] = currentDraft;
+            persistDrafts();
             renderPOS();
         }
 
-        function setPaymentMethod(method) { currentDraft.paymentMethod = method; renderInvoicePanel(); }
+        function setPaymentMethod(method) { currentDraft.paymentMethod = method; if (!editingInvoiceId) { drafts[posKey()] = currentDraft; persistDrafts(); } renderInvoicePanel(); }
 
         function applyPercentDiscount(pct) {
             const sub = currentDraft.items.reduce((s, i) => s + (i.price * i.qty), 0);
             currentDraft.discount = Math.round((sub * pct) / 100);
             document.getElementById('inv-discount-input').value = currentDraft.discount;
+            if (!editingInvoiceId) { drafts[posKey()] = currentDraft; persistDrafts(); }
             renderInvoicePanel();
         }
 
-        function setFixedDiscount(val) { currentDraft.discount = Math.max(0, Number(val) || 0); renderInvoicePanel(); }
+        function setFixedDiscount(val) { currentDraft.discount = Math.max(0, Number(val) || 0); if (!editingInvoiceId) { drafts[posKey()] = currentDraft; persistDrafts(); } renderInvoicePanel(); }
 
         function resetCurrentInvoice(all) {
             if (all === true) { drafts = {}; editingInvoiceId = null; editPrevKey = null; currentDraft = newDraft(); }

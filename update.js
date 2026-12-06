@@ -25,11 +25,16 @@
         const d = document.createElement('div'); d.id = 'upd-bar';
         d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:linear-gradient(90deg,#b8892b,#f0d27a);color:#1a1405;font-weight:800;font-size:13px;padding:9px 12px;display:flex;gap:10px;align-items:center;justify-content:center;direction:rtl';
         let secs = 15;
-        d.innerHTML = '<span>فيه نسخة جديدة من البرنامج، هيتحدّث تلقائي خلال <b id="upd-cd">' + secs + '</b> ثانية</span><button type="button" onclick="appUpdateNow()" style="background:#1a1405;color:#f0d27a;border:0;border-radius:9px;padding:5px 12px;font-weight:800">حدّث دلوقتي</button>';
+        const normalMsg = () => '<span>فيه نسخة جديدة من البرنامج، هيتحدّث تلقائي خلال <b id="upd-cd">' + secs + '</b> ثانية</span><button type="button" onclick="appUpdateNow()" style="background:#1a1405;color:#f0d27a;border:0;border-radius:9px;padding:5px 12px;font-weight:800">حدّث دلوقتي</button>';
+        const waitMsg = () => '<span>فيه نسخة جديدة من البرنامج، هيتحدّث تلقائي أول ما تخلّص الفاتورة الحالية</span><button type="button" onclick="appUpdateNow()" style="background:#1a1405;color:#f0d27a;border:0;border-radius:9px;padding:5px 12px;font-weight:800">حدّث دلوقتي</button>';
+        let wasBusy = false;
+        d.innerHTML = normalMsg();
         document.body.appendChild(d);
         const iv = setInterval(() => {
+            const nowBusy = busy();
+            if (nowBusy) { if (!wasBusy) { d.innerHTML = waitMsg(); wasBusy = true; } return; }
+            if (wasBusy) { d.innerHTML = normalMsg(); wasBusy = false; }
             const c = document.getElementById('upd-cd');
-            if (busy()) { if (c) c.textContent = secs; return; }
             secs--; if (c) c.textContent = secs; if (secs <= 0) { clearInterval(iv); appUpdateNow(); }
         }, 1000);
     }
