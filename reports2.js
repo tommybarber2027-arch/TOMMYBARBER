@@ -1,0 +1,197 @@
+// ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
+// ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
+let repTab = 'day';
+function repPerm(tab) {
+    if (tab === 'staff') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
+    if (tab === 'products') return !(typeof featOff === 'function' && featOff('products'));
+    return true;
+}
+function repSyncVisibility() {
+    ['day', 'overview', 'staff', 'products', 'services'].forEach(t => {
+        const b = document.getElementById('rep-mtab-' + t); if (!b) return;
+        b.classList.toggle('hidden', !repPerm(t));
+    });
+    if (!repPerm(repTab)) repTab = 'day';
+}
+function repSetTab(tab) {
+    if (!repPerm(tab)) return;
+    repTab = tab;
+    ['day', 'overview', 'staff', 'products', 'services'].forEach(t => {
+        const pane = document.getElementById('rep-tab-' + t), btn = document.getElementById('rep-mtab-' + t);
+        if (pane) pane.classList.toggle('hidden', t !== tab);
+        if (btn) btn.className = 'rep-main-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ' + (t === tab ? 'font-black bg-gold text-black' : 'bg-darkbg border border-bordergold text-gray-300');
+    });
+    repRenderActiveTab();
+}
+function repRenderActiveTab() {
+    try {
+        if (repTab === 'staff') renderStaffReportList();
+        else if (repTab === 'products') renderProductReportList();
+        else if (repTab === 'services') renderServiceReportList();
+    } catch (e) { console.error(e); }
+}
+
+// ---------- الموظفين ----------
+function staffJoinInfo(b) {
+    const m = /^b-(\d+)$/.exec(b.id || '');
+    if (m) { const t = Number(m[1]); if (t > 1577836800000 && t < Date.now() + 86400000) return new Date(t).toLocaleDateString('ar-EG'); }
+    return 'غير مسجّل (من الموظفين الأصليين)';
+}
+function renderStaffReportList() {
+    const v = document.getElementById('rep-tab-staff'); if (!v) return;
+    if (!repPerm('staff')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">مش مصرح لك بتفاصيل الموظفين.</div>'; return; }
+    const list = (appState.barbers || []).slice().sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
+    v.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(b =>
+        `<button onclick="renderStaffReportDetail('${b.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition ${b.hidden ? 'opacity-50' : ''}">
+            <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(b.name)}</b><span class="text-[10px] px-2 py-0.5 rounded-full bg-golddark border border-gold/30 text-gold">${esc(roleLabel(b.role || 'barber'))}</span></div>
+            <div class="text-[11px] text-gray-400 mt-1">${b.hidden ? 'مخفي' : 'شغال'}</div>
+        </button>`).join('') || '<div class="text-gray-400 text-xs">لسه مفيش موظفين.</div>') + '</div>';
+}
+function renderStaffReportDetail(id) {
+    const v = document.getElementById('rep-tab-staff'); if (!v || !repPerm('staff')) return;
+    const b = (appState.barbers || []).find(x => x.id === id); if (!b) { renderStaffReportList(); return; }
+    const m = payrollMonth, invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
+    const c = calculateStaffPayroll(b, invs);
+    const advs = (appState.advances || []).concat(appState.finAdv || [], (appState.payAdj || []).filter(a => a.kind === 'penalty'), appState.advRepay || []).filter(a => a.staffId === id && (a.date || '').startsWith(m)).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+    const tile = (t, val, cl) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${cl || 'text-white'} font-black text-base">${val}</div></div>`;
+    const typeNames = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب ولا عمولة', rent: 'إيجار كرسي' };
+    v.innerHTML = `<div class="flex items-center gap-2"><button onclick="renderStaffReportList()" class="px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg text-gray-300 text-xs font-bold">← رجوع</button>
+      <label class="text-xs text-gray-300 flex items-center gap-2 mr-auto">شهر الحساب <input type="month" class="pm-input bg-panelbg border border-bordergold rounded-xl px-3 py-1.5 text-xs text-white" onchange="setPayrollMonth(this.value)" value="${esc(m)}"></label></div>
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2"><h2 class="text-base font-black text-white">${esc(b.name)}</h2><span class="text-[11px] px-2.5 py-1 rounded-full bg-golddark border border-gold/30 text-gold">${esc(roleLabel(b.role || 'barber'))} • ${typeNames[b.payType || 'commission']}</span></div>
+      <div class="text-[11px] text-gray-400">مسجّل من: <b class="text-gray-200">${staffJoinInfo(b)}</b>${b.phone1 ? ' • <span dir="ltr">' + esc(b.phone1) + '</span>' : ''}</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        ${tile('أيام الحضور', c.presentDays + ' يوم', 'text-emerald-300')}
+        ${tile('أيام الغياب', c.absentDays + ' يوم', c.absentDays ? 'text-red-300' : 'text-white')}
+        ${tile('ساعات الشغل', fmtDur(c.workMinutes))}
+        ${tile('التأخير', fmtDur(c.lateMinutes) + (c.chargeMinutes ? ' (محسوب: ' + fmtDur(c.chargeMinutes) + ')' : ''), c.chargeMinutes ? 'text-amber-300' : 'text-white')}
+        ${tile('مبيعاته هذا الشهر', fmt(c.totalSales) + ' ج.م', 'text-gold')}
+        ${tile('عدد فواتيره', c.invCount)}
+      </div>
+    </div>
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-1.5 text-xs">
+      <h3 class="text-sm font-black text-gold mb-1">الراتب والعمولة — ${esc(m)}</h3>
+      ${b.payType !== 'commission' && b.payType !== 'rent' && b.payType !== 'none' ? `<div class="flex justify-between"><span class="text-gray-400">الراتب الأساسي:</span><span class="text-white font-bold">${fmt(c.baseSalary)} ج.م</span></div>` : ''}
+      ${c.absenceDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم الغياب:</span><span class="text-red-300 font-bold">- ${fmt(c.absenceDeduction)} ج.م</span></div>` : ''}
+      ${c.lateDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم التأخير:</span><span class="text-red-300 font-bold">- ${fmt(c.lateDeduction)} ج.م</span></div>` : ''}
+      ${c.earlyDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم انصراف مبكر:</span><span class="text-red-300 font-bold">- ${fmt(c.earlyDeduction)} ج.م</span></div>` : ''}
+      ${b.payType !== 'salary' && b.payType !== 'rent' && b.payType !== 'none' ? `<div class="flex justify-between"><span class="text-gray-400">عمولة الخدمات (${b.commissionPct || 0}%):</span><span class="text-gold font-bold">${fmt(c.regularComm)} ج.م</span></div>` : ''}
+      ${c.careComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة العناية والبشرة:</span><span class="text-gold font-bold">${fmt(c.careComm)} ج.م</span></div>` : ''}
+      ${c.prodComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة المنتجات (مبيعات ${fmt(c.prodSales)}):</span><span class="text-gold font-bold">${fmt(c.prodComm)} ج.م</span></div>` : ''}
+      ${b.payType === 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">حصة الصالون (إيجار الكرسي، ${c.rentDays} يوم):</span><span class="text-red-300 font-bold">${fmt(c.rentShare)} ج.م</span></div>` : ''}
+      ${c.bonusTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">مكافآت:</span><span class="text-emerald-300 font-bold">+ ${fmt(c.bonusTotal)} ج.م</span></div>` : ''}
+      ${c.penaltyTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">جزاءات:</span><span class="text-red-300 font-bold">- ${fmt(c.penaltyTotal)} ج.م</span></div>` : ''}
+      ${c.advancesTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">سلف الشهر ده:</span><span class="text-red-300 font-bold">- ${fmt(c.advancesTotal)} ج.م</span></div>` : ''}
+      <div class="flex justify-between border-t border-bordergold pt-2 mt-1 text-sm"><span class="font-black text-white">الصافي المستحق له:</span><span class="font-black text-gold">${fmt(c.netPayable)} ج.م</span></div>
+    </div>
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs">
+      <h3 class="text-sm font-black text-gold mb-2">السلف والخصومات — ${esc(m)}</h3>
+      ${advs.length ? advs.map(a => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5 mt-1.5 first:border-0 first:mt-0 first:pt-0"><span class="text-gray-300">${esc(a.date || '')} - ${esc(a.reason || a.note || 'سلفة')}</span><span class="font-bold ${a.kind === 'penalty' ? 'text-red-300' : 'text-amber-300'}">${fmt(a.amount)} ج.م</span></div>`).join('') : '<p class="text-gray-500">مفيش سلف الشهر ده.</p>'}
+    </div>`;
+}
+
+// ---------- المنتجات ----------
+function productLifetimeStats(id) {
+    const p = prodById(id); if (!p) return null;
+    let sales = 0, qty = 0, cost = 0, comm = 0, invCount = 0;
+    (appState.invoices || []).forEach(inv => {
+        if (inv.deleted) return; let had = false; const f = invFactor(inv);
+        (inv.items || []).forEach(it => {
+            if (it.kind !== 'product' || it.itemId !== id) return; had = true;
+            const t = it.price * it.qty * f; sales += t; qty += it.qty; cost += Number(it.cost || 0) * it.qty;
+            const sellerId = it.sellerId !== undefined ? it.sellerId : inv.barberId;
+            if (sellerId) comm += t * (it.commPct !== undefined && it.commPct !== '' ? Number(it.commPct) : Number(appState.prodCommPct || 0)) / 100;
+        });
+        if (had) invCount++;
+    });
+    const purchased = (appState.stockIn || []).filter(s => s.itemId === id).reduce((t, s) => t + Math.max(0, Number(s.qty || 0)), 0);
+    return { p, sales, qty, cost, comm, net: sales - cost - comm, purchased, remaining: stockOf(id), invCount };
+}
+function renderProductReportList() {
+    const v = document.getElementById('rep-tab-products'); if (!v) return;
+    if (!repPerm('products')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">المنتجات مش مفعّلة في البرنامج ده.</div>'; return; }
+    const list = (appState.products || []).slice().sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
+    v.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(p => {
+        const st = stockOf(p.id);
+        return `<button onclick="renderProductReportDetail('${p.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition ${p.hidden ? 'opacity-50' : ''}">
+            <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(p.name)}</b><b class="${st <= 0 ? 'text-red-400' : 'text-emerald-400'} text-sm">${st}</b></div>
+            <div class="text-[11px] text-gray-400 mt-1">بيع ${fmt(p.price)} ج.م${p.expiry ? ' • صلاحية ' + esc(p.expiry) : ''}</div>
+        </button>`;
+    }).join('') || '<div class="text-gray-400 text-xs">لسه مفيش منتجات.</div>') + '</div>';
+}
+function renderProductReportDetail(id) {
+    const v = document.getElementById('rep-tab-products'); if (!v) return;
+    const s = productLifetimeStats(id); if (!s) { renderProductReportList(); return; }
+    const tile = (t, val, cl) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${cl || 'text-white'} font-black text-base">${val}</div></div>`;
+    const expWarn = s.p.expiry ? (s.p.expiry < getTodayISO() ? 'text-red-300' : (new Date(s.p.expiry) - Date.now() < 30 * 864e5 ? 'text-amber-300' : 'text-white')) : 'text-gray-500';
+    v.innerHTML = `<div class="flex items-center gap-2"><button onclick="renderProductReportList()" class="px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg text-gray-300 text-xs font-bold">← رجوع</button></div>
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
+      <h2 class="text-base font-black text-white">${esc(s.p.name)}</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        ${tile('المتاح دلوقتي', s.remaining, s.remaining <= 0 ? 'text-red-400' : 'text-emerald-400')}
+        ${tile('إجمالي اتشرى (كل الوقت)', s.purchased)}
+        ${tile('إجمالي اتباع (كل الوقت)', s.qty)}
+        ${tile('مبيعات (كل الوقت)', fmt(s.sales) + ' ج.م', 'text-gold')}
+        ${tile('صافي الربح (بعد التكلفة وعمولة المصفف)', fmt(s.net) + ' ج.م', s.net >= 0 ? 'text-emerald-300' : 'text-red-300')}
+        ${tile('عمولة المصفف المدفوعة', fmt(s.comm) + ' ج.م')}
+        ${tile('تاريخ الصلاحية', s.p.expiry || '—', expWarn)}
+        ${tile('عدد الفواتير اللي فيها', s.invCount)}
+      </div>
+      <p class="text-gray-500 text-[11px] leading-relaxed">صافي الربح = المبيعات − تكلفة الشراء − عمولة المصفف، على كل الوقت من ساعة ما اتضاف المنتج لحد دلوقتي.</p>
+    </div>`;
+}
+
+// ---------- الخدمات ----------
+function serviceLifetimeStats(itemId) {
+    const svc = (appState.catalog || []).find(c => c.id === itemId); if (!svc) return null;
+    let qty = 0, revenue = 0, comm = 0, invCount = 0;
+    (appState.invoices || []).forEach(inv => {
+        if (inv.deleted) return; let had = false; const f = invFactor(inv);
+        (inv.items || []).forEach(it => {
+            if (it.kind === 'product' || it.itemId !== itemId) return; had = true;
+            const t = it.price * it.qty * f; qty += it.qty; revenue += t;
+            if (it.category === 'cat_cafe' || it.noComm) return;
+            const doer = it.doerId || inv.barberId, st = (appState.barbers || []).find(b => b.id === doer);
+            if (!st) return;
+            const payType = st.payType || 'commission'; if (payType === 'none' || payType === 'rent') return;
+            const care = isCareCat(it.category);
+            const pct = (it.doerPct !== undefined && it.doerPct !== '' && it.doerPct !== null) ? Number(it.doerPct)
+                : (it.commPct !== undefined && it.commPct !== '' && it.commPct !== null) ? Number(it.commPct)
+                    : (care ? (Number(st.skinPct || 0) > 0 ? Number(st.skinPct) : Number(st.commissionPct || 0)) : Number(st.commissionPct || 0));
+            comm += t * pct / 100;
+        });
+        if (had) invCount++;
+    });
+    return { svc, qty, revenue, comm, net: revenue - comm, invCount };
+}
+function renderServiceReportList() {
+    const v = document.getElementById('rep-tab-services'); if (!v) return;
+    const cats = (appState.categories || []).filter(c => c.id !== PROD_CAT);
+    const bySvc = {}; (appState.catalog || []).forEach(s => { if (s.category !== PROD_CAT) (bySvc[s.category] = bySvc[s.category] || []).push(s); });
+    v.innerHTML = cats.filter(c => (bySvc[c.id] || []).length).map(c => `
+      <div class="bg-panelbg border border-bordergold rounded-2xl p-4">
+        <h3 class="text-sm font-black text-gold mb-2">${esc(c.name)}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          ${(bySvc[c.id] || []).map(s => `<button onclick="renderServiceReportDetail('${s.id}')" class="text-right bg-darkbg border border-bordergold rounded-xl px-3 py-2 hover:border-gold transition">
+            <div class="flex items-center justify-between"><span class="text-white text-xs font-bold">${esc(s.name)}</span><span class="text-gray-400 text-xs">${fmt(s.price)} ج.م</span></div>
+          </button>`).join('')}
+        </div>
+      </div>`).join('') || '<div class="text-gray-400 text-xs">لسه مفيش خدمات.</div>';
+}
+function renderServiceReportDetail(itemId) {
+    const v = document.getElementById('rep-tab-services'); if (!v) return;
+    const s = serviceLifetimeStats(itemId); if (!s) { renderServiceReportList(); return; }
+    const tile = (t, val, cl) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${cl || 'text-white'} font-black text-base">${val}</div></div>`;
+    v.innerHTML = `<div class="flex items-center gap-2"><button onclick="renderServiceReportList()" class="px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg text-gray-300 text-xs font-bold">← رجوع</button></div>
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
+      <h2 class="text-base font-black text-white">${esc(s.svc.name)}</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        ${tile('اتعملت كام مرة (كل الوقت)', s.qty)}
+        ${tile('عدد الفواتير اللي فيها', s.invCount)}
+        ${tile('إيراد (كل الوقت)', fmt(s.revenue) + ' ج.م', 'text-gold')}
+        ${tile('عمولة المصففين المدفوعة', fmt(s.comm) + ' ج.م')}
+        ${tile('صافي للصالون', fmt(s.net) + ' ج.م', s.net >= 0 ? 'text-emerald-300' : 'text-red-300')}
+      </div>
+      <p class="text-gray-500 text-[11px] leading-relaxed">صافي الصالون = الإيراد ناقص عمولة المصففين، محسوبة بنسب المصففين الحالية (لو نسبة حد اتغيّرت، الحساب بيبقى بالنسبة الحالية بتاعته مش القديمة).</p>
+    </div>`;
+}

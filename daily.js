@@ -2,9 +2,8 @@
 // ===================== ملخص اليوم (تفصيل كامل) + أسامي الدفع الجديدة =====================
 function dsDay() { return localISO(new Date(Date.now() - BIZ_SHIFT)); }
 function renderDaySummary() {
-    const v = document.getElementById('view-reports'); if (!v) return;
-    let box = document.getElementById('rep-day'); if (!box) { box = document.createElement('div'); box.id = 'rep-day'; v.insertBefore(box, v.firstChild); }
-    if (v.firstChild !== box) v.insertBefore(box, v.firstChild);
+    const v = document.getElementById('rep-tab-day'); if (!v) return;
+    let box = document.getElementById('rep-day'); if (!box) { box = document.createElement('div'); box.id = 'rep-day'; v.appendChild(box); }
     const today = dsDay(), invs = appState.invoices.filter(i => !i.deleted && i.date === today);
     const sales = invs.reduce((s, i) => s + Number(i.total || 0), 0), disc = invs.reduce((s, i) => s + Number(i.discount || 0), 0);
     const pay = { cash: 0, instapay: 0, vodafone: 0, card: 0 }; invs.forEach(i => { pay[pmNorm(i.paymentMethod)] += Number(i.total || 0) - Number(i.prepaid || 0); });

@@ -69,23 +69,8 @@ function prodCountDlg(id) {
         logAudit(`جرد ${p.name}: ${diff > 0 ? '+' : ''}${diff}`); saveState(); renderAll();
     }, 'سوّي الفرق');
 }
-// ---------- ملخص اليوم + تقرير المنتجات (في التقارير) ----------
-function renderDaySummary() {
-    const v = document.getElementById('view-reports'); if (!v) return;
-    let box = document.getElementById('rep-day'); if (!box) { box = document.createElement('div'); box.id = 'rep-day'; v.insertBefore(box, v.firstChild); }
-    if (v.firstChild !== box) v.insertBefore(box, v.firstChild);
-    const today = localISO(new Date(Date.now() - BIZ_SHIFT)), invs = appState.invoices.filter(i => !i.deleted && i.date === today);
-    const sales = invs.reduce((s, i) => s + Number(i.total || 0), 0), disc = invs.reduce((s, i) => s + Number(i.discount || 0), 0);
-    const pay = { cash: 0, instapay: 0, vodafone: 0, card: 0 }; invs.forEach(i => { const m = pmNorm(i.paymentMethod); pay[m] += Number(i.total || 0) - Number(i.prepaid || 0); });
-    const dep = collectedDeposits(d => d === today); PM_KEYS.forEach(m => { pay[m] += dep[m] || 0; });
-    const prepaidIn = invs.reduce((t, i) => t + Number(i.prepaid || 0), 0), collected = pay.cash + pay.instapay + pay.vodafone + pay.card;
-    let pSales = 0, pQty = 0, pProfit = 0, comm = 0; invs.forEach(inv => (inv.items || []).forEach(it => { if (it.kind === 'product') { const t = it.price * it.qty * invFactor(inv); pSales += t; pQty += it.qty; pProfit += t - Number(it.cost || 0) * it.qty; } }));
-    const exp = (appState.finExpenses || []).filter(e => e.date === today && !e.draw).reduce((s, e) => s + Number(e.amount || 0), 0), adv = (appState.finAdv || []).filter(a => a.date === today).reduce((s, a) => s + Number(a.amount || 0), 0);
-    let drawer = null; try { drawer = shiftStats(curShift() || ensureShift()).expected; } catch (e) { }
-    const tile = (t, val, c) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${c || 'text-white'} font-black text-base">${val}</div></div>`;
-    box.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3"><div class="flex justify-between items-center"><h2 class="text-base font-black fx-shim">ملخص اليوم</h2><span class="text-gray-400 text-xs">${today}</span></div>
-      <div class="grid grid-cols-2 gap-2">${tile('إجمالي المبيعات', fmt(sales) + ' ج.م', 'text-gold')}${tile('عدد الفواتير', fmt(invs.length))}${tile('المحصّل فعلاً النهارده', fmt(collected) + ' ج.م', 'text-emerald-300')}${tile('كاش', fmt(pay.cash))}${tile('إنستا باي', fmt(pay.visa))}${tile('محفظة', fmt(pay.wallet))}${prepaidIn > 0 ? tile('مدفوع مقدماً (عربون اتحصّل قبل كده)', fmt(prepaidIn)) : ''}${tile('الخصومات', fmt(disc))}${tile('المصروفات', fmt(exp), 'text-red-300')}${tile('سلف وخصومات موظفين', fmt(adv), 'text-red-300')}${tile('مبيعات المنتجات (' + pQty + ')', fmt(pSales))}${tile('ربح المنتجات (قبل نسبة المصفف)', fmt(pProfit), 'text-emerald-300')}${tile('صافي اليوم (مبيعات - مصروفات - سلف)', fmt(sales - exp - adv), sales - exp - adv < 0 ? 'text-red-300' : 'text-emerald-300')}${drawer === null ? '' : tile('في الدرج دلوقتي', fmt(drawer), 'text-gold')}</div><p class="text-gray-500 text-[11px] leading-relaxed">المبيعات = قيمة الفواتير. المحصّل = اللي دخل فعلاً: العربون يوم ما اتدفع، والمتبقي يوم الزيارة. فمفيش حاجة بتتحسب مرتين.</p></div>`;
-}
+// ---------- تقرير المنتجات (في التقارير) ----------
+// ملاحظة: renderDaySummary الحقيقية في daily.js (بتتحمّل بعد الملف ده فبتكسب). الناسخة القديمة هنا اتشالت لأنها كانت فيها باجّات (pay.visa/pay.wallet مش موجودين) ومحدش بيستخدمها.
 function renderProductReport() {
     const v = document.getElementById('view-reports'); if (!v) return;
     let box = document.getElementById('rep-prod'); if (!box) { box = document.createElement('div'); box.id = 'rep-prod'; v.appendChild(box); }

@@ -366,4 +366,5 @@ ${fOff('attendance') ? '' : `<h2>سجل الحضور</h2><table>${days.map(([d, 
             renderPOS(); renderInvoicesTable(); renderClientsTable(); renderReports(); try { renderDaySummary(); renderProductReport(); } catch (e) { console.error(e); }
             renderCatalogManagement(); renderBarbersManage(); renderUsersManage(); renderSettings();
             try { ensureNewPerms(); renderAttendance(); finRefresh(); renderDrawer(); renderPL(); renderDaySummary(); renderBookings(); renderArchive(); renderPartners(); renderFootBar(); } catch (e) { console.error(e); }
+            try { repSyncVisibility(); repRenderActiveTab(); } catch (e) { console.error(e); }
         }

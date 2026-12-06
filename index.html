@@ -78,7 +78,7 @@
                     <div>
                         <h1 id="header-salon-name" class="text-base sm:text-xl font-black text-gold leading-tight">صالوني</h1>
                         <p id="header-salon-sub" class="text-[11px] text-gray-400 leading-none">صالون رجالي</p>
-                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.48</p>
+                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.49</p>
                     </div>
                 </div>
 
@@ -293,6 +293,17 @@
 
             <!-- 3. التقارير -->
             <section id="view-reports" class="view-section hidden space-y-4">
+                <div class="flex flex-wrap gap-2" id="rep-main-tabs">
+                    <button onclick="repSetTab('day')" id="rep-mtab-day" class="rep-main-tab-btn px-3.5 py-2 rounded-xl text-xs font-black bg-gold text-black transition whitespace-nowrap">ملخص اليوم</button>
+                    <button onclick="repSetTab('overview')" id="rep-mtab-overview" class="rep-main-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-darkbg border border-bordergold text-gray-300 transition whitespace-nowrap">نظرة عامة</button>
+                    <button onclick="repSetTab('staff')" id="rep-mtab-staff" class="rep-main-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-darkbg border border-bordergold text-gray-300 transition whitespace-nowrap">الموظفين</button>
+                    <button onclick="repSetTab('products')" id="rep-mtab-products" class="rep-main-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-darkbg border border-bordergold text-gray-300 transition whitespace-nowrap">المنتجات</button>
+                    <button onclick="repSetTab('services')" id="rep-mtab-services" class="rep-main-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-darkbg border border-bordergold text-gray-300 transition whitespace-nowrap">الخدمات</button>
+                </div>
+
+                <div id="rep-tab-day" class="rep-tab-pane space-y-4"></div>
+
+                <div id="rep-tab-overview" class="rep-tab-pane space-y-4 hidden">
                 <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
@@ -403,6 +414,12 @@
                         <div id="rep-daily-sales" class="divide-y divide-bordergold/30 flex-1 text-xs"></div>
                     </div>
                 </div>
+                <div id="rep-prod"></div>
+                </div>
+
+                <div id="rep-tab-staff" class="rep-tab-pane space-y-4 hidden"></div>
+                <div id="rep-tab-products" class="rep-tab-pane space-y-4 hidden"></div>
+                <div id="rep-tab-services" class="rep-tab-pane space-y-4 hidden"></div>
             </section>
 
             <!-- 4. الخدمات والأسعار -->
@@ -1033,6 +1050,7 @@
 <script defer src="catalog.js?v=111"></script>
 <script defer src="products.js?v=112"></script>
 <script defer src="daily.js?v=112"></script>
+<script defer src="reports2.js?v=1"></script>
 <script defer src="staff.js?v=111"></script>
 <script defer src="users-settings.js?v=113"></script>
 <script defer src="names.js?v=111"></script>
