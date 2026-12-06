@@ -34,17 +34,57 @@ function repRenderActiveTab() {
     } catch (e) { console.error(e); }
 }
 
+// ---------- أدوات مشتركة للشهور (بتاخد في الاعتبار الشهور المؤرشفة كمان) ----------
+function monthAdd(m, delta) {
+    const parts = /^(\d{4})-(\d{2})$/.exec(m || ''); if (!parts) return m;
+    const d = new Date(Number(parts[1]), Number(parts[2]) - 1 + delta, 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function invoicesForMonth(m) {
+    const live = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
+    const ar = (appState.archive || []).find(r => r.month === m);
+    if (ar && ar.data && ar.data.invoices) return live.concat(ar.data.invoices.filter(i => !i.deleted));
+    return live;
+}
+
 // ---------- الموظفين ----------
 function staffJoinInfo(b) {
     const m = /^b-(\d+)$/.exec(b.id || '');
     if (m) { const t = Number(m[1]); if (t > 1577836800000 && t < Date.now() + 86400000) return new Date(t).toLocaleDateString('ar-EG'); }
     return 'غير مسجّل (من الموظفين الأصليين)';
 }
+// ترتيب الصنايعية حسب المبيعات/العمولة في شهر معيّن، للمقارنة والتكريم
+function staffMonthRanking(m) {
+    const invs = invoicesForMonth(m), list = (appState.barbers || []).filter(b => !b.hidden && isPerf(b));
+    const orig = payrollMonth; let rows = [];
+    try {
+        payrollMonth = m;
+        rows = list.map(b => { const c = calculateStaffPayroll(b, invs); return { id: b.id, name: b.name, sales: c.totalSales, comm: c.totalComm, invCount: c.invCount }; });
+    } finally { payrollMonth = orig; }
+    return rows.sort((a, b) => b.sales - a.sales);
+}
 function renderStaffReportList() {
     const v = document.getElementById('rep-tab-staff'); if (!v) return;
     if (!repPerm('staff')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">مش مصرح لك بتفاصيل الموظفين.</div>'; return; }
     const list = (appState.barbers || []).slice().sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
-    v.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(b =>
+    const curM = payrollMonth, prevM = monthAdd(curM, -1);
+    const curRank = staffMonthRanking(curM), prevRank = staffMonthRanking(prevM);
+    const prevMap = {}; prevRank.forEach((r, i) => prevMap[r.id] = { sales: r.sales, rank: i + 1 });
+    const medal = ['🥇', '🥈', '🥉'];
+    const board = curRank.filter(r => r.sales > 0 || r.invCount > 0).slice(0, 5);
+    const boardHtml = board.length ? `<div class="bg-panelbg border border-gold/50 rounded-2xl p-4 space-y-2 mb-3">
+        <h3 class="text-sm font-black text-gold">🏆 ترتيب الصنايعية — ${esc(curM)}</h3>
+        ${board.map((r, i) => {
+        const prev = prevMap[r.id], diff = prev ? r.sales - prev.sales : null;
+        const diffHtml = diff == null ? '<span class="text-[10px] text-gray-500">مفيش بيانات الشهر اللي فات</span>' : diff > 0 ? `<span class="text-[11px] text-emerald-300">▲ ${fmt(diff)} ج.م عن الشهر اللي فات</span>` : diff < 0 ? `<span class="text-[11px] text-red-300">▼ ${fmt(Math.abs(diff))} ج.م عن الشهر اللي فات</span>` : `<span class="text-[11px] text-gray-400">زي الشهر اللي فات بالظبط</span>`;
+        return `<button onclick="renderStaffReportDetail('${r.id}')" class="w-full text-right bg-darkbg border border-bordergold rounded-xl p-3 flex items-center justify-between gap-2 hover:border-gold transition">
+            <div class="flex items-center gap-2"><span class="text-lg">${medal[i] || ('#' + (i + 1))}</span><div><b class="text-white text-sm block">${esc(r.name)}</b>${diffHtml}</div></div>
+            <div class="text-left"><b class="text-gold text-sm block">${fmt(r.sales)} ج.م</b><span class="text-[10px] text-gray-400">عمولة ${fmt(r.comm)} ج.م</span></div>
+        </button>`;
+    }).join('')}
+        <p class="text-gray-500 text-[11px] leading-relaxed">الترتيب ده بالمبيعات، وبيتقارن بشهر الحساب السابق عشان تقدر تكافئ اللي حقق أكتر.</p>
+      </div>` : '';
+    v.innerHTML = boardHtml + '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(b =>
         `<button onclick="renderStaffReportDetail('${b.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition ${b.hidden ? 'opacity-50' : ''}">
             <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(b.name)}</b><span class="text-[10px] px-2 py-0.5 rounded-full bg-golddark border border-gold/30 text-gold">${esc(roleLabel(b.role || 'barber'))}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">${b.hidden ? 'مخفي' : 'شغال'}</div>

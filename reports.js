@@ -34,7 +34,56 @@
             return appState.invoices.filter(inv => !inv.deleted && (!from || inv.date >= from) && (!to || inv.date <= to));
         }
 
+        function invHour24(inv) {
+            const m = /^(\d{1,2}):(\d{2})\s*(ص|م)?/.exec(String(inv && inv.time || '').trim()); if (!m) return null;
+            let h = parseInt(m[1], 10); if (isNaN(h)) return null; const suf = m[3];
+            if (suf === 'م' && h !== 12) h += 12; if (suf === 'ص' && h === 12) h = 0;
+            return h >= 0 && h < 24 ? h : null;
+        }
+        function renderMonthCompare() {
+            const el = document.getElementById('rep-month-compare'); if (!el) return;
+            const curM = getTodayISO().slice(0, 7), prevM = monthAdd(curM, -1);
+            const curInvs = invoicesForMonth(curM), prevInvs = invoicesForMonth(prevM);
+            const sum = a => a.reduce((s, i) => s + Number(i.total || 0), 0);
+            const curSales = sum(curInvs), prevSales = sum(prevInvs), diff = curSales - prevSales;
+            const pct = prevSales > 0 ? Math.round((diff / prevSales) * 100) : (curSales > 0 ? 100 : 0);
+            const row = (label, cur, prev) => {
+                const d = cur - prev, up = d > 0, dn = d < 0;
+                return `<div class="flex items-center justify-between py-2 border-b border-bordergold/30 last:border-0">
+                    <span class="text-gray-400">${label}</span>
+                    <div class="text-left"><b class="text-white">${fmt(cur)}</b><span class="text-gray-500"> (الشهر اللي فات: ${fmt(prev)})</span></div>
+                </div>`;
+            };
+            el.innerHTML = `<div class="flex items-center justify-between mb-3">
+                    <div><div class="text-[11px] text-gray-400">مبيعات ${esc(curM)}</div><div class="text-2xl font-black text-gold">${fmt(curSales)} ج.م</div></div>
+                    <div class="${diff > 0 ? 'text-emerald-300' : diff < 0 ? 'text-red-300' : 'text-gray-400'} font-black text-sm">${diff > 0 ? '▲' : diff < 0 ? '▼' : '—'} ${fmt(Math.abs(diff))} ج.م${prevSales > 0 ? ' (' + (pct > 0 ? '+' : '') + pct + '%)' : ''}</div>
+                </div>
+                ${row('عدد الفواتير', curInvs.length, prevInvs.length)}
+                ${row('متوسط الفاتورة', curInvs.length ? Math.round(curSales / curInvs.length) : 0, prevInvs.length ? Math.round(prevSales / prevInvs.length) : 0)}
+                <p class="text-gray-500 text-[11px] leading-relaxed mt-2">مقارنة بشهر التقويم الحالي من أوله لحد النهارده، مقابل نفس الفترة من الشهر اللي فات.</p>`;
+        }
+        function renderPeakHours() {
+            const el = document.getElementById('rep-peak-hours'); if (!el) return;
+            const invs = getFilteredReportInvoices();
+            const buckets = Array.from({ length: 24 }, () => 0);
+            invs.forEach(i => { const h = invHour24(i); if (h != null) buckets[h]++; });
+            const total = buckets.reduce((a, b) => a + b, 0);
+            if (!total) { el.innerHTML = '<p class="text-gray-500 text-xs py-4 text-center">مفيش بيانات كفاية</p>'; return; }
+            const ranked = buckets.map((c, h) => ({ h, c })).filter(x => x.c > 0).sort((a, b) => b.c - a.c).slice(0, 5);
+            const maxC = Math.max(1, ...ranked.map(x => x.c));
+            const hourLbl = h => (h % 12 || 12) + (h < 12 ? ' ص' : ' م');
+            el.innerHTML = ranked.map(x => `
+                <div class="py-2 grid grid-cols-12 items-center gap-1">
+                    <span class="col-span-4 font-bold text-white">${hourLbl(x.h)} - ${hourLbl((x.h + 1) % 24)}</span>
+                    <div class="col-span-8 flex items-center justify-end gap-2">
+                        <span class="font-black text-gold">${x.c} فاتورة</span>
+                        <div class="w-16 h-2 bg-darkbg rounded-full overflow-hidden shrink-0"><div class="h-full bg-gold rounded-full" style="width:${Math.round((x.c / maxC) * 100)}%"></div></div>
+                    </div>
+                </div>`).join('') + '<p class="text-gray-500 text-[11px] leading-relaxed mt-2">حسب الفترة المختارة فوق.</p>';
+        }
         function renderReports() {
+            renderMonthCompare();
+            renderPeakHours();
             const invs = getFilteredReportInvoices();
             const totalSales = invs.reduce((s, i) => s + Number(i.total || 0), 0);
             const totalDisc = invs.reduce((s, i) => s + Number(i.discount || 0), 0);
