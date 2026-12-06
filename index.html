@@ -518,63 +518,47 @@
                     <button type="button" data-sp="audit" onclick="showSettingsPanel('audit')" class="set-pill">سجل المراجعة والأمان</button>
                 </div>
 
-                <!-- بيانات الصالون والفاتورة (قسم واحد موحّد: نفس البيانات اللي بتظهر في الفاتورة والإيصال) -->
+                <!-- بيانات الصالون (هوية الصالون بس: الاسم اللي جوه البرنامج ونوعه) والفاتورة (كل حاجة بتظهر على الفاتورة، منفصلة تماماً) -->
                 <div id="set-p-general" class="set-panel">
-                    <style>
-                        @media (max-width: 1023.98px) {
-                            #inv-preview-card { order: -1; position: sticky; top: 112px; z-index: 10; margin-bottom: 4px; }
-                        }
-                        @media (min-width: 1024px) {
-                            #inv-preview-card { position: sticky; top: 96px; }
-                        }
-                    </style>
                     <form id="inv-set-form" onsubmit="saveSalonAndInvoiceSettings(event)" oninput="updateInvPreview()" onchange="updateInvPreview()" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                         <div class="space-y-4">
                         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
                             <h3 class="text-sm font-black text-gold">بيانات الصالون</h3>
-                            <p class="text-gray-400 leading-relaxed">البيانات دي هي نفسها اللي بتظهر في الفاتورة والإيصال تلقائي، مكان واحد بس.</p>
+                            <p class="text-gray-400 leading-relaxed">اسم الصالون ونوعه كما بيظهروا جوه البرنامج بس. العنوان والتليفون وأرقام الدفع اللي بتظهر على الفاتورة اتنقلوا لقسم "تعديل شكل الفاتورة" جنبه.</p>
                             <div>
                                 <label class="block text-gray-400 mb-1">اسم الصالون</label>
                                 <input type="text" id="set-name" required class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                             </div>
                             <div>
-                                <label class="block text-gray-400 mb-1">الوصف الفرعي</label>
+                                <label class="block text-gray-400 mb-1">الوصف الفرعي (نوع الصالون)</label>
                                 <input type="text" id="set-sub" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
-                            </div>
-                            <div>
-                                <label class="block text-gray-400 mb-1">العنوان (يظهر في الإيصال)</label>
-                                <input type="text" id="set-address" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
-                            </div>
-                            <div>
-                                <label class="block text-gray-400 mb-1">رقم التليفون</label>
-                                <input type="text" id="set-phone" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
-                            </div>
-                            <div>
-                                <label class="block text-gray-400 mb-1">أرقام فودافون كاش / إنستا باي</label>
-                                <input type="text" id="set-payment-numbers" placeholder="مثلاً: فودافون كاش / إنستا باي: 01xxxxxxxxx" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
-                            </div>
-                            <div class="flex items-center justify-between gap-2 pt-1">
-                                <span class="text-gray-400">طرق الدفع في نقطة البيع</span>
-                                <button type="button" onclick="pmMethodsDlg()" class="px-3 py-1.5 bg-darkbg border border-bordergold rounded-xl text-gold font-bold text-[11px]">إدارة طرق الدفع</button>
                             </div>
                         </div>
                         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
                             <h3 class="text-sm font-black text-gold">تعديل شكل الفاتورة والإيصال</h3>
-                            <p class="text-gray-400 leading-relaxed">أي تعديل هنا بيتطبق على طول على الفواتير المطبوعة وعلى المعاينة اللي جنبه بعد ما تضغط حفظ.</p>
+                            <p class="text-gray-400 leading-relaxed">كل حاجة هنا هي اللي بتظهر فعلاً على الفاتورة المطبوعة: الاسم، العنوان، التليفون، وأرقام الدفع. أي تعديل بيتطبق على طول بعد ما تضغط حفظ.</p>
+                            <div class="flex items-center justify-between gap-2 pt-1">
+                                <span class="text-gray-400">طرق الدفع في نقطة البيع</span>
+                                <button type="button" onclick="pmMethodsDlg()" class="px-3 py-1.5 bg-darkbg border border-bordergold rounded-xl text-gold font-bold text-[11px]">إدارة طرق الدفع</button>
+                            </div>
                             <div id="inv-override-box" class="bg-darkbg border border-bordergold rounded-xl p-3">
-                                <p class="text-gold font-bold text-[11px] mb-3">الاسم/العنوان/التليفون اللي بيظهر على الفاتورة</p>
+                                <p class="text-gold font-bold text-[11px] mb-3">الاسم/العنوان/التليفون/أرقام الدفع اللي بتظهر على الفاتورة</p>
                                 <div class="space-y-3">
                                     <div>
                                         <label class="block text-gray-400 mb-1">الاسم اللي يظهر أعلى الفاتورة (سيبه فاضي لاستخدام اسم الصالون)</label>
                                         <input type="text" id="inv-s-title" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                                     </div>
                                     <div>
-                                        <label class="block text-gray-400 mb-1">العنوان على الفاتورة (سيبه فاضي لاستخدام عنوان الصالون)</label>
+                                        <label class="block text-gray-400 mb-1">العنوان على الفاتورة</label>
                                         <input type="text" id="inv-s-address" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
                                     </div>
                                     <div>
-                                        <label class="block text-gray-400 mb-1">التليفون على الفاتورة (سيبه فاضي لاستخدام رقم الصالون)</label>
+                                        <label class="block text-gray-400 mb-1">التليفون على الفاتورة</label>
                                         <input type="text" id="inv-s-phone" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-gray-400 mb-1">أرقام فودافون كاش / إنستا باي</label>
+                                        <input type="text" id="inv-s-paynum" placeholder="مثلاً: فودافون كاش / إنستا باي: 01xxxxxxxxx" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
                                     </div>
                                 </div>
                             </div>
@@ -1079,9 +1063,9 @@
 <script defer src="daily.js?v=113"></script>
 <script defer src="reports2.js?v=2"></script>
 <script defer src="staff.js?v=111"></script>
-<script defer src="users-settings.js?v=114"></script>
+<script defer src="users-settings.js?v=115"></script>
 <script defer src="names.js?v=111"></script>
-<script defer src="invoice-settings.js?v=113"></script>
+<script defer src="invoice-settings.js?v=114"></script>
 <script defer src="data-tools.js?v=112"></script>
 <script defer src="attendance.js?v=111"></script>
 <script defer src="finance.js?v=111"></script>
@@ -1091,12 +1075,12 @@
 <script defer src="partners.js?v=111"></script>
 <script defer src="signup.js?v=115"></script>
 <script defer src="trial.js?v=118"></script>
-<script defer src="bookpage.js?v=114"></script>
+<script defer src="bookpage.js?v=115"></script>
 <script defer src="extras.js?v=111"></script>
 <script defer src="growth.js?v=112"></script>
 <script defer src="accounts.js?v=112"></script>
 <script defer src="wheel.js?v=112"></script>
-<script defer src="payments.js?v=113"></script>
+<script defer src="payments.js?v=114"></script>
 <script defer src="chairs.js?v=111"></script>
 <script defer src="ficons.js?v=112"></script>
 <script defer src="branches.js?v=111"></script>

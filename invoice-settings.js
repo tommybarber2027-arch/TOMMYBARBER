@@ -1,9 +1,24 @@
         // ===================== INVOICE / RECEIPT SETTINGS =====================
-        const DEFAULT_INV_SET = { showLogo: true, logo: 'md', showAddress: true, showPhone: true, showDateTime: true, showBarber: true, showClient: true, showCashier: false, showPayment: true, showDiscount: true, showPayNumbers: false, showNotes: false, title: '', address: '', phone: '', footer1: 'شكراً لزيارتكم', footer2: 'مع تحيات {name}', logoData: '', note: '', paper: '80', font: 'md' };
+        const DEFAULT_INV_SET = { showLogo: true, logo: 'md', showAddress: true, showPhone: true, showDateTime: true, showBarber: true, showClient: true, showCashier: false, showPayment: true, showDiscount: true, showPayNumbers: false, showNotes: false, title: '', address: '', phone: '', paynum: '', footer1: 'شكراً لزيارتكم', footer2: 'مع تحيات {name}', logoData: '', note: '', paper: '80', font: 'md' };
         const INV_TOG = ['showLogo', 'showAddress', 'showPhone', 'showDateTime', 'showBarber', 'showClient', 'showCashier', 'showPayment', 'showDiscount', 'showPayNumbers', 'showNotes'];
-        const INV_TXT = ['title', 'address', 'phone', 'footer1', 'footer2', 'note'];
+        const INV_TXT = ['title', 'address', 'phone', 'paynum', 'footer1', 'footer2', 'note'];
         const INV_SEL = ['paper', 'font', 'logo'];
         const getInvSettings = () => Object.assign({}, DEFAULT_INV_SET, appState.invoiceSettings || {});
+        // العنوان/التليفون/أرقام الدفع بقوا كلهم بيتعدّلوا من جوه إعدادات الفاتورة بس، مش من بيانات الصالون. الدوال دي مصدر واحد موحّد لأي حد محتاج القيم دي (الفاتورة، صفحة الحجز، باركود الدفع)
+        function invAddr() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.address || '').trim() || si.address || ''; }
+        function invPhone() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.phone || '').trim() || si.phone || ''; }
+        function invPayNum() { const S = getInvSettings(), si = appState.salonInfo || {}; return (S.paynum || '').trim() || si.paymentNumbers || ''; }
+        // ترحيل مرة واحدة بس: لو حد كان كاتب عنوان/تليفون/أرقام دفع في بيانات الصالون القديمة (قبل ما يتفصلوا)، نقلها لإعدادات الفاتورة الجديدة عشان ما يضيعش
+        function invMigrateContact() {
+            if (!appState || appState.invMig === 1) return;
+            appState.invoiceSettings = appState.invoiceSettings || {};
+            const S = appState.invoiceSettings, si = appState.salonInfo || {};
+            if (!S.address && si.address) S.address = si.address;
+            if (!S.phone && si.phone) S.phone = si.phone;
+            if (!S.paynum && si.paymentNumbers) S.paynum = si.paymentNumbers;
+            appState.invMig = 1;
+            try { saveState(); } catch (e) { }
+        }
         let invLogoData = '';
         function setInvForm(S) {
             invLogoData = S.logoData || '';
@@ -32,7 +47,7 @@
             const name = ((S.title || '').trim() || si.name || 'صالوني').toUpperCase();
             const address = (S.address || '').trim() || si.address || '';
             const phone = (S.phone || '').trim() || si.phone || '';
-            const payNums = ov.payNumbers != null ? ov.payNumbers : (si.paymentNumbers || '');
+            const payNums = ov.payNumbers != null ? ov.payNumbers : ((S.paynum || '').trim() || si.paymentNumbers || '');
             const payLabels = PAYLBL;
             const fs = { sm: 10, md: 12, lg: 14 }[S.font] || 12;
             const lw = { sm: 12, md: 16, lg: 22 }[S.logo] || 16;
@@ -81,12 +96,12 @@
         }
         function updateInvPreview() {
             const el = document.getElementById('inv-preview'); if (!el) return;
-            const S = readInvForm(), pn = document.getElementById('set-payment-numbers');
+            const S = readInvForm();
             const sample = { id: 1, date: getTodayISO(), time: getTimeStr(), barberName: (appState.barbers.find(isPerf) || {}).name || 'أحمد', clientName: 'اسم العميل', paymentMethod: 'vodafone', subtotal: 250, discount: 25, total: 225, cashierName: currentUser ? currentUser.displayName : 'المدير', notes: 'ملاحظة تجريبية', items: [{ name: 'قص شعر', price: 150, qty: 1 }, { name: 'حلاقة دقن', price: 100, qty: 1 }] };
             const pv = document.getElementById('inv-logo-prev'); if (pv) pv.src = invLogoData || 'receipt-logo.webp';
             el.style.width = (S.paper === '58' ? 58 : 80) + 'mm';
             el.style.maxWidth = '100%';
-            el.innerHTML = buildReceiptHtml(sample, S, { payNumbers: pn ? pn.value.trim() : null });
+            el.innerHTML = buildReceiptHtml(sample, S);
         }
         // حفظة واحدة موحّدة: بتاخد بيانات الصالون (الاسم/العنوان/التليفون...) وإعدادات شكل الفاتورة مع بعض، عشان مفيش تكرار ولا حاجة تتفوت لو عدّلت في القسمين مع بعض
         function saveSalonAndInvoiceSettings(e) {

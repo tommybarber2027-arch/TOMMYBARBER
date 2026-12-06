@@ -39,7 +39,7 @@ const pmIcon = (k, s) => {
     return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${w}px;height:${h}px;border-radius:${Math.round(h * .2)}px;background:#2a2410;color:#d4af37;font-weight:900;font-size:${Math.round(h * .5)}px;vertical-align:middle;flex:0 0 auto;box-shadow:0 1px 4px rgba(0,0,0,.4)">${esc(ch)}</span>`;
 };
 const pmBadge = k => `<span class="inline-flex items-center gap-1.5">${pmIcon(k, 18)}<span>${PAYLBL[k] || k}</span></span>`;
-function pmInfo(k) { const p = (appState.payInfo = appState.payInfo || {}), si = appState.salonInfo || {}, def = si.phone || ''; const own = (typeof cloudNode !== 'undefined' && typeof CLOUD_NODE !== 'undefined' && cloudNode === CLOUD_NODE && !p.instapay);   // الإنستا باي القديمة بتاعة صاحب البرنامج بس، أي صالون تاني بيبدأ فاضي
+function pmInfo(k) { const p = (appState.payInfo = appState.payInfo || {}), def = (typeof invPhone === 'function' ? invPhone() : '') || (appState.salonInfo || {}).phone || ''; const own = (typeof cloudNode !== 'undefined' && typeof CLOUD_NODE !== 'undefined' && cloudNode === CLOUD_NODE && !p.instapay);   // الإنستا باي القديمة بتاعة صاحب البرنامج بس، أي صالون تاني بيبدأ فاضي
     return k === 'instapay' ? { num: (p.instapay && p.instapay.num) || (own ? 'fadysaad54@instapay' : ''), link: (p.instapay && p.instapay.link) || (own ? 'https://ipn.eg/S/fadysaad54/instapay/4L4GrS' : '') } : { num: (p.vodafone && p.vodafone.num) || def, link: '' }; }
 // تحويل بيانات قديمة مرة واحدة: visa(كان بيمثل إنستا باي) -> instapay ، wallet -> vodafone
 function pmMigrate() {
@@ -100,7 +100,7 @@ function pmCfgDlg() {
     }, 'حفظ');
 }
 (function () {
-    const ra = window.renderAll; if (typeof ra === 'function') window.renderAll = renderAll = function () { try { pmMigrate(); pmSyncCustom(); } catch (e) { console.error(e); } const r = ra.apply(this, arguments); try { pmRenderGrid(); } catch (e) { } return r; };
+    const ra = window.renderAll; if (typeof ra === 'function') window.renderAll = renderAll = function () { try { pmMigrate(); pmSyncCustom(); if (typeof invMigrateContact === 'function') invMigrateContact(); } catch (e) { console.error(e); } const r = ra.apply(this, arguments); try { pmRenderGrid(); } catch (e) { } return r; };
     const sp = window.setPaymentMethod; window.setPaymentMethod = setPaymentMethod = function (m) { currentDraft.paymentMethod = m; renderInvoicePanel(); try { pmRenderGrid(); } catch (e) { } };
     const rp = window.renderInvoicePanel; if (typeof rp === 'function') window.renderInvoicePanel = renderInvoicePanel = function () { const r = rp.apply(this, arguments); try { pmRenderGrid(); } catch (e) { } return r; };
     const ri = window.renderInvoicesTable; if (typeof ri === 'function') { const w = window.renderInvoicesTable; window.renderInvoicesTable = renderInvoicesTable = function () { const r = w.apply(this, arguments); try { document.querySelectorAll('#invoices-table-body tr').forEach(tr => { const id = Number(tr.firstElementChild && tr.firstElementChild.textContent), inv = appState.invoices.find(x => x.id === id), td = tr.children[4]; if (inv && td && !td.querySelector('.pm-t')) td.innerHTML = `<span class="pm-t">${pmBadge(pmNorm(inv.paymentMethod))}</span>`; }); } catch (e) { } return r; }; }

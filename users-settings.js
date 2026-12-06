@@ -121,9 +121,6 @@
             document.getElementById('header-salon-sub').textContent = appState.salonInfo.sub || 'صالون رجالي';
             document.getElementById('set-name').value = appState.salonInfo.name;
             document.getElementById('set-sub').value = appState.salonInfo.sub || 'صالون رجالي';
-            document.getElementById('set-address').value = appState.salonInfo.address;
-            document.getElementById('set-phone').value = appState.salonInfo.phone;
-            document.getElementById('set-payment-numbers').value = appState.salonInfo.paymentNumbers || '';
             setInvForm(getInvSettings()); applyPaper(getInvSettings()); showSettingsPanel(setPanel);
 
             document.getElementById('audit-log-box').innerHTML = appState.auditLogs.slice(0, 120).map(a => `
@@ -134,14 +131,12 @@
             `).join('');
         }
 
-        // بيانات الصالون (الاسم/العنوان/التليفون/أرقام الدفع): بتتقرأ هنا بس بتتحفظ مع إعدادات الفاتورة سوا، في حفظة واحدة (saveSalonAndInvoiceSettings في invoice-settings.js)
+        // بيانات الصالون (الاسم والنوع بس، هوية الصالون جوه البرنامج): بتتقرأ هنا بس بتتحفظ مع إعدادات الفاتورة سوا، في حفظة واحدة (saveSalonAndInvoiceSettings في invoice-settings.js)
+        // العنوان/التليفون/أرقام الدفع بقوا كلهم جوه إعدادات الفاتورة نفسها (inv-s-address/inv-s-phone/inv-s-paynum في invoice-settings.js)
         function applySalonFields() {
             { const a = document.getElementById('set-late-mode'), b = document.getElementById('set-late-deduct'); if (a) appState.salonInfo.lateMode = a.value; if (b) appState.salonInfo.lateDeduct = b.value; }
             appState.salonInfo.name = document.getElementById('set-name').value.trim().toUpperCase();
             appState.salonInfo.sub = document.getElementById('set-sub').value.trim();
-            appState.salonInfo.address = document.getElementById('set-address').value.trim();
-            appState.salonInfo.phone = document.getElementById('set-phone').value.trim();
-            appState.salonInfo.paymentNumbers = document.getElementById('set-payment-numbers').value.trim();
         }
 
         function openResetOperationalModal() {
