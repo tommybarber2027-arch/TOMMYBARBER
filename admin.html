@@ -41,7 +41,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
 </head>
 <body>
 <div class="wrap">
-<header><img src="icon-192.png" alt=""><div><h1>Skyden Admin</h1><small>لوحة تحكم صاحب البرنامج</small></div><div class="sp"></div><button class="btn g" id="suppTabBtn" style="display:none;position:relative">💬 الدعم الفني<span id="suppBadge" style="display:none;position:absolute;top:-6px;left:-6px;background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:900"></span></button><button class="btn" id="auditBtn" style="display:none">📋 سجل العمليات</button><button class="btn" id="out" style="display:none">خروج</button></header>
+<header><img src="icon-192.png" alt=""><div><h1>Skyden Admin</h1><small>لوحة تحكم صاحب البرنامج</small></div><div class="sp"></div><button class="btn g" id="suppTabBtn" style="display:none;position:relative">💬 الدعم الفني<span id="suppBadge" style="display:none;position:absolute;top:-6px;left:-6px;background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:900"></span></button><button class="btn" id="auditBtn" style="display:none">📋 سجل العمليات</button><button class="btn" id="adminBtn" style="display:none">👤 أدمن تاني</button><button class="btn" id="out" style="display:none">خروج</button></header>
 
 <div id="login" class="card login" style="display:none">
   <h3 style="margin:0 0 6px;color:var(--gold)">تسجيل الدخول</h3>
@@ -67,7 +67,8 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
 <script>
 const firebaseConfig={apiKey:"AIzaSyD3NFgHKlVKJbZ4_tBaYQbreDOTdK6QI3I",authDomain:"tommy-barber.firebaseapp.com",databaseURL:"https://tommy-barber-default-rtdb.firebaseio.com",projectId:"tommy-barber",storageBucket:"tommy-barber.firebasestorage.app",messagingSenderId:"401586383604",appId:"1:401586383604:web:f3da40e6960cbe86c44ca1"};
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.database(),ADMIN='salon@tommy.com',FOREVER=4102444800000;
+const auth=firebase.auth(),db=firebase.database(),ADMINS=['salon@tommy.com','mhhhh2418@gmail.com'],FOREVER=4102444800000;
+function isAdminEmail(em){return ADMINS.includes(String(em||'').trim().toLowerCase())}
 function getStg(){try{return firebase.storage();}catch(e){return null;}}
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA={},TAB='all',Q='',PRES={},presRef=null;
@@ -365,9 +366,47 @@ function auditDlg(){
 }
 $('auditBtn').onclick=()=>auditDlg();
 
+// ======= إضافة أدمن تاني (نفس صلاحيات صاحب البرنامج بالظبط) =======
+function adminDlg(){
+  const box=dlg('<h3>👤 إضافة أدمن تاني</h3><p style="color:var(--mut);font-size:12px;margin:0 0 8px">هتعمل حساب دخول للوحة التحكم دي بنفس صلاحياتك بالظبط. الإيميل المسموح بيه متحدد في كود البرنامج مسبقاً.</p>'
+   +'<label>الإيميل</label><input id="nae" type="email" dir="ltr" value="mhhhh2418@gmail.com">'
+   +'<label>الباسورد</label><input id="napw" type="text" dir="ltr" placeholder="6 حروف أو أرقام على الأقل">'
+   +'<div class="err" id="naerr"></div>'
+   +'<div class="acts" style="margin-top:12px"><button class="btn g" id="nacreate">إنشاء الحساب</button><button class="btn" id="nax">إغلاق</button></div>',o=>{
+    o.querySelector('#nax').onclick=()=>o.remove();
+    o.querySelector('#nacreate').onclick=()=>createAdminAccount(o);
+  });
+}
+function createAdminAccount(o){
+  const email=o.querySelector('#nae').value.trim().toLowerCase(),pw=o.querySelector('#napw').value;
+  const errEl=o.querySelector('#naerr'),btn=o.querySelector('#nacreate');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return errEl.textContent='اكتب إيميل صحيح';
+  if(!isAdminEmail(email))return errEl.textContent='الإيميل ده لازم يتضاف الأول في كود البرنامج قبل ما تعمله حساب';
+  if(pw.length<6)return errEl.textContent='الباسورد لازم يكون 6 حروف أو أرقام على الأقل';
+  errEl.textContent='';btn.disabled=true;btn.textContent='جاري الإنشاء...';
+  const appName='adm'+Date.now();
+  let secApp=null,verifySent=false;
+  Promise.resolve().then(()=>{
+    secApp=firebase.initializeApp(firebaseConfig,appName);
+    try{secApp.auth().languageCode='ar';}catch(e){}
+    return secApp.auth().createUserWithEmailAndPassword(email,pw);
+  }).then(cred=>cred.user.sendEmailVerification().then(()=>{verifySent=true}).catch(()=>{}).then(()=>secApp.auth().signOut())).then(()=>{
+    toast(verifySent?'تم إنشاء الحساب. قول له يفتح رسالة التفعيل اللي هتوصله على الجيميل، وبعدين يخرج ويدخل تاني':'اتعمل الحساب، بس رسالة التفعيل ما بعتتش. دوس "إنشاء الحساب" تاني أو خليه يدخل وهيتبعتله تاني من هناك');
+    logAction(null,'إنشاء حساب أدمن جديد',email);o.remove();
+  }).catch(err=>{
+    const c=(err&&err.code)||'';
+    errEl.textContent=/email-already-in-use/.test(c)?(isAdminEmail(email)?'⚠️ الإيميل ده اتسجل قبل كده من حد تاني! متخليش شريكك يدوس على أي رسالة تفعيل توصله. امسح الحساب ده من Firebase Console ← Authentication الأول، وبعدين اعمله من هنا تاني':'الإيميل ده مسجل قبل كده'):/weak-password/.test(c)?'الباسورد ضعيف':/network/.test(c)?'مفيش اتصال بالنت':'فشل الإنشاء. حاول تاني';
+    btn.disabled=false;btn.textContent='إنشاء الحساب';
+  }).finally(()=>{try{if(secApp)secApp.delete()}catch(e){}});
+}
+$('adminBtn').onclick=()=>adminDlg();
+
 auth.onAuthStateChanged(u=>{
-  if(u&&u.email===ADMIN){$('login').style.display='none';$('app').style.display='block';$('out').style.display='';$('suppTabBtn').style.display='';$('auditBtn').style.display='';load();loadSupport();loadPresence()}
-  else{$('app').style.display='none';$('out').style.display=u?'':'none';$('suppTabBtn').style.display='none';$('auditBtn').style.display='none';$('login').style.display='block';if(u){$('lerr').textContent='الحساب ده مش حساب صاحب البرنامج';auth.signOut()}}
+  const ok=u&&isAdminEmail(u.email)&&(u.email.toLowerCase()==='salon@tommy.com'||u.emailVerified);
+  if(ok){$('login').style.display='none';$('app').style.display='block';$('out').style.display='';$('suppTabBtn').style.display='';$('auditBtn').style.display='';$('adminBtn').style.display='';load();loadSupport();loadPresence()}
+  else{$('app').style.display='none';$('out').style.display=u?'':'none';$('suppTabBtn').style.display='none';$('auditBtn').style.display='none';$('adminBtn').style.display='none';$('login').style.display='block';
+    if(u&&isAdminEmail(u.email)&&!u.emailVerified){$('lerr').textContent='لازم تفتح رسالة التفعيل اللي وصلتلك على الجيميل الأول، وبعدين اخرج وادخل تاني';try{auth.languageCode='ar';}catch(e){}u.sendEmailVerification().catch(()=>{}).then(()=>auth.signOut())}
+    else if(u){$('lerr').textContent='الحساب ده مش حساب صاحب البرنامج';auth.signOut()}}
 });
 </script>
 </body>
