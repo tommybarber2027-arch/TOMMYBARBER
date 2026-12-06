@@ -30,12 +30,20 @@
         let wasBusy = false;
         d.innerHTML = normalMsg();
         document.body.appendChild(d);
-        const iv = setInterval(() => {
+        const iv = setInterval(async () => {
             const nowBusy = busy();
             if (nowBusy) { if (!wasBusy) { d.innerHTML = waitMsg(); wasBusy = true; } return; }
             if (wasBusy) { d.innerHTML = normalMsg(); wasBusy = false; }
             const c = document.getElementById('upd-cd');
-            secs--; if (c) c.textContent = secs; if (secs <= 0) { clearInterval(iv); appUpdateNow(); }
+            secs--; if (c) c.textContent = secs;
+            if (secs <= 0) {
+                // قبل ما نطبّق التحديث فعلاً، لازم نتأكد إن في نت فعلاً وإن النسخة الجديدة لسه موجودة - عشان لو النت قطع وإحنا مستنيين، ما نمسحش الكاش ونسيب البرنامج من غير حاجة شغالة أوفلاين
+                if (!navigator.onLine) { secs = 15; if (c) c.textContent = secs; return; }
+                let stillNewer = false;
+                try { stillNewer = await latest() > ((typeof APP_BUILD !== 'undefined') ? APP_BUILD : 0); } catch (e) { stillNewer = false; }
+                if (!stillNewer) { secs = 15; if (c) c.textContent = secs; return; }
+                clearInterval(iv); appUpdateNow();
+            }
         }, 1000);
     }
     // بيرجّع true لو فيه تحديث. quiet=false بيظهر رسالة "أنت على آخر نسخة"
