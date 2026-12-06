@@ -78,7 +78,7 @@
                     <div>
                         <h1 id="header-salon-name" class="text-base sm:text-xl font-black text-gold leading-tight">صالوني</h1>
                         <p id="header-salon-sub" class="text-[11px] text-gray-400 leading-none">صالون رجالي</p>
-                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.44</p>
+                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.45</p>
                     </div>
                 </div>
 
@@ -485,6 +485,7 @@
                     <button type="button" data-sp="backup" onclick="showSettingsPanel('backup')" class="set-pill">النسخ الاحتياطي والاسترجاع</button>
                     <button type="button" data-sp="data" onclick="showSettingsPanel('data')" class="set-pill">المسح والحذف وضبط المصنع</button>
                     <button type="button" data-sp="support" onclick="showSettingsPanel('support')" class="set-pill">الدعم الفني</button>
+                    <button type="button" data-sp="download" onclick="showSettingsPanel('download')" class="set-pill">تحميل التطبيق</button>
                     <button type="button" data-sp="audit" onclick="showSettingsPanel('audit')" class="set-pill">سجل المراجعة والأمان</button>
                 </div>
 
@@ -674,7 +675,10 @@
                         <a id="sup-btn" href="https://wa.me/201000746687" target="_blank" rel="noopener" class="fx-btn" style="text-decoration:none;text-align:center">تواصل معنا على واتساب</a>
                         <p dir="ltr" class="text-gray-400 text-sm font-bold">01000746687</p>
                     </div>
-                    <div id="dl-card" class="fx-card text-center" style="margin:14px auto 0">
+                </div>
+
+                <div id="set-p-download" class="set-panel hidden max-w-2xl">
+                    <div id="dl-card" class="fx-card text-center" style="margin:0 auto">
                         <h3 class="fx-h"><span class="fx-shim">تحميل التطبيق</span></h3>
                         <p class="text-gray-400 text-xs" style="margin-bottom:10px">ويندوز / أندرويد / آيفون</p>
                         <button type="button" class="fx-btn" onclick="dlOpen()">تحميل التطبيق</button>
