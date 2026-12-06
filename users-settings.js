@@ -291,21 +291,7 @@ ${fOff('attendance') ? '' : `<h2>سجل الحضور</h2><table>${days.map(([d, 
             const w = window.open('', '_blank'); if (!w) return showToast('اسمح بالنوافذ المنبثقة عشان تطبع الكشف', 'error');
             w.document.write(window.i18nHtml ? window.i18nHtml(html) : html); w.document.close();
         }
-        let deferredInstall = null;
-        window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; byId('install-btn')?.classList.remove('hidden'); if (currentUser) installBanner(); });
-        const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-        function installBanner() {
-            try {
-                if (isStandalone() || byId('inst-bn') || sessionStorage.getItem('inst_no')) return;
-                const ios = /iPad|iPhone|iPod/.test(navigator.userAgent); if (!deferredInstall && !ios) return;
-                const d = document.createElement('div'); d.id = 'inst-bn'; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:140;background:#12100c;border:1px solid #d4af37;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.6)';
-                d.innerHTML = '<div style="flex:1;color:#fff;font-size:12px;font-weight:800">📲 ثبّت التطبيق على موبايلك<div style="color:#9b9582;font-weight:600;font-size:11px">يفتح بأيقونة زي أي تطبيق وأسرع</div></div><button id="inst-go" style="background:#d4af37;color:#000;font-weight:900;font-size:12px;border-radius:10px;padding:7px 12px">تثبيت</button><button id="inst-x" style="color:#9b9582;font-size:16px;padding:0 4px">✕</button>';
-                document.body.appendChild(d);
-                byId('inst-go').onclick = () => { d.remove(); installApp(); };
-                byId('inst-x').onclick = () => { d.remove(); try { sessionStorage.setItem('inst_no', '1'); } catch (e) { } };
-            } catch (e) { }
-        }
-        function installApp() { if (!deferredInstall) { location.href = 'install.html'; return; } deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; byId('install-btn')?.classList.add('hidden'); }); }
+        // شيلنا بانر وتنبيه "ثبّت التطبيق" اللي كان بيظهر لوحده بعد كل دخول - الصالون بيستخدم البرنامج عادي من المتصفح، والتحميل موجود لمين عايزه بس من قسم "تحميل التطبيق"
         function askBox(title, bodyHtml, onOk, okText = 'موافق') {
             byId('ask-box')?.remove();
             const d = document.createElement('div'); d.id = 'ask-box'; d.className = 'fixed inset-0 z-[150] bg-black/80 flex items-center justify-center p-4';

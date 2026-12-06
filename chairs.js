@@ -52,4 +52,3 @@ ${on ? chList().map(c => `<div class="flex items-center gap-2"><input value="${e
     };
 })();
 
-(function () { const cl = window.completeLogin; if (typeof cl === 'function') window.completeLogin = completeLogin = function () { const r = cl.apply(this, arguments); setTimeout(() => { try { installBanner(); } catch (e) { } }, 1500); return r; }; })();
