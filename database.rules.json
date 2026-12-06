@@ -435,6 +435,80 @@
         }
       }
     },
+    "follow_codes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['uid','createdAt']) && newData.child('uid').val() === auth.uid",
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "follows": {
+      "$a": {
+        ".read": "auth != null && auth.uid === $a",
+        "$b": {
+          ".write": "auth != null && auth.uid === $a",
+          ".validate": "newData.hasChildren(['name','addedAt']) && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('addedAt').isNumber()",
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "followers": {
+      "$b": {
+        ".read": "auth != null && auth.uid === $b",
+        "$a": {
+          ".write": "auth != null && ((auth.uid === $a && (!newData.exists() || (!data.exists() && root.child('follow_codes').child(newData.child('code').val()).child('uid').val() === $b))) || (auth.uid === $b && !newData.exists()))",
+          ".validate": "newData.hasChildren(['code','name','addedAt']) && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('addedAt').isNumber()",
+          "code": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "salon_reports": {
+      "$b": {
+        ".write": "auth != null && auth.uid === $b",
+        ".read": "auth != null && (auth.uid === $b || root.child('followers').child($b).child(auth.uid).exists())",
+        ".validate": "newData.hasChildren(['date','revenue','invoiceCount','_ts']) && newData.child('date').isString() && newData.child('revenue').isNumber() && newData.child('invoiceCount').isNumber() && newData.child('_ts').isNumber()",
+        "date": {
+          ".validate": true
+        },
+        "revenue": {
+          ".validate": true
+        },
+        "invoiceCount": {
+          ".validate": true
+        },
+        "present": {
+          ".validate": "newData.isNumber()"
+        },
+        "absent": {
+          ".validate": "newData.isNumber()"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "_ts": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "admin_audit": {
       ".read": "auth != null && (auth.token.email == 'salon@tommy.com' || (auth.token.email == 'mhhhh2418@gmail.com' && auth.token.email_verified == true))",
       ".indexOn": [
