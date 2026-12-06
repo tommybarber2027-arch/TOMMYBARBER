@@ -53,6 +53,7 @@ const PM_EN = { cash: 'Cash', instapay: 'InstaPay', vodafone: 'Vodafone Cash', c
 function pmRenderGrid() {
     const g = document.getElementById('pay-grid'); if (!g) return; const cur = pmNorm(currentDraft.paymentMethod);
     let keys = pmEnabledKeys(); if (!keys.includes(cur)) keys = keys.concat([cur]); // تفضل تظهر الطريقة المختارة حاليًا حتى لو عطّلها الصالون بعدين (عشان تعديل فاتورة قديمة)
+    g.style.gridTemplateColumns = `repeat(${Math.max(1, Math.min(keys.length, 4))}, 1fr)`; // المقاسات بتتظبط تلقائي على عدد طرق الدفع الفعلي (لو اتشالت أو اتضافت)
     g.innerHTML = keys.map(k => `<button type="button" onclick="setPaymentMethod('${k}')" class="pm-t ${cur === k ? 'on' : ''}">${(typeof lang !== 'undefined' && lang === 'en') ? (PM_EN[k] || PAYLBL[k] || k) : (PAYLBL[k] || k)}</button>`).join('');
     let x = document.getElementById('pay-extra'); if (!x) { x = document.createElement('div'); x.id = 'pay-extra'; g.parentNode.insertBefore(x, g.nextSibling); }
     x.innerHTML = cur === 'instapay' || cur === 'vodafone' ? `<div class="flex gap-2"><button type="button" onclick="pmQrDlg('${cur}')" class="flex-1 py-2 rounded-xl border border-gold text-gold text-xs font-black" style="background:#1b1608">📲 باركود / رقم الدفع</button>${currentUser?.permissions?.settings ? `<button type="button" onclick="pmCfgDlg()" class="px-3 rounded-xl border border-bordergold text-gray-300 text-xs">⚙</button>` : ''}</div>` : cur !== 'cash' ? `<div class="text-[11px] text-gray-400 text-center">الدفع بـ${esc(PAYLBL[cur] || cur)}: بيتسجل في البرنامج بس.</div>` : '';
