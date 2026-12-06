@@ -1,13 +1,15 @@
 // ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
 // ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
 let repTab = 'day';
+const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners'];
 function repPerm(tab) {
     if (tab === 'staff') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
     if (tab === 'products') return !(typeof featOff === 'function' && featOff('products'));
+    if (tab === 'partners') return !(typeof featOff === 'function' && featOff('partners')) && typeof ptSuper === 'function' && (ptSuper() || !!ptMine());
     return true;
 }
 function repSyncVisibility() {
-    ['day', 'overview', 'staff', 'products', 'services'].forEach(t => {
+    REP_TABS.forEach(t => {
         const b = document.getElementById('rep-mtab-' + t); if (!b) return;
         b.classList.toggle('hidden', !repPerm(t));
     });
@@ -16,7 +18,7 @@ function repSyncVisibility() {
 function repSetTab(tab) {
     if (!repPerm(tab)) return;
     repTab = tab;
-    ['day', 'overview', 'staff', 'products', 'services'].forEach(t => {
+    REP_TABS.forEach(t => {
         const pane = document.getElementById('rep-tab-' + t), btn = document.getElementById('rep-mtab-' + t);
         if (pane) pane.classList.toggle('hidden', t !== tab);
         if (btn) btn.className = 'rep-main-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ' + (t === tab ? 'font-black bg-gold text-black' : 'bg-darkbg border border-bordergold text-gray-300');
@@ -28,6 +30,7 @@ function repRenderActiveTab() {
         if (repTab === 'staff') renderStaffReportList();
         else if (repTab === 'products') renderProductReportList();
         else if (repTab === 'services') renderServiceReportList();
+        else if (repTab === 'partners') renderPartnersReport();
     } catch (e) { console.error(e); }
 }
 
@@ -47,11 +50,46 @@ function renderStaffReportList() {
             <div class="text-[11px] text-gray-400 mt-1">${b.hidden ? 'مخفي' : 'شغال'}</div>
         </button>`).join('') || '<div class="text-gray-400 text-xs">لسه مفيش موظفين.</div>') + '</div>';
 }
+// إجمالي الموظف من أول ما اتسجل لحد شهر الحساب الحالي: بيعيد نفس حساب الرواتب الشهري (calculateStaffPayroll) لكل شهر فيه نشاط فعلي ويجمعهم، عشان مفيش تكرار منطق
+function staffLifetimeStats(b) {
+    const months = new Set();
+    (appState.invoices || []).forEach(inv => {
+        if (inv.deleted || !inv.date) return;
+        const mine = inv.barberId === b.id || (inv.items || []).some(it => it.doerId === b.id || it.sellerId === b.id);
+        if (mine) months.add(String(inv.date).slice(0, 7));
+    });
+    const log = appState.attendanceLog || {}, recs = appState.attendanceRecords || {};
+    Object.keys(log).forEach(d => { if (log[d] && log[d][b.id]) months.add(d.slice(0, 7)); });
+    Object.keys(recs).forEach(d => { if (recs[d] && recs[d][b.id]) months.add(d.slice(0, 7)); });
+    (appState.advances || []).concat(appState.finAdv || [], appState.payAdj || [], appState.advRepay || []).forEach(a => { if (a.staffId === b.id && a.date) months.add(String(a.date).slice(0, 7)); });
+    months.add(getTodayISO().slice(0, 7));
+    const sorted = [...months].filter(m => /^\d{4}-\d{2}$/.test(m)).sort().slice(-500);
+    const orig = payrollMonth;
+    const agg = { presentDays: 0, absentDays: 0, workMinutes: 0, totalSales: 0, totalComm: 0, netBaseSalary: 0, advancesTotal: 0, bonusTotal: 0, penaltyTotal: 0, netPayable: 0, invCount: 0, monthsActive: 0 };
+    try {
+        sorted.forEach(m => {
+            payrollMonth = m;
+            const invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
+            const c = calculateStaffPayroll(b, invs);
+            if (c.presentDays || c.absentDays || c.invCount || c.advancesTotal || c.netPayable) agg.monthsActive++;
+            agg.presentDays += c.presentDays; agg.absentDays += c.absentDays; agg.workMinutes += c.workMinutes;
+            agg.totalSales += c.totalSales; agg.totalComm += c.totalComm; agg.netBaseSalary += c.netBaseSalary;
+            agg.advancesTotal += c.advancesTotal; agg.bonusTotal += c.bonusTotal; agg.penaltyTotal += c.penaltyTotal;
+            agg.netPayable += c.netPayable; agg.invCount += c.invCount;
+        });
+    } finally { payrollMonth = orig; }
+    const join = /^b-(\d+)$/.exec(b.id || ''); let joinTs = null;
+    if (join) { const t = Number(join[1]); if (t > 1577836800000 && t < Date.now() + 86400000) joinTs = t; }
+    let tenure = '';
+    if (joinTs) { const days = Math.floor((Date.now() - joinTs) / 864e5); tenure = days < 30 ? days + ' يوم' : days < 365 ? Math.floor(days / 30) + ' شهر' : (Math.floor(days / 365) + ' سنة و' + Math.floor((days % 365) / 30) + ' شهر'); }
+    return Object.assign(agg, { tenure, firstMonth: sorted[0] || null });
+}
 function renderStaffReportDetail(id) {
     const v = document.getElementById('rep-tab-staff'); if (!v || !repPerm('staff')) return;
     const b = (appState.barbers || []).find(x => x.id === id); if (!b) { renderStaffReportList(); return; }
     const m = payrollMonth, invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
     const c = calculateStaffPayroll(b, invs);
+    const lt = staffLifetimeStats(b);
     const advs = (appState.advances || []).concat(appState.finAdv || [], (appState.payAdj || []).filter(a => a.kind === 'penalty'), appState.advRepay || []).filter(a => a.staffId === id && (a.date || '').startsWith(m)).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
     const tile = (t, val, cl) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${cl || 'text-white'} font-black text-base">${val}</div></div>`;
     const typeNames = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب ولا عمولة', rent: 'إيجار كرسي' };
@@ -59,7 +97,7 @@ function renderStaffReportDetail(id) {
       <label class="text-xs text-gray-300 flex items-center gap-2 mr-auto">شهر الحساب <input type="month" class="pm-input bg-panelbg border border-bordergold rounded-xl px-3 py-1.5 text-xs text-white" onchange="setPayrollMonth(this.value)" value="${esc(m)}"></label></div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between flex-wrap gap-2"><h2 class="text-base font-black text-white">${esc(b.name)}</h2><span class="text-[11px] px-2.5 py-1 rounded-full bg-golddark border border-gold/30 text-gold">${esc(roleLabel(b.role || 'barber'))} • ${typeNames[b.payType || 'commission']}</span></div>
-      <div class="text-[11px] text-gray-400">مسجّل من: <b class="text-gray-200">${staffJoinInfo(b)}</b>${b.phone1 ? ' • <span dir="ltr">' + esc(b.phone1) + '</span>' : ''}</div>
+      <div class="text-[11px] text-gray-400">مسجّل من: <b class="text-gray-200">${staffJoinInfo(b)}</b>${lt.tenure ? ' • معانا من <b class="text-gray-200">' + lt.tenure + '</b>' : ''}${b.phone1 ? ' • <span dir="ltr">' + esc(b.phone1) + '</span>' : ''}</div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         ${tile('أيام الحضور', c.presentDays + ' يوم', 'text-emerald-300')}
         ${tile('أيام الغياب', c.absentDays + ' يوم', c.absentDays ? 'text-red-300' : 'text-white')}
@@ -68,6 +106,22 @@ function renderStaffReportDetail(id) {
         ${tile('مبيعاته هذا الشهر', fmt(c.totalSales) + ' ج.م', 'text-gold')}
         ${tile('عدد فواتيره', c.invCount)}
       </div>
+    </div>
+    <div class="bg-panelbg border border-gold/50 rounded-2xl p-4 space-y-3">
+      <h3 class="text-sm font-black text-gold">📊 الإجمالي من أول ما اتسجل${lt.firstMonth ? ' (من ' + esc(lt.firstMonth) + ' لحد دلوقتي)' : ''}</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        ${tile('إجمالي أيام الحضور', lt.presentDays + ' يوم', 'text-emerald-300')}
+        ${tile('إجمالي أيام الغياب', lt.absentDays + ' يوم', lt.absentDays ? 'text-red-300' : 'text-white')}
+        ${tile('إجمالي ساعات الشغل', fmtDur(lt.workMinutes))}
+        ${tile('إجمالي مبيعاته', fmt(lt.totalSales) + ' ج.م', 'text-gold')}
+        ${tile('إجمالي عمولته', fmt(lt.totalComm) + ' ج.م', 'text-gold')}
+        ${tile('إجمالي السلف', fmt(lt.advancesTotal) + ' ج.م', lt.advancesTotal ? 'text-red-300' : 'text-white')}
+        ${tile('إجمالي المكافآت', fmt(lt.bonusTotal) + ' ج.م', lt.bonusTotal ? 'text-emerald-300' : 'text-white')}
+        ${tile('إجمالي الجزاءات', fmt(lt.penaltyTotal) + ' ج.م', lt.penaltyTotal ? 'text-red-300' : 'text-white')}
+        ${tile('إجمالي عدد فواتيره', lt.invCount)}
+        ${tile('إجمالي اللي قبضه (صافي)', fmt(lt.netPayable) + ' ج.م', 'text-gold')}
+      </div>
+      <p class="text-gray-500 text-[11px] leading-relaxed">الإجمالي ده بيجمع كل شهر فيه نشاط فعلي ليه (فواتير أو حضور أو سلف) من أول شهر اتسجل فيه، بنفس حساب الرواتب الشهري بالظبط.</p>
     </div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-1.5 text-xs">
       <h3 class="text-sm font-black text-gold mb-1">الراتب والعمولة — ${esc(m)}</h3>
@@ -194,4 +248,35 @@ function renderServiceReportDetail(itemId) {
       </div>
       <p class="text-gray-500 text-[11px] leading-relaxed">صافي الصالون = الإيراد ناقص عمولة المصففين، محسوبة بنسب المصففين الحالية (لو نسبة حد اتغيّرت، الحساب بيبقى بالنسبة الحالية بتاعته مش القديمة).</p>
     </div>`;
+}
+
+// ---------- الشركاء ----------
+function renderPartnersReport() {
+    const v = document.getElementById('rep-tab-partners'); if (!v) return;
+    if (!repPerm('partners')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">مش مصرح لك بتقارير الشركاء.</div>'; return; }
+    const r = ptCalc();
+    const tile = (t, val, cl) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${cl || 'text-white'} font-black text-base">${val}</div></div>`;
+    v.innerHTML = `<div class="bg-panelbg border border-gold/50 rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-black text-gold">📊 إجمالي إدارة الصالون (كل الوقت)</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          ${tile('إجمالي اللي اتصرف على الصالون', fmt(r.total) + ' ج.م', 'text-gold')}
+          ${tile('نصيب كل شريك بالتساوي', fmt(r.share) + ' ج.م')}
+          ${tile('عدد الشركاء', r.rows.length)}
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        ${r.rows.map(x => `<button onclick="switchTab('partners');if(typeof ptView==='function')ptView('${x.p.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition space-y-1.5">
+          <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(x.p.name)}</b>${x.unconf ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-950/50 border border-amber-700/50 text-amber-300">' + x.unconf + ' لم يؤكد</span>' : ''}</div>
+          <div class="text-[11px] text-gray-400">حصته المتفق عليها: <b class="text-gray-200">${fmt(x.p.target || 0)} ج.م</b></div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div class="bg-darkbg rounded-lg px-2 py-1"><span class="text-gray-500">دفعه للموردين</span><br><b class="text-white">${fmt(x.paid)} ج.م</b></div>
+            <div class="bg-darkbg rounded-lg px-2 py-1"><span class="text-gray-500">سلّم لشركاء</span><br><b class="text-white">${fmt(x.sent)} ج.م</b></div>
+            <div class="bg-darkbg rounded-lg px-2 py-1"><span class="text-gray-500">استلم من شركاء</span><br><b class="text-white">${fmt(x.recv)} ج.م</b></div>
+            <div class="bg-darkbg rounded-lg px-2 py-1"><span class="text-gray-500">بنوده</span><br><b class="text-white">${x.n}</b></div>
+          </div>
+          <div class="flex justify-between bg-gold/10 border border-gold/30 rounded-lg px-2.5 py-1.5 text-xs"><b class="text-white">إجمالي مساهمته الصافية</b><b class="text-gold">${fmt(x.net)} ج.م</b></div>
+          <div class="flex justify-between rounded-lg px-2.5 py-1.5 text-xs ${x.rem > 0 ? 'bg-amber-950/40' : 'bg-emerald-950/40'}"><b class="text-white">${x.rem > 0 ? 'المتبقي عليه' : 'زيادة عن حصته'}</b><b class="${x.rem > 0 ? 'text-amber-300' : 'text-emerald-300'}">${fmt(Math.abs(x.rem))} ج.م</b></div>
+        </button>`).join('') || '<div class="text-gray-400 text-xs">لسه مفيش شركاء مضافين.</div>'}
+      </div>
+      <p class="text-gray-500 text-[11px] leading-relaxed px-1">دوس على أي شريك عشان تفتح كشف حسابه الكامل بكل بنوده وتحويلاته.</p>`;
 }

@@ -334,12 +334,12 @@
         let fbLoading = false;
         function loadFirebase() {
             if (fbLoading) return; fbLoading = true;
-            const urls = ['app', 'database', 'auth'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`);
+            const urls = ['app', 'database', 'auth', 'storage'].map(n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`);
             const run = (i, tries) => {
                 if (i >= urls.length) { fbLoading = false; initCloudSync(); return; }
                 const sc = document.createElement('script'); sc.src = urls[i];
                 sc.onload = () => run(i + 1, 0);
-                sc.onerror = () => { sc.remove(); if (i === 2 && tries >= 1) { run(i + 1, 0); return; } setTimeout(() => run(i, tries + 1), 8000); };
+                sc.onerror = () => { sc.remove(); if (i >= 2 && tries >= 1) { run(i + 1, 0); return; } setTimeout(() => run(i, tries + 1), 8000); };
                 document.head.appendChild(sc);
             };
             run(0, 0);

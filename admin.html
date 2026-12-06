@@ -280,7 +280,12 @@ $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('lgo').click()});
 
 // ======= الدعم الفني: صندوق الرسايل بين أصحاب الصالونات وصاحب البرنامج =======
 let SUPP={},suppOpenUid=null,suppOpenDlg=null,suppRef=null;
-function suppName(uid){return (DATA[uid]&&DATA[uid].name)||uid}
+function suppName(uid){
+  if(DATA[uid]&&DATA[uid].name)return DATA[uid].name;
+  const msgs=(SUPP[uid]&&SUPP[uid].msgs)||{};
+  const withName=Object.values(msgs).reverse().find(m=>m&&m.name);
+  return (withName&&withName.name)||uid;
+}
 function suppThreads(){
   return Object.keys(SUPP).map(uid=>{
     const msgs=Object.values(SUPP[uid]&&SUPP[uid].msgs||{}).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
@@ -312,7 +317,7 @@ function suppRenderList(){
   if(!box)return;
   const th=suppThreads();
   box.innerHTML=th.length?th.map(t=>{
-    const prev=t.last?esc((t.last.text||'').slice(0,60)):'';
+    const prev=t.last?(t.last.imageUrl?'📷 صورة'+(t.last.text?' - '+esc(t.last.text.slice(0,40)):''):esc((t.last.text||'').slice(0,60))):'';
     return '<div class="row" data-u="'+t.uid+'" style="cursor:pointer">'
       +'<div class="top"><div><div class="nm">'+esc(suppName(t.uid))+'</div><div class="sub">'+(t.last?(t.last.from==='admin'?'انت: ':'')+prev:'مفيش رسايل')+'</div></div>'
       +(t.waiting?'<div class="st bad">محتاج رد</div>':'<div class="st ok">تمام</div>')+'</div></div>';
@@ -322,7 +327,8 @@ function suppRenderList(){
 function suppThreadDlg(uid){
   suppOpenUid=uid;
   suppOpenDlg=dlg('<h3>💬 '+esc(suppName(uid))+'</h3><div id="suppMsgs" style="max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>'
-    +'<div style="display:flex;gap:8px"><input id="suppReply" placeholder="اكتب ردك هنا..." maxlength="1000" style="flex:1"><button class="btn g" id="suppSend">إرسال</button></div>'
+    +'<div id="suppUpBar" style="display:none;color:var(--mut);font-size:11px;margin-bottom:6px"></div>'
+    +'<div style="display:flex;gap:8px;align-items:center"><input type="file" id="suppImgInp" accept="image/*" style="display:none"><button class="btn" id="suppImgBtn" title="إرسال صورة" style="flex-shrink:0">📷</button><input id="suppReply" placeholder="اكتب ردك هنا..." maxlength="1000" style="flex:1"><button class="btn g" id="suppSend">إرسال</button></div>'
     +'<div class="acts" style="margin-top:12px"><button class="btn" id="suppBack">⬅ رجوع للقايمة</button><button class="btn" id="suppX">إغلاق</button></div>',o=>{
     o.querySelector('#suppX').onclick=()=>{suppOpenDlg=null;suppOpenUid=null;o.remove()};
     o.querySelector('#suppBack').onclick=()=>{suppOpenDlg=null;suppOpenUid=null;o.remove();suppListDlg()};
@@ -334,6 +340,20 @@ function suppThreadDlg(uid){
     };
     o.querySelector('#suppSend').onclick=doSend;
     o.querySelector('#suppReply').addEventListener('keydown',e=>{if(e.key==='Enter')doSend()});
+    const imgInp=o.querySelector('#suppImgInp'),imgBtn=o.querySelector('#suppImgBtn'),bar=o.querySelector('#suppUpBar');
+    imgBtn.onclick=()=>imgInp.click();
+    imgInp.addEventListener('change',()=>{
+      const file=imgInp.files&&imgInp.files[0];imgInp.value='';
+      if(!file)return;
+      if(!file.type.startsWith('image/')||file.size>8*1024*1024){toast('الصورة لازم تكون أقل من 8 ميجا');return}
+      const stg=getStg();
+      if(!stg){toast('خدمة رفع الصور مش متاحة دلوقتي');return}
+      bar.style.display='block';bar.textContent='جاري رفع الصورة...';imgBtn.disabled=true;
+      const mid=db.ref('support_s/'+uid+'/msgs').push().key;
+      const sref=stg.ref('support_uploads/'+uid+'/'+mid+'_'+file.name.replace(/[^\w.\-]/g,'_').slice(0,60));
+      sref.put(file).then(t=>t.ref.getDownloadURL()).then(url=>db.ref('support_s/'+uid+'/msgs/'+mid).set({from:'admin',text:'',imageUrl:url,createdAt:firebase.database.ServerValue.TIMESTAMP}))
+        .then(()=>{bar.style.display='none'}).catch(()=>{bar.style.display='none';toast('فشل رفع الصورة')}).finally(()=>{imgBtn.disabled=false});
+    });
   });
   suppRenderThread();
 }
@@ -344,8 +364,12 @@ function suppRenderThread(){
   const msgs=Object.values((SUPP[suppOpenUid]&&SUPP[suppOpenUid].msgs)||{}).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   box.innerHTML=msgs.length?msgs.map(m=>{
     const mine=m.from==='admin';
-    return '<div style="display:flex;'+(mine?'justify-content:flex-end':'justify-content:flex-start')+'"><div style="max-width:78%;padding:8px 12px;border-radius:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;'
-      +(mine?'background:var(--gold);color:#1a1405':'background:#1f1b10;color:#f0e6c8;border:1px solid var(--line)')+'">'+esc(m.text||'')+'</div></div>';
+    const bubbleStyle='max-width:78%;padding:'+(m.imageUrl?'5px':'8px 12px')+';border-radius:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;box-shadow:0 2px 8px rgba(0,0,0,.3);'
+      +(mine?'background:var(--gold);color:#1a1405':'background:#1f1b10;color:#f0e6c8;border:1px solid var(--line)');
+    const inner=m.imageUrl
+      ?'<img src="'+esc(m.imageUrl)+'" style="max-width:100%;max-height:220px;border-radius:10px;display:block;cursor:pointer" onclick="window.open(\''+esc(m.imageUrl)+'\',\'_blank\')">'+(m.text?'<div style="padding:6px 4px 2px">'+esc(m.text)+'</div>':'')
+      :esc(m.text||'');
+    return '<div style="display:flex;'+(mine?'justify-content:flex-end':'justify-content:flex-start')+'"><div style="'+bubbleStyle+'">'+inner+'</div></div>';
   }).join(''):'<div class="msg">مفيش رسايل لسه.</div>';
   box.scrollTop=box.scrollHeight;
 }
