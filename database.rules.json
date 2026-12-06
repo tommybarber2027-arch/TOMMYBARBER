@@ -86,6 +86,24 @@
         },
         "maxDevices": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4 && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "paymentProofs": {
+          ".validate": "auth != null && auth.token.email == 'salon@tommy.com'",
+          "$pid": {
+            ".validate": "newData.hasChildren(['url','ts']) && (auth != null && auth.token.email == 'salon@tommy.com')",
+            "url": {
+              ".validate": "newData.isString() && newData.val().length <= 600"
+            },
+            "amt": {
+              ".validate": "newData.isNumber()"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         }
       }
     },

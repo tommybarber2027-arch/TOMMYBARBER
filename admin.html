@@ -63,10 +63,11 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyD3NFgHKlVKJbZ4_tBaYQbreDOTdK6QI3I",authDomain:"tommy-barber.firebaseapp.com",databaseURL:"https://tommy-barber-default-rtdb.firebaseio.com",projectId:"tommy-barber",storageBucket:"tommy-barber.firebasestorage.app",messagingSenderId:"401586383604",appId:"1:401586383604:web:f3da40e6960cbe86c44ca1"};
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.database(),ADMIN='salon@tommy.com',FOREVER=4102444800000;
+const auth=firebase.auth(),db=firebase.database(),stg=firebase.storage(),ADMIN='salon@tommy.com',FOREVER=4102444800000;
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA={},TAB='all',Q='',PRES={},presRef=null;
 function loadPresence(){
@@ -114,17 +115,37 @@ function payDlg(uid){
    +'<label style="display:flex;gap:8px;align-items:center;color:var(--txt);margin-top:12px"><input id="pp" type="checkbox" style="width:auto" '+(me.paid?'checked':'')+'> دافع الشهر ده</label>'
    +'<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">تسجيل دفعة جديدة</b><div style="color:var(--mut);font-size:11px;margin-top:2px">إجمالي اللي دفعه لحد دلوقتي: '+Number(me.paidTotal||0)+' ج</div>'
    +'<label>المبلغ المدفوع (ج.م)</label><input id="pa" type="number" min="0" inputmode="numeric" placeholder="0">'
-   +'<label>يفعّل كام شهر؟ (0 = من غير تفعيل)</label><input id="pm" type="number" min="0" max="36" inputmode="numeric" value="1"></div>'
-   +'<div class="acts" style="margin-top:12px"><button class="btn g" id="psv">حفظ</button><button class="btn" id="px">إغلاق</button></div>',o=>{
+   +'<label>يفعّل كام شهر؟ (0 = من غير تفعيل)</label><input id="pm" type="number" min="0" max="36" inputmode="numeric" value="1">'
+   +'<label>صورة إثبات الدفع (اختياري - انستا/فودافون كاش/تحويل بنكي...)</label><input id="pf2" type="file" accept="image/*"></div>'
+   +proofListHtml(me)
+   +'<div class="acts" style="margin-top:12px"><button class="btn g" id="psv">حفظ</button><button class="btn" id="px">إغلاق</button></div><div class="err" id="perr"></div>',o=>{
     o.querySelector('#px').onclick=()=>o.remove();
+    o.querySelectorAll('[data-pv]').forEach(a=>a.onclick=e=>{e.preventDefault();window.open(a.getAttribute('href'),'_blank')});
     o.querySelector('#psv').onclick=()=>{
       const fee=Math.max(0,Math.round(Number(o.querySelector('#pf').value)||0)),amt=Math.max(0,Math.round(Number(o.querySelector('#pa').value)||0)),mo=Math.max(0,Math.min(36,Math.round(Number(o.querySelector('#pm').value)||0)));
       const up={},b='signups/'+uid+'/';up[b+'fee']=fee;up[b+'src']=o.querySelector('#ps').value.trim().slice(0,40)||null;up[b+'note']=o.querySelector('#pn').value.trim().slice(0,300)||null;up[b+'maxDevices']=Math.max(1,Math.min(4,Math.round(Number(o.querySelector('#pdv').value)||1)));up[b+'paid']=o.querySelector('#pp').checked||amt>0;
       if(amt>0){up[b+'paidTotal']=Number(me.paidTotal||0)+amt;up[b+'lastAmt']=amt;up[b+'lastAt']=Date.now();}
       if(amt>0&&mo>0){const c0=Number(me.activeUntil||0),cur=c0>1?c0:0;up[b+'activeUntil']=cur>=FOREVER-1e9?cur:Math.max(Date.now(),cur)+mo*30*864e5;}
-      db.ref().update(up).then(()=>{toast('تم الحفظ');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
+      const fileInp=o.querySelector('#pf2'),file=fileInp&&fileInp.files&&fileInp.files[0];
+      const finish=()=>db.ref().update(up).then(()=>{toast('تم الحفظ');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
+      if(!file){finish();return}
+      if(!file.type.startsWith('image/')||file.size>8*1024*1024){o.querySelector('#perr').textContent='الصورة لازم تكون أقل من 8 ميجا';return}
+      o.querySelector('#psv').disabled=true;o.querySelector('#psv').textContent='جاري الرفع...';
+      const pid=db.ref('signups/'+uid+'/paymentProofs').push().key;
+      const sref=stg.ref('payment_proofs/'+uid+'/'+pid+'_'+file.name.replace(/[^\w.\-]/g,'_').slice(0,60));
+      sref.put(file).then(t=>t.ref.getDownloadURL()).then(url=>{
+        up['signups/'+uid+'/paymentProofs/'+pid]={url,amt,ts:Date.now()};
+        finish();
+      }).catch(()=>{o.querySelector('#perr').textContent='فشل رفع الصورة. القواعد ومساحة التخزين لازم تكون متنشورة الأول';o.querySelector('#psv').disabled=false;o.querySelector('#psv').textContent='حفظ'});
     };
   });
+}
+function proofListHtml(me){
+  const list=Object.values(me.paymentProofs||{}).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!list.length)return'';
+  return '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">صور إثبات الدفع السابقة</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+    +list.map(p=>'<a data-pv href="'+esc(p.url)+'" style="display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"><img src="'+esc(p.url)+'" style="width:100%;height:100%;object-fit:cover" alt="إثبات دفع '+Number(p.amt||0)+' ج"></a>').join('')
+    +'</div></div>';
 }
 function featDlg(uid){
   const me=DATA[uid]||{},f=me.feat||{};

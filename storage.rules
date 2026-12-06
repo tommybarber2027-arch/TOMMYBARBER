@@ -1,0 +1,13 @@
+rules_version = '2';
+// قواعد Firebase Storage - بتحكم فقط في صور إثبات الدفع اللي صاحب البرنامج بيرفعها من لوحة التحكم (admin.html).
+// غير مرتبطة خالص ببيانات الصالونات أو الـ Realtime Database.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /payment_proofs/{uid}/{fileName} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email == 'salon@tommy.com'
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
