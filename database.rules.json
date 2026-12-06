@@ -83,6 +83,9 @@
         },
         "branches": {
           ".validate": "auth != null && auth.token.email == 'salon@tommy.com'"
+        },
+        "maxDevices": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4 && (auth != null && auth.token.email == 'salon@tommy.com')"
         }
       }
     },
@@ -346,6 +349,28 @@
             "$other": {
               ".validate": false
             }
+          }
+        }
+      }
+    },
+    "presence": {
+      ".read": "auth != null && auth.token.email == 'salon@tommy.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$deviceId": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['online','ts'])",
+          "online": {
+            ".validate": "newData.isBoolean()"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "type": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "$other": {
+            ".validate": false
           }
         }
       }
