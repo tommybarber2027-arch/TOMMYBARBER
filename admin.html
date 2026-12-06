@@ -9,12 +9,12 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root{--bg:#0b0a08;--bg2:#120f0a;--card:#161310;--card2:#1b1712;--line:rgba(212,175,55,.26);--line2:rgba(212,175,55,.42);--gold:#e8c660;--gold2:#f2d988;--txt:#f3efe4;--mut:#9b9582;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--radius:16px}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:radial-gradient(1200px 500px at 50% -120px,#1a160f 0%,var(--bg) 55%) fixed;color:var(--txt);font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:0 14px max(60px,env(safe-area-inset-bottom));min-height:100vh}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -120px,#1a160f 0%,var(--bg) 55%) fixed;color:var(--txt);font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:0 14px max(60px,env(safe-area-inset-bottom));min-height:100vh;overflow-x:hidden;width:100%}
 button,input,select{font:inherit}
 .wrap{max-width:980px;margin:0 auto}
-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:14px 4px;margin:0 -14px 16px;padding-left:14px;padding-right:14px;background:rgba(11,10,8,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:14px 4px;margin:0 -14px 16px;padding-left:14px;padding-right:14px;background:rgba(11,10,8,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header img{width:36px;height:36px;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
 header h1{font-size:16px;margin:0;color:var(--gold);font-weight:900;letter-spacing:.2px}
 header small{display:block;color:var(--mut);font-size:11px}
@@ -45,7 +45,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:8px 0 4px;font-weight
 .st{font-weight:800;font-size:12px;white-space:nowrap}
 .ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:7px;margin-top:11px}
-.acts .btn{width:100%;text-align:center}
+.acts .btn{width:100%;text-align:center;white-space:normal;line-height:1.3}
 .chip{display:inline-block;padding:2px 9px;border:1px solid var(--line);border-radius:999px;color:var(--gold);font-size:11px;margin:2px 0}
 .pwmask{font-family:monospace;letter-spacing:1px}
 .msg{color:var(--mut);text-align:center;padding:26px 10px}
