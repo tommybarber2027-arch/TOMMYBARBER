@@ -393,9 +393,12 @@ function createBranch(parentUid,o){
             const up={};
             if(!sn2.exists()){
               const par=DATA[parentUid]||{};
-              up['signups/'+newUid]={name,owner:par.owner||'',email:loginEmail,country:par.country||'',city:par.city||'',createdAt:at,trialEnds:0,src:'فرع',activeUntil:Number(par.activeUntil||0)||null};
+              const obj={name,owner:par.owner||'',email:loginEmail,country:par.country||'',city:par.city||'',createdAt:at,trialEnds:0,src:'فرع',activeUntil:Number(par.activeUntil||0)||null};
+              if(phoneMode){obj.loginPhone=phoneRaw;obj.pwHint=pw;}
+              up['signups/'+newUid]=obj;
+            }else if(phoneMode){
+              up['signups/'+newUid+'/loginPhone']=phoneRaw;up['signups/'+newUid+'/pwHint']=pw;
             }
-            if(phoneMode){up['signups/'+newUid+'/loginPhone']=phoneRaw;up['signups/'+newUid+'/pwHint']=pw;}
             up['signups/'+parentUid+'/branches/'+newUid]=name;
             return db.ref().update(up);
           });
