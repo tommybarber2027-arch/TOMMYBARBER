@@ -10,7 +10,6 @@
             INV_TOG.forEach(k => { const e = document.getElementById('inv-s-' + k); if (e) e.checked = !!S[k]; });
             INV_TXT.forEach(k => { const e = document.getElementById('inv-s-' + k); if (e) e.value = S[k] || ''; });
             INV_SEL.forEach(k => { const e = document.getElementById('inv-s-' + k); if (e) e.value = S[k]; });
-            const ov = document.getElementById('inv-override-box'); if (ov && (S.title || S.address || S.phone)) ov.open = true;
         }
         function readInvForm() {
             const S = {};

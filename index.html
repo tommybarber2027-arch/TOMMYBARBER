@@ -78,7 +78,7 @@
                     <div>
                         <h1 id="header-salon-name" class="text-base sm:text-xl font-black text-gold leading-tight">صالوني</h1>
                         <p id="header-salon-sub" class="text-[11px] text-gray-400 leading-none">صالون رجالي</p>
-                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.54</p>
+                        <p id="header-app-ver" onclick="appCheckUpdate(false)" style="opacity:.4;font-size:9px;line-height:1;margin-top:2px;cursor:pointer;white-space:nowrap">v12.55</p>
                     </div>
                 </div>
 
@@ -520,6 +520,14 @@
 
                 <!-- بيانات الصالون والفاتورة (قسم واحد موحّد: نفس البيانات اللي بتظهر في الفاتورة والإيصال) -->
                 <div id="set-p-general" class="set-panel">
+                    <style>
+                        @media (max-width: 1023.98px) {
+                            #inv-preview-card { order: -1; position: sticky; top: 112px; z-index: 10; margin-bottom: 4px; }
+                        }
+                        @media (min-width: 1024px) {
+                            #inv-preview-card { position: sticky; top: 96px; }
+                        }
+                    </style>
                     <form id="inv-set-form" onsubmit="saveSalonAndInvoiceSettings(event)" oninput="updateInvPreview()" onchange="updateInvPreview()" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                         <div class="space-y-4">
                         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
@@ -553,9 +561,9 @@
                         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
                             <h3 class="text-sm font-black text-gold">تعديل شكل الفاتورة والإيصال</h3>
                             <p class="text-gray-400 leading-relaxed">أي تعديل هنا بيتطبق على طول على الفواتير المطبوعة وعلى المعاينة اللي جنبه بعد ما تضغط حفظ.</p>
-                            <details id="inv-override-box" class="bg-darkbg border border-bordergold rounded-xl p-3">
-                                <summary class="text-gold font-bold cursor-pointer text-[11px]">بيانات مختلفة على الفاتورة؟ (اختياري)</summary>
-                                <div class="space-y-3 mt-3">
+                            <div id="inv-override-box" class="bg-darkbg border border-bordergold rounded-xl p-3">
+                                <p class="text-gold font-bold text-[11px] mb-3">الاسم/العنوان/التليفون اللي بيظهر على الفاتورة</p>
+                                <div class="space-y-3">
                                     <div>
                                         <label class="block text-gray-400 mb-1">الاسم اللي يظهر أعلى الفاتورة (سيبه فاضي لاستخدام اسم الصالون)</label>
                                         <input type="text" id="inv-s-title" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
@@ -569,7 +577,7 @@
                                         <input type="text" id="inv-s-phone" dir="ltr" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">
                                     </div>
                                 </div>
-                            </details>
+                            </div>
                             <div class="grid grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-gray-400 mb-1">رسالة الشكر (سطر 1)</label>
@@ -643,7 +651,7 @@
                             </div>
                         </div>
                         </div>
-                        <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs lg:sticky lg:top-24">
+                        <div id="inv-preview-card" class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
                             <h3 class="text-sm font-black text-gold">معاينة الفاتورة (بيانات تجريبية)</h3>
                             <div id="inv-preview-wrap" class="flex justify-center">
                                 <div id="inv-preview" class="receipt-paper bg-white text-black rounded-xl p-3"></div>
@@ -1073,7 +1081,7 @@
 <script defer src="staff.js?v=111"></script>
 <script defer src="users-settings.js?v=114"></script>
 <script defer src="names.js?v=111"></script>
-<script defer src="invoice-settings.js?v=112"></script>
+<script defer src="invoice-settings.js?v=113"></script>
 <script defer src="data-tools.js?v=112"></script>
 <script defer src="attendance.js?v=111"></script>
 <script defer src="finance.js?v=111"></script>
