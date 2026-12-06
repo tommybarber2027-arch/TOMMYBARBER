@@ -1,11 +1,12 @@
 // ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
 // ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
 let repTab = 'day';
-const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners'];
+const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners', 'attendance'];
 function repPerm(tab) {
     if (tab === 'staff') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
     if (tab === 'products') return !(typeof featOff === 'function' && featOff('products'));
     if (tab === 'partners') return !(typeof featOff === 'function' && featOff('partners')) && typeof ptSuper === 'function' && (ptSuper() || !!ptMine());
+    if (tab === 'attendance') return !(typeof featOff === 'function' && featOff('attendance')) && !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
     return true;
 }
 function repSyncVisibility() {
@@ -31,6 +32,7 @@ function repRenderActiveTab() {
         else if (repTab === 'products') renderProductReportList();
         else if (repTab === 'services') renderServiceReportList();
         else if (repTab === 'partners') renderPartnersReport();
+        else if (repTab === 'attendance') renderAttendanceReport();
     } catch (e) { console.error(e); }
 }
 
@@ -181,6 +183,41 @@ function renderStaffReportDetail(id) {
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs">
       <h3 class="text-sm font-black text-gold mb-2">السلف والخصومات — ${esc(m)}</h3>
       ${advs.length ? advs.map(a => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5 mt-1.5 first:border-0 first:mt-0 first:pt-0"><span class="text-gray-300">${esc(a.date || '')} - ${esc(a.reason || a.note || 'سلفة')}</span><span class="font-bold ${a.kind === 'penalty' ? 'text-red-300' : 'text-amber-300'}">${fmt(a.amount)} ج.م</span></div>`).join('') : '<p class="text-gray-500">مفيش سلف الشهر ده.</p>'}
+    </div>`;
+}
+
+// ---------- الحضور والانصراف (كل الموظفين في شهر واحد) ----------
+function renderAttendanceReport() {
+    const v = document.getElementById('rep-tab-attendance'); if (!v) return;
+    if (!repPerm('attendance')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">القسم ده متقفل أو مش مصرح لك بيه.</div>'; return; }
+    const m = payrollMonth;
+    const list = (appState.barbers || []).filter(b => !b.hidden);
+    const rows = list.map(b => { const invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m)); const c = calculateStaffPayroll(b, invs); return { id: b.id, name: b.name, presentDays: c.presentDays, absentDays: c.absentDays, workMinutes: c.workMinutes, lateMinutes: c.lateMinutes, chargeMinutes: c.chargeMinutes, lateDays: c.lateDays }; });
+    const tot = rows.reduce((a, r) => ({ present: a.present + r.presentDays, absent: a.absent + r.absentDays, work: a.work + r.workMinutes, late: a.late + r.lateMinutes, charge: a.charge + r.chargeMinutes }), { present: 0, absent: 0, work: 0, late: 0, charge: 0 });
+    v.innerHTML = `
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h3 class="text-sm font-black text-gold">📋 الحضور والانصراف — ${esc(m)}</h3>
+        <input type="month" class="pm-input bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-xs text-white" value="${esc(m)}" onchange="setPayrollMonth(this.value)">
+      </div>
+      ${rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
+        <thead><tr class="text-gray-400 border-b border-bordergold">
+          <th class="p-2 text-right">الموظف</th><th class="p-2">أيام حضور</th><th class="p-2">أيام غياب</th><th class="p-2">ساعات شغل</th><th class="p-2">تأخير</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr class="border-b border-bordergold/30">
+            <td class="p-2 text-right font-bold text-white">${esc(r.name)}</td>
+            <td class="p-2 text-emerald-400 font-bold">${r.presentDays}</td>
+            <td class="p-2 ${r.absentDays > 0 ? 'text-red-300' : 'text-gray-500'} font-bold">${r.absentDays}</td>
+            <td class="p-2 text-gray-300">${fmtDur(r.workMinutes)}</td>
+            <td class="p-2 ${r.chargeMinutes ? 'text-amber-300' : 'text-gray-500'}">${r.lateDays ? r.lateDays + ' يوم • ' : ''}${fmtDur(r.lateMinutes)}</td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
+          <td class="p-2 text-right">الإجمالي</td><td class="p-2">${tot.present}</td><td class="p-2">${tot.absent}</td><td class="p-2">${fmtDur(tot.work)}</td><td class="p-2">${fmtDur(tot.late)}</td>
+        </tr></tfoot>
+      </table></div>` : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين.</p>'}
+      <p class="text-gray-500 text-[11px] leading-relaxed">التقرير ده بيجمع حضور وغياب وتأخير كل الموظفين في شهر واحد. لتفاصيل أكتر عن موظف معيّن (مرتبه، سلفه، تاريخه الكامل) ادخل تقرير "الموظفين".</p>
     </div>`;
 }
 
