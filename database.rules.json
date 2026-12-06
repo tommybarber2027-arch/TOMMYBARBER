@@ -85,7 +85,7 @@
           ".validate": "auth != null && auth.token.email == 'salon@tommy.com'"
         },
         "maxDevices": {
-          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4 && (auth != null && auth.token.email == 'salon@tommy.com')"
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50 && (auth != null && auth.token.email == 'salon@tommy.com')"
         },
         "paymentProofs": {
           ".validate": "auth != null && auth.token.email == 'salon@tommy.com'",
@@ -104,6 +104,12 @@
               ".validate": false
             }
           }
+        },
+        "blockMobile": {
+          ".validate": "newData.isBoolean() && (auth != null && auth.token.email == 'salon@tommy.com')"
+        },
+        "blockComputer": {
+          ".validate": "newData.isBoolean() && (auth != null && auth.token.email == 'salon@tommy.com')"
         }
       }
     },

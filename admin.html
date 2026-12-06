@@ -78,7 +78,7 @@ function loadPresence(){
 }
 function presInfo(uid){
   const devs=PRES[uid]||{},list=Object.values(devs);
-  const on=list.filter(d=>d&&d.online&&(Date.now()-Number(d.ts||0))<120000);
+  const on=list.filter(d=>d&&d.online&&(Date.now()-Number(d.ts||0))<300000);
   if(!on.length)return{online:false,t:'⚪ مقفول'};
   const types=[...new Set(on.map(d=>d.type==='mobile'?'📱 موبايل':'💻 كمبيوتر'))];
   return{online:true,t:'🟢 شغال دلوقتي ('+types.join('، ')+')'+(on.length>1?' • '+on.length+' جهاز':'')};
@@ -105,10 +105,10 @@ function render(){
   const q=Q.trim().toLowerCase();
   const rows=mains.filter(r=>(TAB==='all'||state(r).k===TAB)&&(!q||[r.name,r.owner,r.email,r.wa,r.city,r.country].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),n=Object.keys(r.branches||{}).filter(k=>DATA[k]).length,d=new Date(r.createdAt||0);
-    return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span> <a href="https://wa.me/'+waNum(r.wa)+'" target="_blank" rel="noopener" title="واتساب" style="color:#25D366;text-decoration:none;font-weight:900">🟢 واتساب</a>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'<br>مصدره: <b>'+esc(r.src||'غير معروف')+'</b>'+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج'+(r.lastAt?' (آخر دفعة '+Number(r.lastAmt||0)+' ج في '+new Date(r.lastAt).toLocaleDateString('ar-EG')+')':''):'')+(featOffList(r).length?'<br><span class="warn">ميزات مقفولة: '+featOffList(r).join('، ')+'</span>':'')+' • حتى '+Number(r.maxDevices||1)+' جهاز بنفس الوقت'+(r.note?'<br>📝 '+esc(r.note):'')+'</div></div><div style="text-align:left"><div class="st '+st.c+'">'+st.t+'</div><div class="sub" style="margin-top:4px;white-space:nowrap">'+presInfo(r.uid).t+'</div></div></div>'+
-    '<div class="acts"><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="7">+أسبوع</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="30">+شهر</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="60">+شهرين</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="90">+٣ شهور</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="180">+٦ شهور</button><button class="btn" data-a="act" data-u="'+r.uid+'" data-d="365">+سنة</button><button class="btn g" data-a="act" data-u="'+r.uid+'" data-d="-1">اشتراك دائم</button><button class="btn r" data-a="act" data-u="'+r.uid+'" data-d="0">إيقاف</button></div>'+
-    '<div class="acts"><button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
-  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='act')activate(u,Number(b.dataset.d));else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='feat')featDlg(u);else del(u)});
+    return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span> <a href="https://wa.me/'+waNum(r.wa)+'" target="_blank" rel="noopener" title="واتساب" style="color:#25D366;text-decoration:none;font-weight:900">🟢 واتساب</a>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'<br>مصدره: <b>'+esc(r.src||'غير معروف')+'</b>'+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج'+(r.lastAt?' (آخر دفعة '+Number(r.lastAmt||0)+' ج في '+new Date(r.lastAt).toLocaleDateString('ar-EG')+')':''):'')+(featOffList(r).length?'<br><span class="warn">ميزات مقفولة: '+featOffList(r).join('، ')+'</span>':'')+' • '+(r.maxDevices?('حتى '+Number(r.maxDevices)+' جهاز بنفس الوقت'):'بدون حد على عدد الأجهزة')+(r.blockMobile?' • 🚫 الموبايل مقفول':'')+(r.blockComputer?' • 🚫 الكمبيوتر مقفول':'')+(r.note?'<br>📝 '+esc(r.note):'')+'</div></div><div style="text-align:left"><div class="st '+st.c+'">'+st.t+'</div><div class="sub" style="margin-top:4px;white-space:nowrap">'+presInfo(r.uid).t+'</div></div></div>'+
+    '<div class="acts"><button class="btn g" data-a="period" data-u="'+r.uid+'">⏱ مدة الاشتراك</button>'
+    +'<button class="btn g" data-a="br" data-u="'+r.uid+'">🏢 الفروع'+(n?' ('+n+')':'')+'</button><button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الميزات</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
+  $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='period')periodDlg((DATA[u]&&DATA[u].name)||u,days=>activate(u,days));else if(a==='br')branchDlg(u);else if(a==='pay')payDlg(u);else if(a==='feat')featDlg(u);else del(u)});
 }
 const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف'],['products','المنتجات والمخزون'],['chairs','نظام الكراسي'],['wheel','عجلة الحظ'],['offers','العروض'],['branches','الفروع']];
 function featOffList(r){const f=r.feat||{};return FEATS.filter(x=>f[x[0]]===false).map(x=>x[1])}
@@ -118,7 +118,8 @@ function payDlg(uid){
    +'<label>سعر الاشتراك الشهري (ج.م)</label><input id="pf" type="number" min="0" inputmode="numeric" value="'+Number(me.fee||0)+'">'
    +'<label>مصدر العميل (جه منين؟)</label><input id="ps" maxlength="40" value="'+esc(me.src||'')+'" placeholder="مثلاً: فيسبوك، واتساب، صديق، معرض">'
    +'<label>ملاحظات</label><input id="pn" maxlength="300" value="'+esc(me.note||'')+'">'
-   +'<label>عدد الأجهزة المسموح بيها في نفس الوقت</label><select id="pdv">'+[1,2,3,4].map(n=>'<option value="'+n+'"'+(Number(me.maxDevices||1)===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'
+   +'<label>عدد الأجهزة المسموح بيها في نفس الوقت</label><select id="pdv"><option value="0"'+(!me.maxDevices?' selected':'')+'>بدون حد</option>'+[1,2,3,4,5,6,8,10,15,20,30,50].map(n=>'<option value="'+n+'"'+(Number(me.maxDevices||0)===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'
+   +'<div style="display:flex;gap:16px;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input id="pbm" type="checkbox" style="width:auto" '+(me.blockMobile?'checked':'')+'> قفل الموبايل</label><label style="display:flex;gap:6px;align-items:center;color:var(--txt)"><input id="pbc" type="checkbox" style="width:auto" '+(me.blockComputer?'checked':'')+'> قفل الكمبيوتر</label></div>'
    +'<label style="display:flex;gap:8px;align-items:center;color:var(--txt);margin-top:12px"><input id="pp" type="checkbox" style="width:auto" '+(me.paid?'checked':'')+'> دافع الشهر ده</label>'
    +'<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:6px"><b style="color:var(--gold);font-size:13px">تسجيل دفعة جديدة</b><div style="color:var(--mut);font-size:11px;margin-top:2px">إجمالي اللي دفعه لحد دلوقتي: '+Number(me.paidTotal||0)+' ج</div>'
    +'<label>المبلغ المدفوع (ج.م)</label><input id="pa" type="number" min="0" inputmode="numeric" placeholder="0">'
@@ -130,7 +131,10 @@ function payDlg(uid){
     o.querySelectorAll('[data-pv]').forEach(a=>a.onclick=e=>{e.preventDefault();window.open(a.getAttribute('href'),'_blank')});
     o.querySelector('#psv').onclick=()=>{
       const fee=Math.max(0,Math.round(Number(o.querySelector('#pf').value)||0)),amt=Math.max(0,Math.round(Number(o.querySelector('#pa').value)||0)),mo=Math.max(0,Math.min(36,Math.round(Number(o.querySelector('#pm').value)||0)));
-      const up={},b='signups/'+uid+'/';up[b+'fee']=fee;up[b+'src']=o.querySelector('#ps').value.trim().slice(0,40)||null;up[b+'note']=o.querySelector('#pn').value.trim().slice(0,300)||null;const mdv=Math.max(1,Math.min(4,Math.round(Number(o.querySelector('#pdv').value)||1)));if(mdv!==Number(me.maxDevices||1))up[b+'maxDevices']=mdv;up[b+'paid']=o.querySelector('#pp').checked||amt>0;
+      const up={},b='signups/'+uid+'/';up[b+'fee']=fee;up[b+'src']=o.querySelector('#ps').value.trim().slice(0,40)||null;up[b+'note']=o.querySelector('#pn').value.trim().slice(0,300)||null;
+      const mdv=Math.max(0,Math.min(50,Math.round(Number(o.querySelector('#pdv').value)||0)));if(mdv!==Number(me.maxDevices||0))up[b+'maxDevices']=mdv||null;
+      const bm=o.querySelector('#pbm').checked,bc=o.querySelector('#pbc').checked;if(bm!==!!me.blockMobile)up[b+'blockMobile']=bm||null;if(bc!==!!me.blockComputer)up[b+'blockComputer']=bc||null;
+      up[b+'paid']=o.querySelector('#pp').checked||amt>0;
       if(amt>0){up[b+'paidTotal']=Number(me.paidTotal||0)+amt;up[b+'lastAmt']=amt;up[b+'lastAt']=Date.now();}
       if(amt>0&&mo>0){const c0=Number(me.activeUntil||0),cur=c0>1?c0:0;up[b+'activeUntil']=cur>=FOREVER-1e9?cur:Math.max(Date.now(),cur)+mo*30*864e5;}
       const fileInp=o.querySelector('#pf2'),file=fileInp&&fileInp.files&&fileInp.files[0];
@@ -172,15 +176,92 @@ function activate(uid,days){
   const v=days<0?FOREVER:Math.max(Date.now(),cur>=FOREVER-1e9?0:cur)+days*864e5;
   ref.set(v).then(()=>{toast('تم التفعيل');logAction(uid,'تفعيل اشتراك',days<0?'دائم':('+'+days+' يوم'));load()}).catch(()=>toast('فشل. تأكد من القواعد'));
 }
-function branchDlg(uid){
-  const me=DATA[uid]||{},cur=me.branches||{},par=parentsMap(),taken=new Set(Object.keys(par));
-  const others=Object.keys(DATA).filter(k=>k!==uid&&!cur[k]&&!taken.has(k)&&!Object.keys(DATA[k].branches||{}).length);
-  const rows=Object.keys(cur).map(k=>{const r=DATA[k]||{},st=state(r);return '<div class="row"><div class="top"><div><b>'+esc(String(cur[k]))+'</b><div class="sub">'+esc(r.name||k)+(r.email?' • '+esc(r.email):'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div><div class="acts"><button class="btn" data-x="act" data-k="'+k+'" data-d="7">+أسبوع</button><button class="btn" data-x="act" data-k="'+k+'" data-d="30">+شهر</button><button class="btn" data-x="act" data-k="'+k+'" data-d="60">+شهرين</button><button class="btn" data-x="act" data-k="'+k+'" data-d="365">+سنة</button><button class="btn g" data-x="act" data-k="'+k+'" data-d="-1">اشتراك دائم</button><button class="btn r" data-x="act" data-k="'+k+'" data-d="0">إيقاف</button><button class="btn" data-x="un" data-k="'+k+'">فك الربط</button><button class="btn r" data-x="del" data-k="'+k+'">🗑 حذف</button></div></div>'}).join('')||'<div class="msg">مفيش فروع مربوطة.</div>';
-  dlg('<h3>🏢 فروع '+esc(me.name||'')+'</h3>'+rows+'<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:6px"><label>أضف فرع (صالون مسجّل مش تابع لحد)</label><select id="bp"><option value="">— اختار الصالون —</option>'+others.map(k=>'<option value="'+k+'">'+esc(DATA[k].name||k)+(DATA[k].email?' - '+esc(DATA[k].email):'')+' ('+state(DATA[k]).t+')</option>').join('')+'</select><label>اسم الفرع</label><input id="bn" placeholder="مثلاً: فرع المنصورة"><div class="acts" style="margin-top:10px"><button class="btn g" id="badd">ربط</button><button class="btn" id="bx">إغلاق</button></div></div>',o=>{
-    o.querySelector('#bx').onclick=()=>o.remove();
-    o.querySelector('#badd').onclick=()=>{const k=o.querySelector('#bp').value,n=o.querySelector('#bn').value.trim();if(!k||!n)return toast('اختار الصالون واكتب اسم الفرع');db.ref('signups/'+uid+'/branches/'+k).set(n).then(()=>{toast('تم ربط الفرع');logAction(uid,'ربط فرع',n);o.remove();load().then(()=>branchDlg(uid))}).catch(()=>toast('فشل. انشر القواعد الجديدة'))};
-    o.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,x=b.dataset.x;if(x==='act'){const days=Number(b.dataset.d),c=Number((DATA[k]||{}).activeUntil||0),ref=db.ref('signups/'+k+'/activeUntil');(days===0?ref.remove():ref.set(days<0?FOREVER:Math.max(Date.now(),c>=FOREVER-1e9?0:c)+days*864e5)).then(()=>{toast('تم');logAction(k,'تفعيل فرع',days===0?'إيقاف':(days<0?'دائم':('+'+days+' يوم')));o.remove();load().then(()=>branchDlg(uid))}).catch(()=>toast('فشل'))}else if(x==='un'){db.ref('signups/'+uid+'/branches/'+k).remove().then(()=>{toast('تم فك الربط');logAction(uid,'فك ربط فرع',(DATA[k]&&DATA[k].name)||k);o.remove();load()})}else{o.remove();del(k)}});
+const PERIODS=[[7,'أسبوع'],[14,'أسبوعين'],[30,'شهر'],[60,'شهرين'],[90,'٣ شهور'],[180,'٦ شهور'],[365,'سنة'],[-1,'اشتراك دائم']];
+// نافذة موحّدة لاختيار مدة الاشتراك (بدل صف الأزرار الطويل). onPick(days) بتتنفذ بعد الاختيار والتأكيد لو إيقاف
+function periodDlg(label,onPick){
+  const o=dlg('<h3>⏱ مدة الاشتراك — '+esc(label)+'</h3><div class="acts" style="flex-wrap:wrap">'
+    +PERIODS.map(p=>'<button class="btn'+(p[0]<0?' g':'')+'" data-pd="'+p[0]+'">+'+p[1]+'</button>').join('')
+    +'<button class="btn r" data-pd="0">إيقاف</button></div><div class="acts" style="margin-top:10px"><button class="btn" id="pdx">إلغاء</button></div>',w=>{
+    w.querySelector('#pdx').onclick=()=>w.remove();
+    w.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{
+      const days=Number(b.dataset.pd);
+      if(days===0){askBoxConfirm('تأكيد الإيقاف','هيقفل اشتراك «'+esc(label)+'» دلوقتي. متأكد؟',()=>{w.remove();onPick(0)});return}
+      w.remove();onPick(days);
+    });
   });
+}
+function askBoxConfirm(title,msg,yes){
+  dlg('<h3>'+title+'</h3><p style="color:var(--mut);font-size:13px;line-height:1.7">'+msg+'</p><div class="acts" style="margin-top:12px"><button class="btn r" id="acok">تأكيد</button><button class="btn" id="acx">رجوع</button></div>',w=>{
+    w.querySelector('#acx').onclick=()=>w.remove();w.querySelector('#acok').onclick=()=>{w.remove();yes()};
+  });
+}
+const BRANCH_MAX=20;
+function branchDlg(uid){
+  const me=DATA[uid]||{},cur=me.branches||{};
+  const rows=Object.keys(cur).map(k=>{const r=DATA[k]||{},st=state(r);return '<div class="row"><div class="top"><div><b>'+esc(String(cur[k]))+'</b><div class="sub">'+esc(r.name||k)+(r.email?' • '+esc(r.email):'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div><div class="acts"><button class="btn g" data-x="period" data-k="'+k+'">⏱ مدة الاشتراك</button><button class="btn" data-x="un" data-k="'+k+'">فك الربط</button><button class="btn r" data-x="del" data-k="'+k+'">🗑 حذف</button></div></div>'}).join('')||'<div class="msg">مفيش فروع لسه.</div>';
+  const nBranches=Object.keys(cur).length;
+  dlg('<h3>🏢 فروع '+esc(me.name||'')+' ('+nBranches+'/'+BRANCH_MAX+')</h3>'+rows
+    +(nBranches>=BRANCH_MAX?'<p style="color:var(--bad);font-size:12px;margin-top:10px">وصلت للحد الأقصى ('+BRANCH_MAX+' فرع). فك ربط فرع الأول لو عايز تضيف واحد جديد.</p>':
+    '<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:8px"><b style="color:var(--gold);font-size:13px">➕ فرع جديد</b><div style="color:var(--mut);font-size:11px;margin-top:2px">هيتعمله حساب بإيميل وباسورد جديدين، ويبقى فرع تحت «'+esc(me.name||'')+'» على طول.</div>'
+    +'<label>اسم الفرع</label><input id="bn" placeholder="مثلاً: فرع المنصورة">'
+    +'<label>إيميل الدخول بتاع الفرع</label><input id="be" type="email" dir="ltr" placeholder="branch@example.com">'
+    +'<label>الباسورد (6 حروف أو أرقام على الأقل)</label><input id="bpw" type="text" dir="ltr" placeholder="كلمة مرور">'
+    +'<div class="acts" style="margin-top:10px"><button class="btn g" id="bcreate">إنشاء الفرع</button></div><div class="err" id="bcerr"></div></div>')
+    +'<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:8px"><a href="#" id="bLinkToggle" style="color:var(--mut);font-size:12px;text-decoration:underline">أو: اربط صالون مسجّل مستقل قبل كده</a><div id="bLinkBox" style="display:none;margin-top:8px"><label>دوّر بالاسم أو الإيميل</label><input id="bsearch" placeholder="اكتب 3 حروف على الأقل..."><div id="bsearchRes" style="margin-top:6px"></div></div></div>'
+    +'<div class="acts" style="margin-top:12px"><button class="btn" id="bx">إغلاق</button></div>',o=>{
+    o.querySelector('#bx').onclick=()=>o.remove();
+    o.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,x=b.dataset.x;
+      if(x==='period'){periodDlg((DATA[k]&&DATA[k].name)||k,days=>{const c=Number((DATA[k]||{}).activeUntil||0),ref=db.ref('signups/'+k+'/activeUntil');(days===0?ref.set(1):ref.set(days<0?FOREVER:Math.max(Date.now(),c>=FOREVER-1e9?0:c)+days*864e5)).then(()=>{toast('تم');logAction(k,'تفعيل فرع',days===0?'إيقاف':(days<0?'دائم':('+'+days+' يوم')));o.remove();load().then(()=>branchDlg(uid))}).catch(()=>toast('فشل'))});}
+      else if(x==='un'){db.ref('signups/'+uid+'/branches/'+k).remove().then(()=>{toast('تم فك الربط');logAction(uid,'فك ربط فرع',(DATA[k]&&DATA[k].name)||k);o.remove();load()})}
+      else{o.remove();del(k)}
+    });
+    const bcreate=o.querySelector('#bcreate');
+    if(bcreate)bcreate.onclick=()=>createBranch(uid,o);
+    const tgl=o.querySelector('#bLinkToggle');
+    if(tgl)tgl.onclick=e=>{e.preventDefault();const box=o.querySelector('#bLinkBox');box.style.display=box.style.display==='none'?'block':'none'};
+    const sIn=o.querySelector('#bsearch');
+    if(sIn)sIn.oninput=()=>{
+      const par=parentsMap(),taken=new Set(Object.keys(par)),q=sIn.value.trim().toLowerCase(),res=o.querySelector('#bsearchRes');
+      if(q.length<3){res.innerHTML='';return}
+      const others=Object.keys(DATA).filter(k=>k!==uid&&!cur[k]&&!taken.has(k)&&!Object.keys(DATA[k].branches||{}).length&&((DATA[k].name||'')+' '+(DATA[k].email||'')).toLowerCase().includes(q)).slice(0,8);
+      res.innerHTML=others.length?others.map(k=>'<div class="row" data-link="'+k+'" style="cursor:pointer"><div class="sub">'+esc(DATA[k].name||k)+(DATA[k].email?' - '+esc(DATA[k].email):'')+' ('+state(DATA[k]).t+')</div></div>').join(''):'<div class="msg">مفيش نتايج.</div>';
+      res.querySelectorAll('[data-link]').forEach(row=>row.onclick=()=>{
+        const k=row.dataset.link,n=prompt('اسم الفرع؟','');if(!n||!n.trim())return;
+        db.ref('signups/'+uid+'/branches/'+k).set(n.trim()).then(()=>{toast('تم ربط الفرع');logAction(uid,'ربط فرع',n.trim());o.remove();load().then(()=>branchDlg(uid))}).catch(()=>toast('فشل. انشر القواعد الجديدة'));
+      });
+    };
+  });
+}
+// إنشاء فرع جديد: حساب Firebase منفصل تمامًا (زي أي صالون بيسجل لوحده)، من غير ما نأثر على جلسة الأدمن بتاعتنا
+function createBranch(parentUid,o){
+  const name=o.querySelector('#bn').value.trim(),email=o.querySelector('#be').value.trim().toLowerCase(),pw=o.querySelector('#bpw').value;
+  const errEl=o.querySelector('#bcerr'),btn=o.querySelector('#bcreate');
+  if(!name)return errEl.textContent='اكتب اسم الفرع';
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return errEl.textContent='اكتب إيميل صحيح';
+  if(pw.length<6)return errEl.textContent='الباسورد لازم يكون 6 حروف أو أرقام على الأقل';
+  errEl.textContent='';btn.disabled=true;btn.textContent='جاري الإنشاء...';
+  const appName='branch'+Date.now();
+  let secApp=null;
+  Promise.resolve().then(()=>{
+    secApp=firebase.initializeApp(firebaseConfig,appName);
+    return secApp.auth().createUserWithEmailAndPassword(email,pw);
+  }).then(cred=>{
+    const newUid=cred.user.uid,at=Date.now();
+    return secApp.database().ref('salons/'+newUid).set({salonInfo:{name,sub:'صالون رجالي',address:'',phone:'',paymentNumbers:''},appVer:500,_ts:at})
+      .then(()=>secApp.auth().signOut())
+      .then(()=>{
+        const par=DATA[parentUid]||{},up={};
+        up['signups/'+newUid]={name,owner:par.owner||'',email,country:par.country||'',city:par.city||'',createdAt:at,trialEnds:0,src:'فرع',activeUntil:Number(par.activeUntil||0)||null};
+        up['signups/'+parentUid+'/branches/'+newUid]=name;
+        return db.ref().update(up);
+      });
+  }).then(()=>{
+    toast('تم إنشاء الفرع');logAction(parentUid,'إنشاء فرع جديد',name+' ('+email+')');o.remove();load().then(()=>branchDlg(parentUid));
+  }).catch(err=>{
+    const c=(err&&err.code)||'';
+    errEl.textContent=/email-already-in-use/.test(c)?'الإيميل ده مسجل قبل كده':/weak-password/.test(c)?'الباسورد ضعيف':/network/.test(c)?'مفيش اتصال بالنت':'فشل الإنشاء. حاول تاني';
+    btn.disabled=false;btn.textContent='إنشاء الفرع';
+  }).finally(()=>{try{if(secApp)secApp.delete()}catch(e){}});
 }
 function del(uid){
   const me=DATA[uid]||{},kids=Object.keys(me.branches||{}).filter(k=>DATA[k]);
