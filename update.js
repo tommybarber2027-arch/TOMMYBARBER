@@ -27,22 +27,28 @@
         let secs = 15;
         const normalMsg = () => '<span>فيه نسخة جديدة من البرنامج، هيتحدّث تلقائي خلال <b id="upd-cd">' + secs + '</b> ثانية</span><button type="button" onclick="appUpdateNow()" style="background:#1a1405;color:#f0d27a;border:0;border-radius:9px;padding:5px 12px;font-weight:800">حدّث دلوقتي</button>';
         const waitMsg = () => '<span>فيه نسخة جديدة من البرنامج، هيتحدّث تلقائي أول ما تخلّص الفاتورة الحالية</span><button type="button" onclick="appUpdateNow()" style="background:#1a1405;color:#f0d27a;border:0;border-radius:9px;padding:5px 12px;font-weight:800">حدّث دلوقتي</button>';
-        let wasBusy = false;
+        let wasBusy = false, checking = false;
         d.innerHTML = normalMsg();
         document.body.appendChild(d);
-        const iv = setInterval(async () => {
+        const iv = setInterval(() => {
+            if (checking) return;   // لسه مستنيين رد فحص النسخة اللي فات - منبدأش تيك جديد فوقه (كان بيسبب عد سالب وتطبيق التحديث أكتر من مرة)
             const nowBusy = busy();
             if (nowBusy) { if (!wasBusy) { d.innerHTML = waitMsg(); wasBusy = true; } return; }
             if (wasBusy) { d.innerHTML = normalMsg(); wasBusy = false; }
             const c = document.getElementById('upd-cd');
-            secs--; if (c) c.textContent = secs;
+            secs = Math.max(0, secs - 1); if (c) c.textContent = secs;
             if (secs <= 0) {
-                // قبل ما نطبّق التحديث فعلاً، لازم نتأكد إن في نت فعلاً وإن النسخة الجديدة لسه موجودة - عشان لو النت قطع وإحنا مستنيين، ما نمسحش الكاش ونسيب البرنامج من غير حاجة شغالة أوفلاين
-                if (!navigator.onLine) { secs = 15; if (c) c.textContent = secs; return; }
-                let stillNewer = false;
-                try { stillNewer = await latest() > ((typeof APP_BUILD !== 'undefined') ? APP_BUILD : 0); } catch (e) { stillNewer = false; }
-                if (!stillNewer) { secs = 15; if (c) c.textContent = secs; return; }
-                clearInterval(iv); appUpdateNow();
+                checking = true;
+                (async () => {
+                    try {
+                        // قبل ما نطبّق التحديث فعلاً، لازم نتأكد إن في نت فعلاً وإن النسخة الجديدة لسه موجودة - عشان لو النت قطع وإحنا مستنيين، ما نمسحش الكاش ونسيب البرنامج من غير حاجة شغالة أوفلاين
+                        if (!navigator.onLine) { secs = 15; if (c) c.textContent = secs; return; }
+                        let stillNewer = false;
+                        try { stillNewer = await latest() > ((typeof APP_BUILD !== 'undefined') ? APP_BUILD : 0); } catch (e) { stillNewer = false; }
+                        if (!stillNewer) { secs = 15; if (c) c.textContent = secs; return; }
+                        clearInterval(iv); appUpdateNow();
+                    } finally { checking = false; }
+                })();
             }
         }, 1000);
     }
