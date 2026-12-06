@@ -138,7 +138,7 @@ function render(){
 }
 const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف'],['products','المنتجات والمخزون'],['chairs','نظام الكراسي'],['wheel','عجلة الحظ'],['offers','العروض'],['branches','الفروع']];
 function featOffList(r){const f=r.feat||{};return FEATS.filter(x=>f[x[0]]===false).map(x=>x[1])}
-function payDlg(uid){
+function payDlg(uid,onDone){
   const me=DATA[uid]||{};
   const methods=[['instapay','إنستا باي'],['vodafone','فودافون كاش'],['cash','كاش']];
   const tos=[['fady','رقم فادي'],['partner','رقم الشريك'],['other','رقم تاني']];
@@ -189,12 +189,12 @@ function payDlg(uid){
       db.ref().update(up).then(()=>{
         toast('تم الحفظ');
         logAction(uid,'تعديل الاشتراك والدفع',amt>0?('دفعة '+amt+' ج — '+methodLbl+' — '+toPhrase):'بيانات بس');
-        o.remove();load();
+        o.remove();load().then(()=>{if(typeof onDone==='function')onDone()});
       }).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
     };
   });
 }
-function deviceLimitDlg(uid){
+function deviceLimitDlg(uid,onDone){
   const me=DATA[uid]||{};
   dlg('<h3>🔢 حد الأجهزة — '+esc(me.name||'')+'</h3>'
    +'<label>عدد الأجهزة المسموح بيها في نفس الوقت</label><select id="dlv"><option value="0"'+(!me.maxDevices?' selected':'')+'>بدون حد</option>'+[1,2,3,4,5,6,8,10,15,20,30,50].map(n=>'<option value="'+n+'"'+(Number(me.maxDevices||0)===n?' selected':'')+'>'+n+'</option>').join('')+'</select>'
@@ -206,7 +206,7 @@ function deviceLimitDlg(uid){
       const mdv=Math.max(0,Math.min(50,Math.round(Number(o.querySelector('#dlv').value)||0)));if(mdv!==Number(me.maxDevices||0))up[b+'maxDevices']=mdv||null;
       const bm=o.querySelector('#dlm').checked,bc=o.querySelector('#dlc').checked;if(bm!==!!me.blockMobile)up[b+'blockMobile']=bm||null;if(bc!==!!me.blockComputer)up[b+'blockComputer']=bc||null;
       if(!Object.keys(up).length){o.remove();return}
-      db.ref().update(up).then(()=>{toast('تم الحفظ');logAction(uid,'تعديل حد الأجهزة');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
+      db.ref().update(up).then(()=>{toast('تم الحفظ');logAction(uid,'تعديل حد الأجهزة');o.remove();load().then(()=>{if(typeof onDone==='function')onDone()})}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'));
     };
   });
 }
@@ -230,14 +230,14 @@ function legacyProofListHtml(me){
     +list.map(p=>'<a data-pv href="'+esc(p.url)+'" style="display:block;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"><img src="'+esc(p.url)+'" style="width:100%;height:100%;object-fit:cover" alt="إثبات دفع '+Number(p.amt||0)+' ج"></a>').join('')
     +'</div></div>';
 }
-function featDlg(uid){
+function featDlg(uid,onDone){
   const me=DATA[uid]||{},f=me.feat||{};
   dlg('<h3>🧩 ميزات '+esc(me.name||'')+'</h3><p style="color:var(--mut);font-size:12px;margin:0 0 8px">علّم على اللي يشتغل عنده. اللي مش معلّم بيتشال من البرنامج بتاعه خالص ومش بيشوفه، ويرجع لما تفتحه.</p>'
    +FEATS.map(x=>'<label style="display:flex;gap:8px;align-items:center;color:var(--txt);margin:8px 0"><input type="checkbox" data-f="'+x[0]+'" style="width:auto" '+(f[x[0]]===false?'':'checked')+'> '+x[1]+'</label>').join('')
    +'<div class="acts" style="margin-top:12px"><button class="btn g" id="fsv">حفظ</button><button class="btn" id="fx">إغلاق</button></div>',o=>{
     o.querySelector('#fx').onclick=()=>o.remove();
     o.querySelector('#fsv').onclick=()=>{const feat={};o.querySelectorAll('[data-f]').forEach(c=>{if(!c.checked)feat[c.dataset.f]=false});
-      db.ref('signups/'+uid+'/feat').set(Object.keys(feat).length?feat:null).then(()=>{toast('تم الحفظ');logAction(uid,'تعديل الميزات',Object.keys(feat).join('، ')||'كل الميزات شغالة');o.remove();load()}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'))};
+      db.ref('signups/'+uid+'/feat').set(Object.keys(feat).length?feat:null).then(()=>{toast('تم الحفظ');logAction(uid,'تعديل الميزات',Object.keys(feat).join('، ')||'كل الميزات شغالة');o.remove();load().then(()=>{if(typeof onDone==='function')onDone()})}).catch(()=>toast('فشل الحفظ. لازم تنشر ملف القواعد الجديد الأول'))};
   });
 }
 function activate(uid,days){
@@ -268,7 +268,7 @@ function askBoxConfirm(title,msg,yes){
 const BRANCH_MAX=20;
 function branchDlg(uid){
   const me=DATA[uid]||{},cur=me.branches||{};
-  const rows=Object.keys(cur).map(k=>{const r=DATA[k]||{},st=state(r);return '<div class="row"><div class="top"><div><b>'+esc(String(cur[k]))+'</b><div class="sub">'+esc(r.name||k)+(r.email?' • '+esc(r.email):'')+'</div></div><div class="st '+st.c+'">'+st.t+'</div></div><div class="acts"><button class="btn g" data-x="period" data-k="'+k+'">⏱ مدة الاشتراك</button><button class="btn" data-x="un" data-k="'+k+'">فك الربط</button><button class="btn r" data-x="del" data-k="'+k+'">🗑 حذف</button></div></div>'}).join('')||'<div class="msg">مفيش فروع لسه.</div>';
+  const rows=Object.keys(cur).map(k=>{const r=DATA[k]||{},st=state(r),pr=presInfo(k);return '<div class="row"><div class="top"><div><b>'+esc(String(cur[k]))+'</b><div class="sub">'+esc(r.name||k)+(r.email?' • '+esc(r.email):'')+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج':'')+'<br><span class="sub">'+pr.t+'</span></div></div><div class="st '+st.c+'">'+st.t+'</div></div><div class="acts"><button class="btn g" data-x="period" data-k="'+k+'">⏱ مدة الاشتراك</button><button class="btn g" data-x="pay" data-k="'+k+'">💳 الاشتراك والدفع</button><button class="btn g" data-x="dlim" data-k="'+k+'">🔢 حد الأجهزة</button><button class="btn g" data-x="feat" data-k="'+k+'">🧩 الميزات</button><button class="btn g" data-x="dev" data-k="'+k+'">📱 الأجهزة'+(pr.n?' ('+pr.n+')':'')+'</button><button class="btn" data-x="un" data-k="'+k+'">فك الربط</button><button class="btn r" data-x="del" data-k="'+k+'">🗑 حذف</button></div></div>'}).join('')||'<div class="msg">مفيش فروع لسه.</div>';
   const nBranches=Object.keys(cur).length;
   dlg('<h3>🏢 فروع '+esc(me.name||'')+' ('+nBranches+'/'+BRANCH_MAX+')</h3>'+rows
     +(nBranches>=BRANCH_MAX?'<p style="color:var(--bad);font-size:12px;margin-top:10px">وصلت للحد الأقصى ('+BRANCH_MAX+' فرع). فك ربط فرع الأول لو عايز تضيف واحد جديد.</p>':
@@ -282,6 +282,10 @@ function branchDlg(uid){
     o.querySelector('#bx').onclick=()=>o.remove();
     o.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,x=b.dataset.x;
       if(x==='period'){periodDlg((DATA[k]&&DATA[k].name)||k,days=>{const c=Number((DATA[k]||{}).activeUntil||0),ref=db.ref('signups/'+k+'/activeUntil');(days===0?ref.set(1):ref.set(days<0?FOREVER:Math.max(Date.now(),c>=FOREVER-1e9?0:c)+days*864e5)).then(()=>{toast('تم');logAction(k,'تفعيل فرع',days===0?'إيقاف':(days<0?'دائم':('+'+days+' يوم')));o.remove();load().then(()=>branchDlg(uid))}).catch(()=>toast('فشل'))});}
+      else if(x==='pay'){o.remove();payDlg(k,()=>branchDlg(uid))}
+      else if(x==='dlim'){o.remove();deviceLimitDlg(k,()=>branchDlg(uid))}
+      else if(x==='feat'){o.remove();featDlg(k,()=>branchDlg(uid))}
+      else if(x==='dev'){deviceDlg(k)}
       else if(x==='un'){db.ref('signups/'+uid+'/branches/'+k).remove().then(()=>{toast('تم فك الربط');logAction(uid,'فك ربط فرع',(DATA[k]&&DATA[k].name)||k);o.remove();load()})}
       else{o.remove();del(k)}
     });
