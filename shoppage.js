@@ -1,7 +1,8 @@
 // ===================== متجر المنتجات العام (صفحة shop.html) — نشر المنتجات + استقبال طلبات الشراء =====================
 // appState.shop = {enabled, products:{id:{show:true}}}
 let shTimer = null, shLast = '', shListening = false;
-function shSid() { try { return (typeof bpSid === 'function') ? bpSid() : (cloudNode !== CLOUD_NODE ? cloudNode.slice('salons/'.length) : ''); } catch (e) { return ''; } }
+function shUid() { try { const u = firebase.auth().currentUser; return (u && u.uid) || null; } catch (e) { return null; } }
+function shSid() { return shUid() || ''; }
 function shCfg() { const c = appState.shop = appState.shop || { enabled: false, products: {} }; c.products = c.products || {}; return c; }
 function shP(id) { const c = shCfg(); return c.products[id] = c.products[id] || { show: true }; }
 function shLink() { const s = shSid(); return s ? (location.origin + location.pathname.replace(/[^/]*$/, '') + 'shop.html?s=' + s) : ''; }
@@ -10,12 +11,13 @@ function shReqPath() { const s = shSid(); return s ? 'shop_requests_s/' + s : ''
 function shBuild() {
     const si = appState.salonInfo || {};
     const products = (typeof prodActive === 'function' ? prodActive() : (appState.products || [])).filter(p => shP(p.id).show !== false).map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0, photo: p.photo || '', inStock: (typeof stockOf === 'function' ? stockOf(p.id) : 1) > 0 }));
-    return { enabled: !!shCfg().enabled, salon: { name: si.name || 'صالوني', phone: (typeof invPhone === 'function' ? invPhone() : si.phone) || '' }, products: products, updatedAt: Date.now() };
+    return { enabled: !!shCfg().enabled, salon: { name: si.name || 'صالوني', phone: (typeof invPhone === 'function' ? invPhone() : si.phone) || '' }, products: products };
 }
 function shSchedule() { clearTimeout(shTimer); shTimer = setTimeout(shPublish, 1500); }
 function shPublish(force) {
     if (!db || !cloudSynced) return; const p = shPubPath(); if (!p) return;
     const o = shBuild(), j = JSON.stringify(o); if (!force && j === shLast) return;
+    o.updatedAt = Date.now();
     db.ref(p).set(o).then(() => { shLast = j; }).catch(() => { });
 }
 function shListen() {

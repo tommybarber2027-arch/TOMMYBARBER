@@ -105,7 +105,7 @@ function render() {
       <label class="photop" id="photowrap"><span id="photoph">📷</span><input type="file" accept="image/*" id="f-photo" capture="user"><span class="badge">صورتك الشخصية</span></label>
       <div class="lbl">الاسم بالكامل</div>
       <input class="t" id="f-name" maxlength="60" placeholder="اكتب اسمك">
-      <div class="lbl">رقم الموبايل (اختياري)</div>
+      <div class="lbl">رقم الموبايل</div>
       <input class="t" id="f-phone" dir="ltr" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx">
       <label class="up" id="w-front"><div id="prev-front"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الوش</div><div class="hh">اضغط هنا وارفع صورة واضحة</div></div><input type="file" accept="image/*" id="f-front" capture="environment"></label>
       <label class="up" id="w-back"><div id="prev-back"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الضهر</div><div class="hh">اضغط هنا وارفع صورة واضحة</div></div><input type="file" accept="image/*" id="f-back" capture="environment"></label>
@@ -124,7 +124,7 @@ function render() {
       } catch (e) { $('er').textContent = 'الصورة دي مش مفهومة، جرّب صورة تانية'; }
     };
   };
-  bindUp('f-photo', 'photowrap', 'photo', 300, 0.7, true, '');
+  bindUp('f-photo', 'photowrap', 'photo', 120, 0.6, true, '');
   bindUp('f-front', 'w-front', 'idFront', 1100, 0.55, false, 'صورة البطاقة - الوش', 'prev-front');
   bindUp('f-back', 'w-back', 'idBack', 1100, 0.55, false, 'صورة البطاقة - الضهر', 'prev-back');
   $('go').onclick = submit;
@@ -136,20 +136,20 @@ async function submit() {
   if (name.length < 2) { er.textContent = 'اكتب اسمك'; return; }
   if (!pics.photo) { er.textContent = 'ارفع صورتك الشخصية'; return; }
   if (!pics.idFront || !pics.idBack) { er.textContent = 'ارفع صورة البطاقة وش وضهر'; return; }
-  if (phone && !/^01[0-9]{9}$/.test(phone)) { er.textContent = 'رقم الموبايل لازم يبدأ بـ 01 ويكون 11 رقم'; return; }
+  if (!/^01[0-9]{9}$/.test(phone)) { er.textContent = 'اكتب رقم موبايل صحيح مكوّن من 11 رقم يبدأ بـ 01'; return; }
   let cnt = 0; try { const k = 'ap_' + new Date().toISOString().slice(0, 10); cnt = Number(localStorage.getItem(k) || 0); if (cnt >= 3) { er.textContent = 'وصلت للحد الأقصى من الطلبات النهارده. كلّم الصالون.'; return; } } catch (e) { }
   go.disabled = true; go.textContent = 'جاري الإرسال...';
-  const obj = { name, photo: pics.photo, idFront: pics.idFront, idBack: pics.idBack, createdAt: firebase.database.ServerValue.TIMESTAMP };
-  if (phone) obj.phone = phone;
-  try {
-    const key = db.ref('staff_signups_s/' + SID).push().key;
-    await db.ref('staff_signups_s/' + SID + '/' + key).set(obj);
-    try { const k = 'ap_' + new Date().toISOString().slice(0, 10); localStorage.setItem(k, String(cnt + 1)); } catch (e) { }
-    $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصل طلبك</h2><p>' + esc(name) + '، بياناتك وصلت لصاحب الصالون وهيراجعها ويعمل لك حساب قريب.</p></div>';
-  } catch (e) {
+  const today = new Date().toISOString().slice(0, 10);
+  const obj = { name, phone, photo: pics.photo, idFront: pics.idFront, idBack: pics.idBack, createdAt: firebase.database.ServerValue.TIMESTAMP };
+  let ok = false, last = null;
+  for (let n = 1; n <= 3 && !ok; n++) { try { await db.ref('staff_signups_s/' + SID + '/' + phone + '_' + today + '_' + n).set(obj); ok = true; } catch (e) { last = e; } }
+  if (!ok) {
     go.disabled = false; go.textContent = 'إرسال الطلب';
-    er.textContent = 'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.';
+    er.textContent = (last && /permission/i.test(last.message || '')) ? 'مش قادرين نستلم طلب جديد منك النهارده. كلّم الصالون.' : 'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.';
+    return;
   }
+  try { const k = 'ap_' + new Date().toISOString().slice(0, 10); localStorage.setItem(k, String(cnt + 1)); } catch (e) { }
+  $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصل طلبك</h2><p>' + esc(name) + '، بياناتك وصلت لصاحب الصالون وهيراجعها ويعمل لك حساب قريب.</p></div>';
 }
 </script>
 </body>

@@ -1,14 +1,19 @@
 // ===================== تسجيل موظف جديد عن بُعد (صفحة apply.html) =====================
 // الموظف الجديد بيفتح الرابط من موبايله، يكتب اسمه ويرفع صورته وبطاقته (وش وضهر)، والطلب بيوصل هنا في تبويب "الفريق" للمراجعة والاعتماد.
 // صور البطاقة بتتخزن بشكل مؤقت في staff_signups_s لحد ما تعتمد الطلب، وبعدين بترفع على Firebase Storage في مسار staff_ids/<uid الصالون>/ (قواعد منفصلة ومحصورة عليك وعلى صاحب البرنامج بس — لا تظهر لمتابعين ولا لحد تاني خالص).
-let stListening = false, stPending = null, stData = {};
-function stSid() { try { return (typeof bpSid === 'function') ? bpSid() : (cloudNode !== CLOUD_NODE ? cloudNode.slice('salons/'.length) : ''); } catch (e) { return ''; } }
+let stListening = false, stIdListening = false, stPending = null, stData = {}, stIdData = {};
+function stUid() { try { const u = firebase.auth().currentUser; return (u && u.uid) || null; } catch (e) { return null; } }
+function stSid() { return stUid() || ''; }
 function stPath() { const s = stSid(); return s ? 'staff_signups_s/' + s : ''; }
 function stLink() { const s = stSid(); return s ? (location.origin + location.pathname.replace(/[^/]*$/, '') + 'apply.html?s=' + s) : ''; }
-function stUid() { try { return firebase.auth().currentUser.uid; } catch (e) { return null; } }
 function stListen() {
     if (!db || stListening) return; const p = stPath(); if (!p) return; stListening = true;
     db.ref(p).on('value', snap => { stData = snap.val() || {}; try { stRender(); } catch (e) { } }, () => { });
+    stIdListen();
+}
+function stIdListen() {
+    if (!db || stIdListening) return; const uid = stUid(); if (!uid) return; stIdListening = true;
+    db.ref('staff_ids_s/' + uid).on('value', snap => { stIdData = snap.val() || {}; try { stInjectIdButtons(); } catch (e) { } }, () => { });
 }
 function stCount() { return Object.keys(stData || {}).length; }
 function stBadge() {
@@ -50,8 +55,8 @@ function stViewPhoto(key, which) {
     document.body.appendChild(o);
 }
 function stViewStoredId(barberId, which) {
-    const b = (appState.barbers || []).find(x => x.id === barberId); if (!b) return;
-    const src = which === 'front' ? b.idFrontPhoto : b.idBackPhoto; if (!src) { showToast('مفيش صورة محفوظة'); return; }
+    const rec = (stIdData || {})[barberId]; const src = rec && (which === 'front' ? rec.front : rec.back);
+    if (!src) { showToast('مفيش صورة محفوظة'); return; }
     const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px'; o.onclick = () => o.remove();
     o.innerHTML = `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain">`;
     document.body.appendChild(o);
@@ -90,36 +95,47 @@ function stRender() {
     box.innerHTML = html;
     try { stQrShow(); } catch (e) { }
 }
-// ---------- لما تعتمد طلب، بعد ما يتحفظ الموظف الجديد: نحط صورته وصور بطاقته على بيانات الموظف نفسه (مخزنة في حساب صالونك الخاص بس، مش في أي مكان عام أو مشارك مع متابعين)، ونمسح الطلب ----------
-// ملحوظة: التخزين في Firebase Storage محتاج خطة Blaze مدفوعة مش مفعّلة على المشروع دلوقتي، فحفظنا صور البطاقة هنا بنفس طريقة حفظ صورة الموظف العادية (جوه بيانات حسابك الخاصة على السحابة، وملهاش علاقة بموضوع المتابعة/التقارير خالص).
+// ---------- لما تعتمد طلب: بيحفظ صورة الموظف العادية على بياناته (زي أي صورة موظف)، وصور البطاقة في مسار منفصل تماماً (staff_ids_s) محصور على حسابك بس ومش بيتزامن مع الـ JSON الكبير بتاع الصالون ولا بيتبعت لأي متابع أو صفحة عامة. بنمسح الطلب بس بعد ما تتأكد إن صور البطاقة اتحفظت فعلاً. ----------
+// ملحوظة: Firebase Storage محتاج خطة Blaze مدفوعة مش مفعّلة على المشروع دلوقتي، فاستخدمنا مسار منفصل في قاعدة البيانات نفسها بدل Storage.
 (function () {
     const orig = window.saveBarber; if (typeof orig !== 'function') return;
     window.saveBarber = saveBarber = function (e) {
-        const pend = stPending; stPending = null;
+        const pend = stPending;
         const before = (appState.barbers || []).length;
         const r = orig.apply(this, arguments);
         if (pend) {
             const nb = appState.barbers.length > before ? appState.barbers[appState.barbers.length - 1] : null;
             if (nb) {
-                let changed = false;
-                if (pend.photo && !nb.photo) { nb.photo = pend.photo; changed = true; }
-                if (pend.idFront) { nb.idFrontPhoto = pend.idFront; changed = true; }
-                if (pend.idBack) { nb.idBackPhoto = pend.idBack; changed = true; }
-                if (changed) saveState();
-                const p = stPath(); if (p && pend.key && db) db.ref(p + '/' + pend.key).remove().catch(() => { });
+                stPending = null;
+                if (pend.photo && !nb.photo) { nb.photo = pend.photo; saveState(); }
+                const uid = stUid(), p = stPath();
+                if (uid && db && (pend.idFront || pend.idBack)) {
+                    const rec = { at: Date.now() }; if (pend.idFront) rec.front = pend.idFront; if (pend.idBack) rec.back = pend.idBack;
+                    db.ref('staff_ids_s/' + uid + '/' + nb.id).set(rec).then(() => {
+                        if (p && pend.key) db.ref(p + '/' + pend.key).remove().catch(() => { });
+                    }).catch(() => { showToast('اتضاف الموظف، بس حصلت مشكلة في حفظ صور البطاقة. الطلب الأصلي لسه موجود في قايمة طلبات التسجيل، جرب تعتمده تاني', 'error'); });
+                } else if (p && pend.key) {
+                    db.ref(p + '/' + pend.key).remove().catch(() => { });
+                }
+            } else {
+                stPending = pend; // الحفظ فشل (مثلاً بيانات ناقصة) - نسيب الطلب جاهز عشان يحاول تاني
             }
         }
         return r;
     };
 })();
+(function () {
+    const r = window.closeModal; if (typeof r !== 'function') return;
+    window.closeModal = closeModal = function (id) { const out = r.apply(this, arguments); if (id === 'barber-modal') stPending = null; return out; };
+})();
 function stInjectIdButtons() {
-    (appState.barbers || []).forEach(b => {
-        if (!b.idFrontPhoto && !b.idBackPhoto) return;
-        const editBtn = document.querySelector(`#barbers-manage-grid [onclick="openBarberModal('${b.id}')"]`); if (!editBtn) return;
+    Object.keys(stIdData || {}).forEach(bid => {
+        const rec = stIdData[bid] || {}; if (!rec.front && !rec.back) return;
+        const editBtn = document.querySelector(`#barbers-manage-grid [onclick="openBarberModal('${bid}')"]`); if (!editBtn) return;
         const row = editBtn.parentElement; if (!row || row.querySelector('.st-id-btn')) return;
-        const mk = (which, label) => { const bt = document.createElement('button'); bt.className = 'st-id-btn px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg hover:border-gold text-xs font-bold text-gray-300'; bt.textContent = label; bt.onclick = () => stViewStoredId(b.id, which); return bt; };
-        if (b.idFrontPhoto) row.appendChild(mk('front', 'بطاقة - وش'));
-        if (b.idBackPhoto) row.appendChild(mk('back', 'بطاقة - ضهر'));
+        const mk = (which, label) => { const bt = document.createElement('button'); bt.className = 'st-id-btn px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg hover:border-gold text-xs font-bold text-gray-300'; bt.textContent = label; bt.onclick = () => stViewStoredId(bid, which); return bt; };
+        if (rec.front) row.appendChild(mk('front', 'بطاقة - وش'));
+        if (rec.back) row.appendChild(mk('back', 'بطاقة - ضهر'));
     });
 }
 (function () {

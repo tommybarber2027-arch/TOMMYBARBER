@@ -122,10 +122,11 @@ async function submit() {
   if (!items.length) { er.textContent = 'اختار منتج على الأقل'; return; }
   const total = items.reduce((t, x) => t + x.price * x.qty, 0);
   let cnt = 0; try { const k = 'sh_' + iso(new Date()); cnt = Number(localStorage.getItem(k) || 0); if (cnt >= 5) { er.textContent = 'وصلت للحد الأقصى من الطلبات النهاردة. اتصل بينا.'; return; } } catch (e) { }
-  const obj = { name, phone, items, total, note, date: iso(new Date()), createdAt: firebase.database.ServerValue.TIMESTAMP, source: 'web' };
+  const today = iso(new Date());
+  const obj = { name, phone, items, total, note, createdAt: firebase.database.ServerValue.TIMESTAMP };
   go.disabled = true; go.textContent = 'جاري الإرسال...';
   let ok = false, last = null;
-  for (let n = 1; n <= 3 && !ok; n++) { try { await db.ref('shop_requests_s/' + SID + '/' + phone + '_' + obj.date + '_' + n).set(obj); ok = true; } catch (e) { last = e; } }
+  for (let n = 1; n <= 3 && !ok; n++) { try { await db.ref('shop_requests_s/' + SID + '/' + phone + '_' + today + '_' + n).set(obj); ok = true; } catch (e) { last = e; } }
   if (!ok) { go.disabled = false; go.textContent = 'تأكيد وإرسال الطلب'; er.textContent = (last && /permission/i.test(last.message || '')) ? 'مش قادرين نستلم طلب جديد منك على اليوم ده. اتصل بينا.' : 'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.'; return; }
   try { localStorage.setItem('sh_' + iso(new Date()), String(cnt + 1)); } catch (e) { }
   document.getElementById('fbar') && (document.getElementById('fbar').style.display = 'none');

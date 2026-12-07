@@ -299,7 +299,7 @@
             try { sanitizeDeep(appState); } catch (e) { }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
             catch (e) { if (!quotaWarned) { quotaWarned = true; try { showToast('مساحة التخزين على الجهاز ممتلئة! صغّر الصور أو اعمل نسخة احتياطية', 'error'); } catch (x) { } } }
-            if (real) { setDirty(true); pushCloud(); if (cloudRef && cloudSynced) { try { bpSchedule(); } catch (e) { } } setSyncUi(); }
+            if (real) { setDirty(true); pushCloud(); if (cloudRef && cloudSynced) { try { bpSchedule(); } catch (e) { } try { if (typeof shSchedule === 'function') shSchedule(); } catch (e) { } } setSyncUi(); }
             try { if (usbFileHandle) writeToUsbFile(); } catch (e) { }
         }
 
