@@ -456,7 +456,13 @@
         ".read": "auth != null && auth.uid === $a",
         "$b": {
           ".write": "auth != null && auth.uid === $a",
-          ".validate": "newData.hasChildren(['name','addedAt']) && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('addedAt').isNumber()",
+          ".validate": "newData.hasChildren(['name','addedAt'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "addedAt": {
+            ".validate": "newData.isNumber()"
+          },
           "$other": {
             ".validate": false
           }
@@ -468,9 +474,15 @@
         ".read": "auth != null && auth.uid === $b",
         "$a": {
           ".write": "auth != null && ((auth.uid === $a && (!newData.exists() || (!data.exists() && root.child('follow_codes').child(newData.child('code').val()).child('uid').val() === $b))) || (auth.uid === $b && !newData.exists()))",
-          ".validate": "newData.hasChildren(['code','name','addedAt']) && newData.child('name').isString() && newData.child('name').val().length <= 60 && newData.child('addedAt').isNumber()",
+          ".validate": "newData.hasChildren(['code','name','addedAt'])",
           "code": {
             ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "addedAt": {
+            ".validate": "newData.isNumber()"
           },
           "$other": {
             ".validate": false
