@@ -94,9 +94,31 @@
                 const rec = att[b.id];
                 let roleLbl = b.role || '';
                 try { if (typeof roleLabel === 'function') roleLbl = roleLabel(b.role) || roleLbl; } catch (e) { }
-                return { name: b.name || '', role: roleLbl, status: (rec && rec.status) || 'none', checkIn: (rec && rec.checkIn) || null, checkOut: (rec && rec.checkOut) || null };
+                return {
+                    name: b.name || '', role: roleLbl, status: (rec && rec.status) || 'none', checkIn: (rec && rec.checkIn) || null, checkOut: (rec && rec.checkOut) || null,
+                    payType: b.payType || '', baseSalary: Number(b.baseSalary) || 0, commissionPct: Number(b.commissionPct) || 0, skinPct: Number(b.skinPct) || 0
+                };
             });
         } catch (e) { return []; }
+    }
+    // ملخص مالي بسيط عن اليوم: مصروفات وسلف اليوم، وفلوس الدرج والخزنة دلوقتي.
+    // بنقرأ بس (curShift/lastClosedShift/vaultBalance)، وما بنعملش ensureShift() خالص عشان ما ننشئش شيفت جديد من غير قصد مجرد إننا بنكتب تقرير.
+    function buildFinanceSummary(ds) {
+        try {
+            const expensesToday = (appState.finExpenses || []).filter(x => x && x.date === ds).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+            const advancesToday = (appState.finAdv || []).filter(x => x && x.date === ds).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+            let drawerCash = 0;
+            try {
+                if (typeof curShift === 'function' && typeof shiftStats === 'function') {
+                    const s = curShift();
+                    if (s) drawerCash = shiftStats(s).expected || 0;
+                    else if (typeof lastClosedShift === 'function') { const ls = lastClosedShift(); if (ls) drawerCash = Number(ls.leave || 0); }
+                }
+            } catch (e) { }
+            let vaultCash = 0;
+            try { if (typeof vaultBalance === 'function') vaultCash = vaultBalance() || 0; } catch (e) { }
+            return { expensesToday: expensesToday, advancesToday: advancesToday, drawerCash: drawerCash, vaultCash: vaultCash };
+        } catch (e) { return {}; }
     }
     function buildServicesSummary() {
         try {
@@ -127,7 +149,7 @@
             const rep = {
                 date: ds, revenue: revenue, invoiceCount: invs.length, present: present, absent: absent, leave: leave,
                 name: (appState.salonInfo && appState.salonInfo.name) || '', _ts: Date.now(),
-                staff: buildStaffSummary(ds), services: buildServicesSummary(), products: buildProductsSummary(ds)
+                staff: buildStaffSummary(ds), services: buildServicesSummary(), products: buildProductsSummary(ds), finance: buildFinanceSummary(ds)
             };
             firebase.database().ref('salon_reports/' + uid).set(rep).catch(() => { });
         } catch (e) { }
@@ -213,12 +235,21 @@
     function flCard(label, val) { return '<div class="bg-darkbg border border-bordergold rounded-xl p-3 text-center"><div class="text-[11px] text-gray-400">' + label + '</div><div class="text-lg font-black text-gold mt-1">' + val + '</div></div>'; }
     const FL_ST_LABEL = { present: 'حاضر', absent: 'غايب', leave: 'إجازة', none: 'لسه ما سجّلش' };
     const FL_ST_CLASS = { present: 'bg-emerald-950/60 border-emerald-800 text-emerald-300', absent: 'bg-red-950/60 border-red-900 text-red-300', leave: 'bg-sky-950/60 border-sky-800 text-sky-300', none: 'bg-darkbg border-bordergold text-gray-400' };
+    const FL_PAY_LABEL = { salary: 'راتب ثابت', commission: 'عمولة', rent: 'إيجار كرسي', none: 'بدون' };
+    function flPayLine(s) {
+        const parts = [];
+        if (s.payType === 'salary' || s.payType === 'commission') { if (s.baseSalary) parts.push('راتب ' + flFmt(s.baseSalary)); if (s.commissionPct) parts.push('عمولة ' + s.commissionPct + '%'); }
+        if (s.skinPct) parts.push('بشرة ' + s.skinPct + '%');
+        return parts.length ? parts.join(' · ') : (FL_PAY_LABEL[s.payType] || '');
+    }
     function flStaffRow(s) {
         const st = s.status || 'none';
         const times = (s.checkIn ? ('دخول ' + flEsc(s.checkIn)) : '') + (s.checkOut ? (' — انصراف ' + flEsc(s.checkOut)) : '');
-        return '<div class="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg border ' + (FL_ST_CLASS[st] || FL_ST_CLASS.none) + '">'
-            + '<span class="font-bold">' + flEsc(s.name) + (s.role ? (' <span class="opacity-70">(' + flEsc(s.role) + ')</span>') : '') + '</span>'
-            + '<span class="font-black">' + (FL_ST_LABEL[st] || st) + (times ? (' · ' + times) : '') + '</span></div>';
+        const pay = flPayLine(s);
+        return '<div class="text-[11px] px-2.5 py-1.5 rounded-lg border ' + (FL_ST_CLASS[st] || FL_ST_CLASS.none) + '">'
+            + '<div class="flex items-center justify-between"><span class="font-bold">' + flEsc(s.name) + (s.role ? (' <span class="opacity-70">(' + flEsc(s.role) + ')</span>') : '') + '</span>'
+            + '<span class="font-black">' + (FL_ST_LABEL[st] || st) + (times ? (' · ' + times) : '') + '</span></div>'
+            + (pay ? ('<div class="opacity-70 mt-0.5">' + flEsc(pay) + '</div>') : '') + '</div>';
     }
     function flReportBody(rep, denied) {
         if (denied) return '<p class="text-amber-300 text-xs">🔒 صاحب الصالون ده قفل المتابعة، مش هتقدر تشوف تقريره تاني.</p>';
@@ -228,8 +259,12 @@
         const staff = Array.isArray(rep.staff) ? rep.staff : null;
         const services = Array.isArray(rep.services) ? rep.services : null;
         const products = Array.isArray(rep.products) ? rep.products : null;
+        const fin = (rep.finance && typeof rep.finance === 'object') ? rep.finance : null;
         let html = (old ? '<p class="text-amber-300 text-[11px] mb-2">⚠️ آخر تقرير وصل بتاريخ ' + flEsc(rep.date || '') + ' (مش النهاردة)</p>' : '')
             + '<div class="grid grid-cols-3 gap-2">' + flCard('الإيراد', flFmt(rep.revenue) + ' ج') + flCard('عدد الفواتير', flFmt(rep.invoiceCount)) + flCard('حاضر/غايب/إجازة', flFmt(rep.present) + '/' + flFmt(rep.absent) + '/' + flFmt(rep.leave)) + '</div>';
+        if (fin) {
+            html += '<div class="grid grid-cols-2 gap-2 mt-2">' + flCard('فلوس الدرج دلوقتي', flFmt(fin.drawerCash) + ' ج') + flCard('فلوس الخزنة', flFmt(fin.vaultCash) + ' ج') + flCard('مصروفات اليوم', flFmt(fin.expensesToday) + ' ج') + flCard('سلف/مسحوبات اليوم', flFmt(fin.advancesToday) + ' ج') + '</div>';
+        }
         if (staff && staff.length) {
             html += '<details class="mt-2.5"><summary class="text-[11px] text-gold font-bold cursor-pointer select-none">👥 الموظفين (' + staff.length + ')</summary><div class="mt-2 space-y-1.5">' + staff.map(flStaffRow).join('') + '</div></details>';
         }
