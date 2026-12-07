@@ -1,19 +1,15 @@
 // ===================== تسجيل موظف جديد عن بُعد (صفحة apply.html) =====================
 // الموظف الجديد بيفتح الرابط من موبايله، يكتب اسمه ويرفع صورته وبطاقته (وش وضهر)، والطلب بيوصل هنا في تبويب "الفريق" للمراجعة والاعتماد.
-// صور البطاقة بتتخزن بشكل مؤقت في staff_signups_s لحد ما تعتمد الطلب، وبعدين بترفع على Firebase Storage في مسار staff_ids/<uid الصالون>/ (قواعد منفصلة ومحصورة عليك وعلى صاحب البرنامج بس — لا تظهر لمتابعين ولا لحد تاني خالص).
-let stListening = false, stIdListening = false, stPending = null, stData = {}, stIdData = {};
+// صور البطاقة بتتخزن مؤقتاً في staff_signups_s لحد ما تعتمد الطلب، وبعدين بتتنقل لمسار staff_ids_s/<uid الصالون>/<id الموظف> — ده مسار منفصل تماماً عن الـ JSON الكبير بتاع الصالون، محصور القراءة والكتابة عليك إنت بس (صاحب الحساب)، ومش بيتزامن مع أي متابع أو صالون تاني ولا بيظهر في أي صفحة عامة. صور البطاقة لا تتحمّل على أي جهاز إلا لما حد يدوس يشوفها بنفسه.
+let stListening = false, stPending = null, stData = {};
 function stUid() { try { const u = firebase.auth().currentUser; return (u && u.uid) || null; } catch (e) { return null; } }
 function stSid() { return stUid() || ''; }
 function stPath() { const s = stSid(); return s ? 'staff_signups_s/' + s : ''; }
 function stLink() { const s = stSid(); return s ? (location.origin + location.pathname.replace(/[^/]*$/, '') + 'apply.html?s=' + s) : ''; }
+function stLinks() { return appState.stLinks = appState.stLinks || {}; }
 function stListen() {
     if (!db || stListening) return; const p = stPath(); if (!p) return; stListening = true;
     db.ref(p).on('value', snap => { stData = snap.val() || {}; try { stRender(); } catch (e) { } }, () => { });
-    stIdListen();
-}
-function stIdListen() {
-    if (!db || stIdListening) return; const uid = stUid(); if (!uid) return; stIdListening = true;
-    db.ref('staff_ids_s/' + uid).on('value', snap => { stIdData = snap.val() || {}; try { stInjectIdButtons(); } catch (e) { } }, () => { });
 }
 function stCount() { return Object.keys(stData || {}).length; }
 function stBadge() {
@@ -34,6 +30,7 @@ function stQrShow() {
 function stReject(key) {
     askBox('رفض طلب التسجيل', '<p class="text-gray-300 text-xs">هيتحذف الطلب نهائياً ومش هيظهر عندك تاني.</p>', () => {
         const p = stPath(); if (p && db) db.ref(p + '/' + key).remove().catch(() => showToast('تعذر الحذف. جرب تاني', 'error'));
+        const links = stLinks(); if (links[key]) { delete links[key]; saveState(); }
     }, 'رفض وحذف');
 }
 function stApprove(key) {
@@ -47,6 +44,19 @@ function stApprove(key) {
         showToast('راجع بيانات الموظف وكمّل الناقص، وبعدين دوس "حفظ" عشان يتضاف للفريق');
     }, 30);
 }
+// ---------- طلب اتعمله موظف فعلاً بس فشل حفظ صور بطاقته بس (مشكلة شبكة مثلاً) - بنكمل حفظ الصور بس من غير ما نعمل موظف جديد تاني ----------
+function stCompleteId(key) {
+    const r = (stData || {})[key]; const bid = stLinks()[key]; if (!r || !bid) return;
+    const uid = stUid(), p = stPath(); if (!uid || !db) return;
+    const rec = { at: Date.now() }; if (r.idFront) rec.front = r.idFront; if (r.idBack) rec.back = r.idBack;
+    showToast('جاري حفظ صور البطاقة...');
+    db.ref('staff_ids_s/' + uid + '/' + bid).set(rec).then(() => {
+        const b = (appState.barbers || []).find(x => x.id === bid); if (b) { b.idDoc = 1; saveState(); }
+        if (p) db.ref(p + '/' + key).remove().catch(() => { });
+        const links = stLinks(); if (links[key]) { delete links[key]; saveState(); }
+        showToast('تم حفظ صور البطاقة');
+    }).catch(() => showToast('لسه فيه مشكلة في الحفظ. جرب تاني بعد شوية', 'error'));
+}
 function stViewPhoto(key, which) {
     const r = (stData || {})[key]; if (!r) return;
     const src = which === 'front' ? r.idFront : which === 'back' ? r.idBack : r.photo; if (!src) return;
@@ -54,18 +64,23 @@ function stViewPhoto(key, which) {
     o.innerHTML = `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain">`;
     document.body.appendChild(o);
 }
+// ---------- بتجيب صورة بطاقة موظف معتمد وقت ما حد يدوس يشوفها بس - مش بتتحمل على أي جهاز غير كده ----------
 function stViewStoredId(barberId, which) {
-    const rec = (stIdData || {})[barberId]; const src = rec && (which === 'front' ? rec.front : rec.back);
-    if (!src) { showToast('مفيش صورة محفوظة'); return; }
-    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px'; o.onclick = () => o.remove();
-    o.innerHTML = `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain">`;
+    const uid = stUid(); if (!uid || !db) return;
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;color:#fff'; o.onclick = () => o.remove();
+    o.innerHTML = '<div>جاري التحميل...</div>';
     document.body.appendChild(o);
+    db.ref('staff_ids_s/' + uid + '/' + barberId + '/' + which).once('value').then(snap => {
+        const src = snap.val(); if (!o.parentElement) return;
+        o.innerHTML = src ? `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain">` : '<div>مفيش صورة محفوظة</div>';
+    }).catch(() => { if (o.parentElement) o.innerHTML = '<div>حصلت مشكلة في التحميل</div>'; });
 }
 function stRender() {
     stBadge();
     const root = document.getElementById('view-barbers'); if (!root) return;
     if (!currentUser || !currentUser.permissions || !currentUser.permissions.barbers) return;
     let box = document.getElementById('st-signups-root');
+    const links = stLinks();
     const keys = Object.keys(stData || {}).sort((a, b) => (Number((stData[b] || {}).createdAt) || 0) - (Number((stData[a] || {}).createdAt) || 0));
     const link = stLink();
     const html = `
@@ -75,7 +90,7 @@ function stRender() {
         <div class="flex gap-2 items-center"><input dir="ltr" readonly value="${esc(link)}" onclick="this.select()" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold text-xs"><button onclick="stCopy()" class="px-4 py-2 bg-gold text-black font-black rounded-xl text-xs shrink-0">نسخ</button></div>
         <div id="st-qr" class="text-gray-400"></div>
       </div>
-      ${keys.length ? keys.map(k => { const r = stData[k] || {}; return `
+      ${keys.length ? keys.map(k => { const r = stData[k] || {}; const linkedBid = links[k]; return `
         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs">
           <div class="flex items-center gap-3">
             ${r.photo ? `<img src="${r.photo}" onclick="stViewPhoto('${k}','photo')" style="width:52px;height:52px;border-radius:14px;object-fit:cover;cursor:pointer" class="border border-bordergold shrink-0">` : '<div style="width:52px;height:52px;border-radius:14px" class="bg-darkbg border border-bordergold shrink-0"></div>'}
@@ -85,7 +100,10 @@ function stRender() {
             ${r.idFront ? `<button onclick="stViewPhoto('${k}','front')" class="flex-1 py-2 rounded-xl bg-darkbg border border-bordergold text-gray-200 font-bold">البطاقة - وش</button>` : ''}
             ${r.idBack ? `<button onclick="stViewPhoto('${k}','back')" class="flex-1 py-2 rounded-xl bg-darkbg border border-bordergold text-gray-200 font-bold">البطاقة - ضهر</button>` : ''}
           </div>
-          <div class="flex gap-2"><button onclick="stApprove('${k}')" class="flex-1 py-2.5 rounded-xl bg-gold text-black font-black">اعتماد كموظف</button><button onclick="stReject('${k}')" class="py-2.5 px-4 rounded-xl border border-red-800/60 text-red-300 font-bold">رفض</button></div>
+          ${linkedBid
+          ? `<div class="bg-amber-900/20 border border-amber-700/40 rounded-xl p-2 text-amber-300 text-[11px]">الموظف ده اتضاف بالفعل، بس صور البطاقة لسه ما اتحفظتش.</div><div class="flex gap-2"><button onclick="stCompleteId('${k}')" class="flex-1 py-2.5 rounded-xl bg-gold text-black font-black">إكمال حفظ صور البطاقة</button><button onclick="stReject('${k}')" class="py-2.5 px-4 rounded-xl border border-red-800/60 text-red-300 font-bold">تجاهل</button></div>`
+          : `<div class="flex gap-2"><button onclick="stApprove('${k}')" class="flex-1 py-2.5 rounded-xl bg-gold text-black font-black">اعتماد كموظف</button><button onclick="stReject('${k}')" class="py-2.5 px-4 rounded-xl border border-red-800/60 text-red-300 font-bold">رفض</button></div>`
+        }
         </div>`; }).join('') : ''}
     `;
     if (!box) {
@@ -95,7 +113,7 @@ function stRender() {
     box.innerHTML = html;
     try { stQrShow(); } catch (e) { }
 }
-// ---------- لما تعتمد طلب: بيحفظ صورة الموظف العادية على بياناته (زي أي صورة موظف)، وصور البطاقة في مسار منفصل تماماً (staff_ids_s) محصور على حسابك بس ومش بيتزامن مع الـ JSON الكبير بتاع الصالون ولا بيتبعت لأي متابع أو صفحة عامة. بنمسح الطلب بس بعد ما تتأكد إن صور البطاقة اتحفظت فعلاً. ----------
+// ---------- لما تعتمد طلب: بيحفظ صورة الموظف العادية على بياناته (زي أي صورة موظف)، وصور البطاقة في مسار منفصل تماماً (staff_ids_s) محصور على حسابك بس ومش بيتزامن مع الـ JSON الكبير بتاع الصالون ولا بيتبعت لأي متابع أو صفحة عامة. بنسجل ربط بين الطلب والموظف فور إنشاءه (علشان لو حفظ صور البطاقة فشل، نقدر نكمله من غير ما نعمل موظف جديد تاني بالغلط)، وبنمسح الطلب بس بعد ما تتأكد إن صور البطاقة اتحفظت فعلاً. ----------
 // ملحوظة: Firebase Storage محتاج خطة Blaze مدفوعة مش مفعّلة على المشروع دلوقتي، فاستخدمنا مسار منفصل في قاعدة البيانات نفسها بدل Storage.
 (function () {
     const orig = window.saveBarber; if (typeof orig !== 'function') return;
@@ -107,15 +125,19 @@ function stRender() {
             const nb = appState.barbers.length > before ? appState.barbers[appState.barbers.length - 1] : null;
             if (nb) {
                 stPending = null;
-                if (pend.photo && !nb.photo) { nb.photo = pend.photo; saveState(); }
+                if (pend.photo && !nb.photo) { nb.photo = pend.photo; }
+                const links = stLinks(); links[pend.key] = nb.id; saveState();
                 const uid = stUid(), p = stPath();
                 if (uid && db && (pend.idFront || pend.idBack)) {
                     const rec = { at: Date.now() }; if (pend.idFront) rec.front = pend.idFront; if (pend.idBack) rec.back = pend.idBack;
                     db.ref('staff_ids_s/' + uid + '/' + nb.id).set(rec).then(() => {
+                        nb.idDoc = 1; saveState();
                         if (p && pend.key) db.ref(p + '/' + pend.key).remove().catch(() => { });
-                    }).catch(() => { showToast('اتضاف الموظف، بس حصلت مشكلة في حفظ صور البطاقة. الطلب الأصلي لسه موجود في قايمة طلبات التسجيل، جرب تعتمده تاني', 'error'); });
+                        const ls = stLinks(); if (ls[pend.key]) { delete ls[pend.key]; saveState(); }
+                    }).catch(() => { showToast('اتضاف الموظف، بس حصلت مشكلة في حفظ صور البطاقة. هتلاقي زر "إكمال حفظ صور البطاقة" جنب نفس الطلب تحت', 'error'); });
                 } else if (p && pend.key) {
                     db.ref(p + '/' + pend.key).remove().catch(() => { });
+                    const ls = stLinks(); if (ls[pend.key]) { delete ls[pend.key]; saveState(); }
                 }
             } else {
                 stPending = pend; // الحفظ فشل (مثلاً بيانات ناقصة) - نسيب الطلب جاهز عشان يحاول تاني
@@ -129,13 +151,13 @@ function stRender() {
     window.closeModal = closeModal = function (id) { const out = r.apply(this, arguments); if (id === 'barber-modal') stPending = null; return out; };
 })();
 function stInjectIdButtons() {
-    Object.keys(stIdData || {}).forEach(bid => {
-        const rec = stIdData[bid] || {}; if (!rec.front && !rec.back) return;
-        const editBtn = document.querySelector(`#barbers-manage-grid [onclick="openBarberModal('${bid}')"]`); if (!editBtn) return;
+    (appState.barbers || []).forEach(b => {
+        if (!b || !b.idDoc) return;
+        const editBtn = document.querySelector(`#barbers-manage-grid [onclick="openBarberModal('${b.id}')"]`); if (!editBtn) return;
         const row = editBtn.parentElement; if (!row || row.querySelector('.st-id-btn')) return;
-        const mk = (which, label) => { const bt = document.createElement('button'); bt.className = 'st-id-btn px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg hover:border-gold text-xs font-bold text-gray-300'; bt.textContent = label; bt.onclick = () => stViewStoredId(bid, which); return bt; };
-        if (rec.front) row.appendChild(mk('front', 'بطاقة - وش'));
-        if (rec.back) row.appendChild(mk('back', 'بطاقة - ضهر'));
+        const mk = (which, label) => { const bt = document.createElement('button'); bt.className = 'st-id-btn px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg hover:border-gold text-xs font-bold text-gray-300'; bt.textContent = label; bt.onclick = () => stViewStoredId(b.id, which); return bt; };
+        row.appendChild(mk('front', 'بطاقة - وش'));
+        row.appendChild(mk('back', 'بطاقة - ضهر'));
     });
 }
 (function () {
