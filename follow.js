@@ -1,6 +1,7 @@
 // follow.js — متابعة تقارير بين صالونات مستقلة: كل صالون حسابه وبياناته منفصلة تمامًا زي ما كانت،
-// وده بيضيف بس رابط اختياري: كود دعوة بيطلعه صاحب الصالون، أي صالون تاني يدخل الكود عنده يشوف تقرير اليوم بس (قراءة فقط، مفيش تحكم خالص)،
-// وأي طرف يقدر يلغي الربط في أي وقت. منفصل تمامًا عن core.js ومايلمسش appState ولا الـ sync الأساسي خالص.
+// وده بيضيف بس رابط اختياري: كود دعوة بيطلعه صاحب الصالون، أي صالون تاني يدخل الكود عنده يشوف تقرير اليوم (تفصيلي: إيراد وفواتير وحضور وأسعار خدمات ومنتجات)،
+// وأي طرف يقدر يلغي الربط في أي وقت. وفيه كمان: إرسال الخدمات والمنتجات (الكتالوج) لصالون تاني بنفس الكود، وهو اللي يقرر يستبدل كتالوجه بالكامل ولا يدمج الجديد بس.
+// منفصل تمامًا عن core.js ومايلمسش appState ولا الـ sync الأساسي خالص (غير لما صاحب الصالون نفسه يختار يطبّق عرض كتالوج واصله).
 (function () {
     'use strict';
     const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // من غير حروف بتتلخبط زي O/0 و I/1
@@ -18,8 +19,10 @@
     // حتى حساب فادي الأساسي، لازم يقدر يستخدمها عادي.
     function myUid() { try { const u = firebase.auth().currentUser; return (u && u.uid) || null; } catch (e) { return null; } }
     function fdb() { return firebase.database(); }
+    const PROD_CAT_FALLBACK = 'cat_products';
+    function prodCatId() { try { return (typeof PROD_CAT !== 'undefined' && PROD_CAT) || PROD_CAT_FALLBACK; } catch (e) { return PROD_CAT_FALLBACK; } }
 
-    // ---- كود الدعوة بتاع صالوني (عشان صالون تاني يتابع تقاريري) ----
+    // ---- كود الدعوة بتاع صالوني (عشان صالون تاني يتابع تقاريري أو يستقبل كتالوجي) ----
     // الكود متخزن في localStorage باسم فيه الـ uid، عشان لو جهاز واحد اتستخدم لأكتر من صالون (دخول وخروج)،
     // كود صالون تاني ما يظهرش غلط هنا.
     window.flMyCode = function () { try { const uid = myUid(); return uid ? (localStorage.getItem('tb_follow_code_' + uid) || '') : ''; } catch (e) { return ''; } };
@@ -45,7 +48,7 @@
     };
     window.flRegenCode = function (cb) { writeNewCode(window.flMyCode(), cb); };
 
-    // ---- أتابع صالون تاني بكوده (قراءة تقرير اليوم بس) ----
+    // ---- أتابع صالون تاني بكوده (قراءة تقرير اليوم التفصيلي) ----
     window.flFollowByCode = function (code, label, cb) {
         const uid = myUid(); code = String(code || '').trim().toUpperCase(); label = String(label || '').trim().slice(0, 60);
         if (!uid) return cb && cb('لازم تكون داخل بحسابك الأول');
@@ -81,9 +84,35 @@
     window.flListFollowers = function (cb) { const uid = myUid(); if (!uid) { cb && cb({}); return; } fdb().ref('followers/' + uid).once('value').then(sn => cb && cb(sn.val() || {})).catch(() => cb && cb({})); };
     window.flGetReport = function (buid, cb) { fdb().ref('salon_reports/' + buid).once('value').then(sn => cb && cb(sn.val(), false)).catch(() => cb && cb(null, true)); }; // denied=true لما القراءة نفسها ترفض (يعني صاحب الصالون قفل المتابعة)
 
-    // ---- كتابة تقرير اليوم بتاعي (ملخص بس: إيراد، عدد فواتير، حضور/غياب — مش بياناتي كلها) ----
+    // ---- كتابة تقرير اليوم بتاعي (ملخص تفصيلي: إيراد، فواتير، حضور/غياب/إجازة لكل موظف، أسعار الخدمات، حالة المنتجات — مش بياناتي الحساسة زي أسماء العملاء أو أرقام تليفونات الموظفين أو رواتبهم) ----
     // بنستخدم بالظبط نفس تعريف "اليوم" واللي الصالون نفسه شايفه في تقاريره (getTodayISO: يوم الشغل بيبدأ 5 الصبح مش نص الليل)
     let pending = false;
+    function buildStaffSummary(ds) {
+        try {
+            const att = (appState.attendanceRecords || {})[ds] || {};
+            return (appState.barbers || []).filter(b => b && b.att !== false).map(b => {
+                const rec = att[b.id];
+                let roleLbl = b.role || '';
+                try { if (typeof roleLabel === 'function') roleLbl = roleLabel(b.role) || roleLbl; } catch (e) { }
+                return { name: b.name || '', role: roleLbl, status: (rec && rec.status) || 'none', checkIn: (rec && rec.checkIn) || null, checkOut: (rec && rec.checkOut) || null };
+            });
+        } catch (e) { return []; }
+    }
+    function buildServicesSummary() {
+        try {
+            return (appState.catalog || []).filter(s => s && !s.hidden).map(s => ({ name: s.name || '', price: Number(s.price) || 0 }));
+        } catch (e) { return []; }
+    }
+    function buildProductsSummary(ds) {
+        try {
+            const soldToday = {};
+            (appState.invoices || []).forEach(inv => {
+                if (!inv || inv.deleted || inv.date !== ds) return;
+                (inv.items || []).forEach(it => { if (it && it.kind === 'product' && it.itemId) soldToday[it.itemId] = (soldToday[it.itemId] || 0) + (Number(it.qty) || 0); });
+            });
+            return (appState.products || []).map(p => ({ name: p.name || '', price: Number(p.price) || 0, stockLeft: (typeof stockOf === 'function') ? stockOf(p.id) : null, soldToday: soldToday[p.id] || 0 }));
+        } catch (e) { return []; }
+    }
     function writeReportNow() {
         try {
             const uid = myUid();
@@ -93,9 +122,13 @@
             const invs = (appState.invoices || []).filter(x => x && !x.deleted && x.date === ds);
             const revenue = invs.reduce((t, x) => t + (Number(x.total) || 0), 0);
             const att = (appState.attendanceRecords || {})[ds] || {};
-            let present = 0, absent = 0;
-            Object.keys(att).forEach(k => { const st = att[k] && att[k].status; if (st === 'present') present++; else if (st === 'absent') absent++; });
-            const rep = { date: ds, revenue: revenue, invoiceCount: invs.length, present: present, absent: absent, name: (appState.salonInfo && appState.salonInfo.name) || '', _ts: Date.now() };
+            let present = 0, absent = 0, leave = 0;
+            Object.keys(att).forEach(k => { const st = att[k] && att[k].status; if (st === 'present') present++; else if (st === 'absent') absent++; else if (st === 'leave') leave++; });
+            const rep = {
+                date: ds, revenue: revenue, invoiceCount: invs.length, present: present, absent: absent, leave: leave,
+                name: (appState.salonInfo && appState.salonInfo.name) || '', _ts: Date.now(),
+                staff: buildStaffSummary(ds), services: buildServicesSummary(), products: buildProductsSummary(ds)
+            };
             firebase.database().ref('salon_reports/' + uid).set(rep).catch(() => { });
         } catch (e) { }
     }
@@ -103,19 +136,112 @@
     setInterval(() => { try { if (myUid()) writeReportNow(); } catch (e) { } }, 120000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { window.flTouchReport(); } catch (e) { } } });
 
+    // ---- إرسال الخدمات والمنتجات (الكتالوج) لصالون تاني بنفس الكود ----
+    // المرسل بيحط عرض في صندوق المستقبل (catalog_offers/<uid المستقبل>/<uid المرسل>)، وصاحب الصالون المستقبل هو اللي يقرر:
+    // يستبدل كتالوجه بالكامل، أو يدمج (يضيف الجديد بس من غير ما يلمس الموجود)، أو يتجاهل العرض خالص.
+    window.flSendCatalog = function (code, cb) {
+        const uid = myUid(); code = String(code || '').trim().toUpperCase();
+        if (!uid) return cb && cb('لازم تكون داخل بحسابك الأول');
+        if (!code) return cb && cb('اكتب الكود');
+        if (typeof appState === 'undefined' || !appState) return cb && cb('البرنامج لسه مش جاهز');
+        fdb().ref('follow_codes/' + code).once('value').then(sn => {
+            const d = sn.val();
+            if (!d || !d.uid) return cb && cb('الكود ده مش موجود');
+            if (d.uid === uid) return cb && cb('ده كود صالونك انت');
+            const myName = (appState.salonInfo && appState.salonInfo.name) || 'صالون';
+            const pCat = prodCatId();
+            const categories = (appState.categories || []).filter(c => c && c.id !== pCat).map(c => ({ id: c.id, name: c.name, icon: c.icon || 'fa-scissors' }));
+            const services = (appState.catalog || []).filter(s => s && !s.hidden).map(s => ({ id: s.id, category: s.category, name: s.name, price: Number(s.price) || 0, noComm: !!s.noComm, commPct: s.commPct || 0, icon: s.icon || 'fa-scissors' }));
+            const products = (appState.products || []).map(p => ({ id: p.id, name: p.name, price: Number(p.price) || 0, cost: Number(p.cost) || 0, minStock: p.minStock || 0, commPct: p.commPct || 0, barcode: p.barcode || '', icon: p.icon || 'fa-bottle-droplet' }));
+            const payload = { fromName: myName, sentAt: Date.now(), code: code, categories: categories, services: services, products: products };
+            fdb().ref('catalog_offers/' + d.uid + '/' + uid).set(payload).then(() => cb && cb(null)).catch(err => {
+                cb && cb('تعذر الإرسال' + ((err && err.code) ? (' (' + err.code + ')') : ''));
+            });
+        }).catch(() => cb && cb('تعذر الاتصال بالسحابة'));
+    };
+    window.flListCatalogOffers = function (cb) {
+        const uid = myUid(); if (!uid) { cb && cb({}); return; }
+        fdb().ref('catalog_offers/' + uid).once('value').then(sn => cb && cb(sn.val() || {})).catch(() => cb && cb({}));
+    };
+    window.flDismissCatalogOffer = function (fromUid, cb) {
+        const uid = myUid(); if (!uid) return cb && cb('خطأ');
+        fdb().ref('catalog_offers/' + uid + '/' + fromUid).remove().then(() => cb && cb(null)).catch(() => cb && cb('فشل'));
+    };
+    // mode: 'replace' (يمسح القديم كله ويحط الجديد) أو 'merge' (يضيف الجديد بس بالاسم، من غير ما يلمس أي حاجة موجودة)
+    window.flApplyCatalogOffer = function (fromUid, mode, cb) {
+        try {
+            if (typeof appState === 'undefined' || !appState) return cb && cb('خطأ');
+            const uid = myUid(); if (!uid) return cb && cb('خطأ');
+            fdb().ref('catalog_offers/' + uid + '/' + fromUid).once('value').then(sn => {
+                const off = sn.val();
+                if (!off) { cb && cb('العرض ده مش موجود (ممكن يكون اتلغى أو اتطبق قبل كده)'); return; }
+                const incomingCats = off.categories || [], incomingSvcs = off.services || [], incomingPrds = off.products || [];
+                const pCat = prodCatId();
+                appState.categories = appState.categories || []; appState.catalog = appState.catalog || []; appState.products = appState.products || [];
+                if (mode === 'replace') {
+                    const keepProdCat = appState.categories.find(c => c.id === pCat);
+                    appState.categories = incomingCats.map(c => ({ ...c }));
+                    if (!appState.categories.some(c => c.id === pCat)) appState.categories.push(keepProdCat || { id: pCat, name: 'منتجات', icon: 'fa-box' });
+                    appState.catalog = incomingSvcs.map(s => ({ ...s }));
+                    appState.products = incomingPrds.map(p => ({ ...p }));
+                } else {
+                    incomingCats.forEach(c => { if (c && c.id && !appState.categories.some(x => x.id === c.id)) appState.categories.push({ ...c }); });
+                    incomingSvcs.forEach(s => {
+                        if (!s || !s.name) return; if (appState.catalog.some(x => x.name === s.name)) return;
+                        let id = s.id || ('s-' + Date.now().toString(36)); while (appState.catalog.some(x => x.id === id)) id = id + '_' + Date.now().toString(36);
+                        appState.catalog.push({ ...s, id });
+                    });
+                    incomingPrds.forEach(p => {
+                        if (!p || !p.name) return; if (appState.products.some(x => x.name === p.name)) return;
+                        let id = p.id || ('prd-' + Date.now().toString(36)); while (appState.products.some(x => x.id === id)) id = id + '_' + Date.now().toString(36);
+                        appState.products.push({ ...p, id });
+                    });
+                }
+                try { if (typeof saveState === 'function') saveState(); } catch (e) { }
+                try { if (typeof renderAll === 'function') renderAll(); } catch (e) { }
+                fdb().ref('catalog_offers/' + uid + '/' + fromUid).remove().catch(() => { });
+                cb && cb(null);
+            }).catch(() => cb && cb('تعذر القراءة'));
+        } catch (e) { cb && cb('خطأ غير متوقع'); }
+    };
+
     // ===================== الواجهة: تاب "🏢 الفروع" في التقارير =====================
     // ملحوظة: فيه esc() تانية في ui.js بتعمل حاجة مختلفة خالص (regex-escape مش HTML-escape)،
     // فعشان ما نتصادمش معاها بنعمل نسخة خاصة بينا هنا.
     function flEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function flFmt(n) { return (Number(n) || 0).toLocaleString('ar-EG'); }
     function flCard(label, val) { return '<div class="bg-darkbg border border-bordergold rounded-xl p-3 text-center"><div class="text-[11px] text-gray-400">' + label + '</div><div class="text-lg font-black text-gold mt-1">' + val + '</div></div>'; }
+    const FL_ST_LABEL = { present: 'حاضر', absent: 'غايب', leave: 'إجازة', none: 'لسه ما سجّلش' };
+    const FL_ST_CLASS = { present: 'bg-emerald-950/60 border-emerald-800 text-emerald-300', absent: 'bg-red-950/60 border-red-900 text-red-300', leave: 'bg-sky-950/60 border-sky-800 text-sky-300', none: 'bg-darkbg border-bordergold text-gray-400' };
+    function flStaffRow(s) {
+        const st = s.status || 'none';
+        const times = (s.checkIn ? ('دخول ' + flEsc(s.checkIn)) : '') + (s.checkOut ? (' — انصراف ' + flEsc(s.checkOut)) : '');
+        return '<div class="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg border ' + (FL_ST_CLASS[st] || FL_ST_CLASS.none) + '">'
+            + '<span class="font-bold">' + flEsc(s.name) + (s.role ? (' <span class="opacity-70">(' + flEsc(s.role) + ')</span>') : '') + '</span>'
+            + '<span class="font-black">' + (FL_ST_LABEL[st] || st) + (times ? (' · ' + times) : '') + '</span></div>';
+    }
     function flReportBody(rep, denied) {
         if (denied) return '<p class="text-amber-300 text-xs">🔒 صاحب الصالون ده قفل المتابعة، مش هتقدر تشوف تقريره تاني.</p>';
         if (!rep) return '<p class="text-gray-500 text-xs">لسه مفيش تقرير وصل من الصالون ده (البرنامج عنده لازم يكون مفتوح مرة على الأقل النهاردة).</p>';
         const ds = (typeof getTodayISO === 'function') ? getTodayISO() : '';
         const old = !!ds && rep.date !== ds;
-        return (old ? '<p class="text-amber-300 text-[11px] mb-2">⚠️ آخر تقرير وصل بتاريخ ' + flEsc(rep.date || '') + ' (مش النهاردة)</p>' : '')
-            + '<div class="grid grid-cols-3 gap-2">' + flCard('الإيراد', flFmt(rep.revenue) + ' ج') + flCard('عدد الفواتير', flFmt(rep.invoiceCount)) + flCard('حاضر/غايب', flFmt(rep.present) + '/' + flFmt(rep.absent)) + '</div>';
+        const staff = Array.isArray(rep.staff) ? rep.staff : null;
+        const services = Array.isArray(rep.services) ? rep.services : null;
+        const products = Array.isArray(rep.products) ? rep.products : null;
+        let html = (old ? '<p class="text-amber-300 text-[11px] mb-2">⚠️ آخر تقرير وصل بتاريخ ' + flEsc(rep.date || '') + ' (مش النهاردة)</p>' : '')
+            + '<div class="grid grid-cols-3 gap-2">' + flCard('الإيراد', flFmt(rep.revenue) + ' ج') + flCard('عدد الفواتير', flFmt(rep.invoiceCount)) + flCard('حاضر/غايب/إجازة', flFmt(rep.present) + '/' + flFmt(rep.absent) + '/' + flFmt(rep.leave)) + '</div>';
+        if (staff && staff.length) {
+            html += '<details class="mt-2.5"><summary class="text-[11px] text-gold font-bold cursor-pointer select-none">👥 الموظفين (' + staff.length + ')</summary><div class="mt-2 space-y-1.5">' + staff.map(flStaffRow).join('') + '</div></details>';
+        }
+        if (services && services.length) {
+            html += '<details class="mt-2"><summary class="text-[11px] text-gold font-bold cursor-pointer select-none">💈 أسعار الخدمات (' + services.length + ')</summary><div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5">'
+                + services.map(s => '<div class="flex items-center justify-between text-[11px] bg-darkbg border border-bordergold rounded-lg px-2 py-1"><span class="text-gray-300">' + flEsc(s.name) + '</span><span class="font-black text-gold">' + flFmt(s.price) + '</span></div>').join('') + '</div></details>';
+        }
+        if (products && products.length) {
+            html += '<details class="mt-2"><summary class="text-[11px] text-gold font-bold cursor-pointer select-none">🧴 المنتجات (' + products.length + ')</summary><div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">'
+                + products.map(p => '<div class="flex items-center justify-between text-[11px] bg-darkbg border border-bordergold rounded-lg px-2 py-1"><span class="text-gray-300">' + flEsc(p.name) + '</span><span class="text-gray-400">متبقي ' + flFmt(p.stockLeft) + ' · اتباع النهاردة ' + flFmt(p.soldToday) + '</span></div>').join('') + '</div></details>';
+        }
+        return html;
     }
     function flRenderFollows(root) {
         window.flListFollows(follows => {
@@ -152,11 +278,47 @@
             });
         });
     }
+    function flRenderCatalogOffers(root) {
+        window.flListCatalogOffers(offers => {
+            const ids = Object.keys(offers || {});
+            const wrap = root.querySelector('#fl-offers-list'); if (!wrap) return;
+            if (!ids.length) { wrap.innerHTML = '<p class="text-gray-500 text-xs">مفيش عروض كتالوج وصلتلك دلوقتي.</p>'; return; }
+            wrap.innerHTML = ids.map(fromUid => {
+                const o = offers[fromUid] || {};
+                const nSvc = Array.isArray(o.services) ? o.services.length : 0, nPrd = Array.isArray(o.products) ? o.products.length : 0;
+                return '<div class="bg-panelbg border border-bordergold rounded-2xl p-3 space-y-2" data-fl-offer="' + fromUid + '">'
+                    + '<div class="text-xs text-gray-300"><b class="text-white">' + flEsc(o.fromName || 'صالون') + '</b> بعتلك <b class="text-gold">' + nSvc + '</b> خدمة و<b class="text-gold">' + nPrd + '</b> منتج</div>'
+                    + '<div class="flex flex-wrap gap-2">'
+                    + '<button class="bg-gold text-black text-[11px] font-black rounded-lg px-2.5 py-1.5" data-fl-apply="replace">استبدال الكل</button>'
+                    + '<button class="border border-bordergold text-gray-200 text-[11px] font-bold rounded-lg px-2.5 py-1.5" data-fl-apply="merge">دمج (إضافة الجديد بس)</button>'
+                    + '<button class="text-red-400 text-[11px] font-bold rounded-lg px-2.5 py-1.5" data-fl-apply="dismiss">تجاهل</button>'
+                    + '</div></div>';
+            }).join('');
+            wrap.querySelectorAll('[data-fl-offer]').forEach(card => {
+                const fromUid = card.dataset.flOffer;
+                card.querySelectorAll('[data-fl-apply]').forEach(b => b.onclick = () => {
+                    const mode = b.dataset.flApply;
+                    if (mode === 'dismiss') {
+                        if (!confirm('تجاهل العرض ده؟')) return;
+                        window.flDismissCatalogOffer(fromUid, err => { if (err) { showToast(err, 'error'); return; } showToast('اتجاهل العرض'); flRenderCatalogOffers(root); });
+                        return;
+                    }
+                    const msg = mode === 'replace' ? 'هيتم مسح كل خدماتك ومنتجاتك الحالية واستبدالها بالكامل باللي واصل. متأكد؟' : 'هيتم إضافة أي خدمة أو منتج جديد بالاسم بس، من غير ما تتلمس أي حاجة عندك. تكمل؟';
+                    if (!confirm(msg)) return;
+                    window.flApplyCatalogOffer(fromUid, mode, err => {
+                        if (err) { showToast(err, 'error'); return; }
+                        showToast(mode === 'replace' ? 'تم استبدال الكتالوج' : 'تم دمج الجديد');
+                        flRenderCatalogOffers(root);
+                    });
+                });
+            });
+        });
+    }
     window.renderFollowedReport = function () {
         const v = document.getElementById('rep-tab-followed'); if (!v) return;
         v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">'
             + '<h2 class="text-base font-black text-white">🔑 كود المتابعة بتاعي</h2>'
-            + '<p class="text-gray-400 text-xs leading-relaxed">ادّي الكود ده لصاحب أي صالون عايز يتابع تقرير اليوم بتاعك (قراءة بس، تقدر تقفلها إمتى ما عايز).</p>'
+            + '<p class="text-gray-400 text-xs leading-relaxed">ادّي الكود ده لصاحب أي صالون عايز يتابع تقرير اليوم بتاعك (قراءة بس، تقدر تقفلها إمتى ما عايز)، أو عايز تبعتله خدماتك ومنتجاتك.</p>'
             + '<div class="flex items-center gap-2"><span id="fl-mycode" class="bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-black tracking-widest" dir="ltr">...</span><button id="fl-copy" class="bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-xs font-bold text-gray-300">نسخ</button><button id="fl-regen" class="bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-xs font-bold text-gray-300">كود جديد</button></div>'
             + '</div>'
             + '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">'
@@ -168,7 +330,16 @@
             + '</div><p id="fl-add-err" class="text-red-400 text-xs"></p>'
             + '</div>'
             + '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3"><h2 class="text-base font-black text-white">📊 الصالونات اللي بتتابعها</h2><div id="fl-follows-list" class="space-y-2"><p class="text-gray-500 text-xs">جاري التحميل...</p></div></div>'
-            + '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3"><h2 class="text-base font-black text-white">👀 مين بيتابعك</h2><div id="fl-followers-list" class="space-y-2"><p class="text-gray-500 text-xs">جاري التحميل...</p></div></div>';
+            + '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3"><h2 class="text-base font-black text-white">👀 مين بيتابعك</h2><div id="fl-followers-list" class="space-y-2"><p class="text-gray-500 text-xs">جاري التحميل...</p></div></div>'
+            + '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">'
+            + '<h2 class="text-base font-black text-white">📦 إرسال الخدمات والمنتجات لصالون تاني</h2>'
+            + '<p class="text-gray-400 text-xs leading-relaxed">اكتب كود صالون تاني (كوده هو بتاعه، تاخده منه زي ما واخد كود المتابعة) وهتبعتله كل خدماتك الظاهرة ومنتجاتك بأسعارها. هو اللي هيختار عنده: يستبدل كتالوجه بالكامل، أو يدمج الجديد بس.</p>'
+            + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">'
+            + '<input id="fl-send-code" dir="ltr" placeholder="كود الصالون المستقبل" class="bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white text-sm">'
+            + '<button id="fl-send-go" class="bg-gold text-black font-black rounded-xl px-3 py-2 text-sm">إرسال</button>'
+            + '</div><p id="fl-send-err" class="text-red-400 text-xs"></p>'
+            + '</div>'
+            + '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3"><h2 class="text-base font-black text-white">📥 عروض وصلتلك</h2><div id="fl-offers-list" class="space-y-2"><p class="text-gray-500 text-xs">جاري التحميل...</p></div></div>';
         window.flEnsureCode(code => { const el = v.querySelector('#fl-mycode'); if (el) el.textContent = code || '—'; });
         const copyBtn = v.querySelector('#fl-copy'); if (copyBtn) copyBtn.onclick = () => { const c = window.flMyCode(); if (c && navigator.clipboard) navigator.clipboard.writeText(c).then(() => showToast('اتنسخ')).catch(() => { }); };
         const regenBtn = v.querySelector('#fl-regen'); if (regenBtn) regenBtn.onclick = () => { if (!confirm('هيتعمل كود جديد والقديم يبطل. لو حد متابعك بالكود القديم هيفضل متابع عادي، بس محدش هيقدر يستخدم الكود القديم تاني. تكمل؟')) return; window.flRegenCode(code => { const el = v.querySelector('#fl-mycode'); if (el) el.textContent = code || '—'; showToast('اتعمل كود جديد'); }); };
@@ -181,6 +352,16 @@
                 showToast('تمت الإضافة'); flRenderFollows(v);
             });
         };
-        flRenderFollows(v); flRenderFollowers(v);
+        const sendGo = v.querySelector('#fl-send-go'); if (sendGo) sendGo.onclick = () => {
+            const code = v.querySelector('#fl-send-code').value, errEl = v.querySelector('#fl-send-err');
+            errEl.textContent = '';
+            if (!confirm('هتبعت كل خدماتك الظاهرة ومنتجاتك بأسعارها للصالون بتاع الكود ده. متأكد؟')) return;
+            window.flSendCatalog(code, err => {
+                if (err) { errEl.textContent = err; return; }
+                v.querySelector('#fl-send-code').value = '';
+                showToast('اتبعت بنجاح');
+            });
+        };
+        flRenderFollows(v); flRenderFollowers(v); flRenderCatalogOffers(v);
     };
 })();

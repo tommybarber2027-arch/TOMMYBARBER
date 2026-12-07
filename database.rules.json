@@ -510,14 +510,50 @@
         "absent": {
           ".validate": "newData.isNumber()"
         },
+        "leave": {
+          ".validate": "newData.isNumber()"
+        },
         "name": {
           ".validate": "newData.isString() && newData.val().length <= 60"
         },
         "_ts": {
           ".validate": true
         },
-        "$other": {
-          ".validate": false
+        "staff": {
+          ".validate": true
+        },
+        "services": {
+          ".validate": true
+        },
+        "products": {
+          ".validate": true
+        }
+      }
+    },
+    "catalog_offers": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && (!newData.exists() || root.child('follow_codes').child(newData.child('code').val()).child('uid').val() === $to)) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "newData.hasChildren(['fromName','sentAt','code'])",
+          "fromName": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "sentAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "code": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "categories": {
+            ".validate": true
+          },
+          "services": {
+            ".validate": true
+          },
+          "products": {
+            ".validate": true
+          }
         }
       }
     },
