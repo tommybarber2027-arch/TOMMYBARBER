@@ -95,8 +95,7 @@
                 let roleLbl = b.role || '';
                 try { if (typeof roleLabel === 'function') roleLbl = roleLabel(b.role) || roleLbl; } catch (e) { }
                 return {
-                    name: b.name || '', role: roleLbl, status: (rec && rec.status) || 'none', checkIn: (rec && rec.checkIn) || null, checkOut: (rec && rec.checkOut) || null,
-                    payType: b.payType || '', baseSalary: Number(b.baseSalary) || 0, commissionPct: Number(b.commissionPct) || 0, skinPct: Number(b.skinPct) || 0
+                    name: b.name || '', role: roleLbl, status: (rec && rec.status) || 'none', checkIn: (rec && rec.checkIn) || null, checkOut: (rec && rec.checkOut) || null
                 };
             });
         } catch (e) { return []; }
@@ -234,22 +233,18 @@
     function flFmt(n) { return (Number(n) || 0).toLocaleString('ar-EG'); }
     function flCard(label, val) { return '<div class="bg-darkbg border border-bordergold rounded-xl p-3 text-center"><div class="text-[11px] text-gray-400">' + label + '</div><div class="text-lg font-black text-gold mt-1">' + val + '</div></div>'; }
     const FL_ST_LABEL = { present: 'حاضر', absent: 'غايب', leave: 'إجازة', none: 'لسه ما سجّلش' };
-    const FL_ST_CLASS = { present: 'bg-emerald-950/60 border-emerald-800 text-emerald-300', absent: 'bg-red-950/60 border-red-900 text-red-300', leave: 'bg-sky-950/60 border-sky-800 text-sky-300', none: 'bg-darkbg border-bordergold text-gray-400' };
-    const FL_PAY_LABEL = { salary: 'راتب ثابت', commission: 'عمولة', rent: 'إيجار كرسي', none: 'بدون' };
-    function flPayLine(s) {
-        const parts = [];
-        if (s.payType === 'salary' || s.payType === 'commission') { if (s.baseSalary) parts.push('راتب ' + flFmt(s.baseSalary)); if (s.commissionPct) parts.push('عمولة ' + s.commissionPct + '%'); }
-        if (s.skinPct) parts.push('بشرة ' + s.skinPct + '%');
-        return parts.length ? parts.join(' · ') : (FL_PAY_LABEL[s.payType] || '');
-    }
+    const FL_ST_ICON = { present: '✅', absent: '❌', leave: '🏖️', none: '⬜' };
+    const FL_ST_TXTCLASS = { present: 'text-emerald-300', absent: 'text-red-300', leave: 'text-sky-300', none: 'text-gray-500' };
     function flStaffRow(s) {
         const st = s.status || 'none';
-        const times = (s.checkIn ? ('دخول ' + flEsc(s.checkIn)) : '') + (s.checkOut ? (' — انصراف ' + flEsc(s.checkOut)) : '');
-        const pay = flPayLine(s);
-        return '<div class="text-[11px] px-2.5 py-1.5 rounded-lg border ' + (FL_ST_CLASS[st] || FL_ST_CLASS.none) + '">'
-            + '<div class="flex items-center justify-between"><span class="font-bold">' + flEsc(s.name) + (s.role ? (' <span class="opacity-70">(' + flEsc(s.role) + ')</span>') : '') + '</span>'
-            + '<span class="font-black">' + (FL_ST_LABEL[st] || st) + (times ? (' · ' + times) : '') + '</span></div>'
-            + (pay ? ('<div class="opacity-70 mt-0.5">' + flEsc(pay) + '</div>') : '') + '</div>';
+        const inT = s.checkIn ? flEsc(s.checkIn) : '—';
+        const outT = s.checkOut ? flEsc(s.checkOut) : '—';
+        return '<tr class="border-b border-bordergold/30 last:border-0">'
+            + '<td class="py-1.5 pr-2"><span class="font-bold text-white text-[11px]">' + flEsc(s.name) + '</span>' + (s.role ? ('<div class="text-[10px] text-gray-500">' + flEsc(s.role) + '</div>') : '') + '</td>'
+            + '<td class="py-1.5 text-center whitespace-nowrap"><span class="' + (FL_ST_TXTCLASS[st] || FL_ST_TXTCLASS.none) + ' font-black text-[11px]">' + (FL_ST_ICON[st] || '⬜') + ' ' + (FL_ST_LABEL[st] || st) + '</span></td>'
+            + '<td class="py-1.5 text-center text-[11px] text-gray-300" dir="ltr">' + inT + '</td>'
+            + '<td class="py-1.5 text-center text-[11px] text-gray-300" dir="ltr">' + outT + '</td>'
+            + '</tr>';
     }
     function flReportBody(rep, denied) {
         if (denied) return '<p class="text-amber-300 text-xs">🔒 صاحب الصالون ده قفل المتابعة، مش هتقدر تشوف تقريره تاني.</p>';
@@ -266,7 +261,10 @@
             html += '<div class="grid grid-cols-2 gap-2 mt-2">' + flCard('فلوس الدرج دلوقتي', flFmt(fin.drawerCash) + ' ج') + flCard('فلوس الخزنة', flFmt(fin.vaultCash) + ' ج') + flCard('مصروفات اليوم', flFmt(fin.expensesToday) + ' ج') + flCard('سلف/مسحوبات اليوم', flFmt(fin.advancesToday) + ' ج') + '</div>';
         }
         if (staff && staff.length) {
-            html += '<details class="mt-2.5"><summary class="text-[11px] text-gold font-bold cursor-pointer select-none">👥 الموظفين (' + staff.length + ')</summary><div class="mt-2 space-y-1.5">' + staff.map(flStaffRow).join('') + '</div></details>';
+            html += '<div class="mt-3"><h3 class="text-[12px] text-gold font-black mb-1.5">👥 حضور وانصراف الموظفين (' + staff.length + ')</h3>'
+                + '<div class="overflow-x-auto"><table class="w-full text-right"><thead><tr class="text-[10px] text-gray-500 border-b border-bordergold/40">'
+                + '<th class="py-1 pr-2 font-bold">الاسم</th><th class="py-1 text-center font-bold">الحالة</th><th class="py-1 text-center font-bold">الدخول</th><th class="py-1 text-center font-bold">الانصراف</th>'
+                + '</tr></thead><tbody>' + staff.map(flStaffRow).join('') + '</tbody></table></div></div>';
         }
         if (services && services.length) {
             html += '<details class="mt-2"><summary class="text-[11px] text-gold font-bold cursor-pointer select-none">💈 أسعار الخدمات (' + services.length + ')</summary><div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5">'

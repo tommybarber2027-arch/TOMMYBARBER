@@ -1,6 +1,7 @@
 // ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
 // ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
 let repTab = 'day';
+let repSearchQ = { staff: '', products: '', services: '' };
 const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners', 'attendance', 'followed'];
 function repPerm(tab) {
     if (tab === 'staff') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
@@ -88,11 +89,22 @@ function renderStaffReportList() {
     }).join('')}
         <p class="text-gray-500 text-[11px] leading-relaxed">الترتيب ده بالمبيعات، وبيتقارن بشهر الحساب السابق عشان تقدر تكافئ اللي حقق أكتر.</p>
       </div>` : '';
-    v.innerHTML = boardHtml + '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(b =>
+    v.innerHTML = boardHtml
+        + `<div class="mb-3"><input type="text" id="rep-staff-search" value="${esc(repSearchQ.staff)}" oninput="repSearchQ.staff=this.value; repRenderStaffGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" /></div>`
+        + '<div id="rep-staff-grid"></div>';
+    repRenderStaffGrid();
+}
+function repRenderStaffGrid() {
+    const grid = document.getElementById('rep-staff-grid'); if (!grid) return;
+    const q = (repSearchQ.staff || '').trim().toLowerCase();
+    const list = (appState.barbers || []).slice()
+        .filter(b => !q || String(b.name || '').toLowerCase().includes(q))
+        .sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
+    grid.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(b =>
         `<button onclick="renderStaffReportDetail('${b.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition ${b.hidden ? 'opacity-50' : ''}">
             <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(b.name)}</b><span class="text-[10px] px-2 py-0.5 rounded-full bg-golddark border border-gold/30 text-gold">${esc(roleLabel(b.role || 'barber'))}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">${b.hidden ? 'مخفي' : 'شغال'}</div>
-        </button>`).join('') || '<div class="text-gray-400 text-xs">لسه مفيش موظفين.</div>') + '</div>';
+        </button>`).join('') || (q ? '<div class="text-gray-400 text-xs">مفيش نتيجة لـ "' + esc(repSearchQ.staff) + '".</div>' : '<div class="text-gray-400 text-xs">لسه مفيش موظفين.</div>')) + '</div>';
 }
 // إجمالي الموظف من أول ما اتسجل لحد شهر الحساب الحالي: بيعيد نفس حساب الرواتب الشهري (calculateStaffPayroll) لكل شهر فيه نشاط فعلي ويجمعهم، عشان مفيش تكرار منطق
 function staffLifetimeStats(b) {
@@ -245,14 +257,23 @@ function productLifetimeStats(id) {
 function renderProductReportList() {
     const v = document.getElementById('rep-tab-products'); if (!v) return;
     if (!repPerm('products')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">المنتجات مش مفعّلة في البرنامج ده.</div>'; return; }
-    const list = (appState.products || []).slice().sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
-    v.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(p => {
+    v.innerHTML = `<div class="mb-3"><input type="text" id="rep-products-search" value="${esc(repSearchQ.products)}" oninput="repSearchQ.products=this.value; repRenderProductsGrid();" placeholder="🔍 ابحث باسم المنتج..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" /></div>`
+        + '<div id="rep-products-grid"></div>';
+    repRenderProductsGrid();
+}
+function repRenderProductsGrid() {
+    const grid = document.getElementById('rep-products-grid'); if (!grid) return;
+    const q = (repSearchQ.products || '').trim().toLowerCase();
+    const list = (appState.products || []).slice()
+        .filter(p => !q || String(p.name || '').toLowerCase().includes(q))
+        .sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
+    grid.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(p => {
         const st = stockOf(p.id);
         return `<button onclick="renderProductReportDetail('${p.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition ${p.hidden ? 'opacity-50' : ''}">
             <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(p.name)}</b><b class="${st <= 0 ? 'text-red-400' : 'text-emerald-400'} text-sm">${st}</b></div>
             <div class="text-[11px] text-gray-400 mt-1">بيع ${fmt(p.price)} ج.م${p.expiry ? ' • صلاحية ' + esc(p.expiry) : ''}</div>
         </button>`;
-    }).join('') || '<div class="text-gray-400 text-xs">لسه مفيش منتجات.</div>') + '</div>';
+    }).join('') || (q ? '<div class="text-gray-400 text-xs">مفيش نتيجة لـ "' + esc(repSearchQ.products) + '".</div>' : '<div class="text-gray-400 text-xs">لسه مفيش منتجات.</div>')) + '</div>';
 }
 function renderProductReportDetail(id) {
     const v = document.getElementById('rep-tab-products'); if (!v) return;
@@ -301,9 +322,21 @@ function serviceLifetimeStats(itemId) {
 }
 function renderServiceReportList() {
     const v = document.getElementById('rep-tab-services'); if (!v) return;
+    v.innerHTML = `<div class="mb-3"><input type="text" id="rep-services-search" value="${esc(repSearchQ.services)}" oninput="repSearchQ.services=this.value; repRenderServicesGrid();" placeholder="🔍 ابحث باسم الخدمة..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" /></div>`
+        + '<div id="rep-services-grid"></div>';
+    repRenderServicesGrid();
+}
+function repRenderServicesGrid() {
+    const grid = document.getElementById('rep-services-grid'); if (!grid) return;
+    const q = (repSearchQ.services || '').trim().toLowerCase();
     const cats = (appState.categories || []).filter(c => c.id !== PROD_CAT);
-    const bySvc = {}; (appState.catalog || []).forEach(s => { if (s.category !== PROD_CAT) (bySvc[s.category] = bySvc[s.category] || []).push(s); });
-    v.innerHTML = cats.filter(c => (bySvc[c.id] || []).length).map(c => `
+    const bySvc = {};
+    (appState.catalog || []).forEach(s => {
+        if (s.category === PROD_CAT) return;
+        if (q && !String(s.name || '').toLowerCase().includes(q)) return;
+        (bySvc[s.category] = bySvc[s.category] || []).push(s);
+    });
+    const html = cats.filter(c => (bySvc[c.id] || []).length).map(c => `
       <div class="bg-panelbg border border-bordergold rounded-2xl p-4">
         <h3 class="text-sm font-black text-gold mb-2">${esc(c.name)}</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -311,7 +344,8 @@ function renderServiceReportList() {
             <div class="flex items-center justify-between"><span class="text-white text-xs font-bold">${esc(s.name)}</span><span class="text-gray-400 text-xs">${fmt(s.price)} ج.م</span></div>
           </button>`).join('')}
         </div>
-      </div>`).join('') || '<div class="text-gray-400 text-xs">لسه مفيش خدمات.</div>';
+      </div>`).join('');
+    grid.innerHTML = html || (q ? '<div class="text-gray-400 text-xs">مفيش نتيجة لـ "' + esc(repSearchQ.services) + '".</div>' : '<div class="text-gray-400 text-xs">لسه مفيش خدمات.</div>');
 }
 function renderServiceReportDetail(itemId) {
     const v = document.getElementById('rep-tab-services'); if (!v) return;
