@@ -102,13 +102,13 @@ function render() {
   $('app').innerHTML = `
     <div class="card">
       <div class="hint">البيانات دي بتوصل لصاحب الصالون بس عشان يراجعها ويعمل لك حساب. متوصلش لحد تاني.</div>
-      <label class="photop" id="photowrap"><span id="photoph">📷</span><input type="file" accept="image/*" id="f-photo" capture="user"><span class="badge">صورتك الشخصية</span></label>
+      <label class="photop" id="photowrap"><span id="photoph">📷</span><input type="file" accept="image/*" id="f-photo"><span class="badge">صورتك الشخصية</span></label>
       <div class="lbl">الاسم بالكامل</div>
       <input class="t" id="f-name" maxlength="60" placeholder="اكتب اسمك">
       <div class="lbl">رقم الموبايل</div>
       <input class="t" id="f-phone" dir="ltr" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx">
-      <label class="up" id="w-front"><div id="prev-front"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الوش</div><div class="hh">اضغط هنا وارفع صورة واضحة</div></div><input type="file" accept="image/*" id="f-front" capture="environment"></label>
-      <label class="up" id="w-back"><div id="prev-back"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الضهر</div><div class="hh">اضغط هنا وارفع صورة واضحة</div></div><input type="file" accept="image/*" id="f-back" capture="environment"></label>
+      <label class="up" id="w-front"><div id="prev-front"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الوش</div><div class="hh">اضغط هنا وصوّر أو اختار صورة من الجهاز</div></div><input type="file" accept="image/*" id="f-front"></label>
+      <label class="up" id="w-back"><div id="prev-back"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الضهر</div><div class="hh">اضغط هنا وصوّر أو اختار صورة من الجهاز</div></div><input type="file" accept="image/*" id="f-back"></label>
       <div class="err" id="er"></div>
       <button class="btn" id="go">إرسال الطلب</button>
     </div>`;
