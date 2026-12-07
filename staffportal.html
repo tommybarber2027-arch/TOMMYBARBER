@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>بوابة الموظف</title>
+<meta name="theme-color" content="#0B0A08">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0907;--bg2:#12100c;--panel:#15120d;--line:#2b2417;--line2:#3d3220;--gold:#D9B44A;--gold2:#a8842a;--txt:#f5eedd;--mut:#a39878;--ok:#34d399;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -150px,#2a2110 0,var(--bg) 70%) no-repeat,var(--bg);color:var(--txt);font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.55;padding:0 16px 60px;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto}
+header{text-align:center;padding:26px 0 10px}
+header img{width:76px;height:auto;filter:drop-shadow(0 6px 18px rgba(217,180,74,.25))}
+h1{margin:8px 0 0;font-size:19px;font-weight:900;color:var(--gold)}
+.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lbl{font-size:12.5px;color:var(--mut);margin:0 0 6px;font-weight:700}
+input.t{width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;color:var(--txt);font-size:16px;font-family:inherit;margin-bottom:14px}
+input.t:focus{outline:none;border-color:var(--gold)}
+.btn{border:0;border-radius:14px;padding:15px 26px;background:linear-gradient(180deg,#ecc958,#b8921f);color:#000;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit;width:100%}
+.btn.ghost{background:transparent;border:1.5px solid var(--line2);color:var(--txt)}
+.btn.danger{background:transparent;border:1.5px solid #7a2b2b;color:var(--bad)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn+.btn{margin-top:10px}
+.row2{display:flex;gap:10px}
+.row2>.btn{margin-top:0}
+.err{color:var(--bad);font-size:13px;margin:0 0 10px;text-align:center}
+.ok{color:var(--ok);font-size:13px;margin:0 0 10px;text-align:center}
+.mut{color:var(--mut);font-size:12px;text-align:center}
+.link{color:var(--gold);font-size:12.5px;text-align:center;display:block;margin-top:-4px;margin-bottom:10px;cursor:pointer}
+.msg{text-align:center;padding:30px 10px}
+.msg .big{font-size:52px}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.stat:last-child{border-bottom:0}
+.stat b{color:var(--gold)}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:900;font-size:12.5px}
+.pill.present{background:rgba(52,211,153,.15);color:var(--ok);border:1px solid rgba(52,211,153,.4)}
+.pill.absent{background:rgba(248,113,113,.15);color:var(--bad);border:1px solid rgba(248,113,113,.4)}
+.pill.pending{background:rgba(251,191,36,.15);color:var(--warn);border:1px solid rgba(251,191,36,.4)}
+.pill.none{background:rgba(163,152,120,.15);color:var(--mut);border:1px solid var(--line2)}
+.updated{color:var(--mut);font-size:11px;text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="logo-gold.webp" alt=""><h1>بوابة الموظف</h1><div class="sub" id="ss">حضورك وانصرافك وحسابك</div></header>
+<div id="app"><div class="msg mut">جاري التحميل...</div></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+const firebaseConfig = {
+apiKey: "AIzaSyD3NFgHKlVKJbZ4_tBaYQbreDOTdK6QI3I",
+authDomain: "tommy-barber.firebaseapp.com",
+databaseURL: "https://tommy-barber-default-rtdb.firebaseio.com",
+projectId: "tommy-barber",
+storageBucket: "tommy-barber.firebasestorage.app",
+messagingSenderId: "401586383604",
+appId: "1:401586383604:web:f3da40e6960cbe86c44ca1",
+measurementId: "G-MQCJCNVDJQ"
+};
+// بتاخد اسم مستقل عشان ما تلمسش أي جلسة دخول تانية مفتوحة على نفس المتصفح (لو الموظف فتح الصفحة دي من نفس تابلت الصالون)
+const portalApp = firebase.initializeApp(firebaseConfig, 'staffportal');
+const db = portalApp.database();
+const auth = portalApp.auth();
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SPEC = { floor: 'أرضية', assistant: 'مساعد', barber: 'حلاق (مصفف شعر)', cashier: 'كاشير', manager: 'مدير', buffet: 'عامل بوفيه', cleaner: 'عامل نظافة', accountant: 'محاسب' };
+let myLookup = null, portalOff = null;
+function money(n) { return (Number(n) || 0).toLocaleString('ar-EG') + ' ج'; }
+function fmtDur(min) { min = Math.max(0, Math.round(Number(min) || 0)); const h = Math.floor(min / 60), m = min % 60; return h ? (h + ' س ' + (m ? m + ' د' : '')) : (m + ' د'); }
+
+auth.onAuthStateChanged(u => { if (u) startPortal(u); else renderLogin(); });
+
+function renderLogin(err) {
+  if (portalOff) { try { portalOff(); } catch (e) { } portalOff = null; }
+  $('app').innerHTML = `
+    <div class="card">
+      <div class="err" id="er">${err ? esc(err) : ''}</div>
+      <div class="ok" id="ok"></div>
+      <div class="lbl">الإيميل</div>
+      <input class="t" id="f-email" dir="ltr" type="email" inputmode="email" placeholder="your@email.com">
+      <div class="lbl">كلمة المرور</div>
+      <input class="t" id="f-pass" dir="ltr" type="password" placeholder="كلمة المرور">
+      <span class="link" id="forgot">نسيت كلمة المرور؟</span>
+      <button class="btn" id="go">دخول</button>
+    </div>`;
+  $('go').onclick = doLogin;
+  $('forgot').onclick = doForgot;
+}
+
+function doLogin() {
+  const email = $('f-email').value.trim().toLowerCase(), pass = $('f-pass').value, go = $('go'), er = $('er');
+  er.textContent = '';
+  if (!email || !pass) { er.textContent = 'اكتب الإيميل وكلمة المرور'; return; }
+  go.disabled = true; go.textContent = 'جاري الدخول...';
+  auth.signInWithEmailAndPassword(email, pass).catch(e => {
+    go.disabled = false; go.textContent = 'دخول';
+    const bad = /auth\/(invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login-credentials)/.test(e.code || '');
+    er.textContent = bad ? 'الإيميل أو كلمة المرور غلط' : 'تعذر الاتصال. جرّب تاني';
+  });
+}
+
+function doForgot() {
+  const email = $('f-email').value.trim().toLowerCase();
+  if (!email) { $('er').textContent = 'اكتب إيميلك الأول وبعدين دوس نسيت'; return; }
+  auth.sendPasswordResetEmail(email).then(() => { $('er').textContent = ''; $('ok').textContent = 'اتبعتلك رابط على إيميلك لتغيير كلمة المرور'; }).catch(() => { $('ok').textContent = ''; $('er').textContent = 'تعذر إرسال الرابط. اتأكد من الإيميل'; });
+}
+
+function startPortal(u) {
+  $('app').innerHTML = '<div class="msg mut">جاري تحميل بياناتك...</div>';
+  db.ref('staff_portal_lookup_s/' + u.uid).once('value').then(snap => {
+    const look = snap.val();
+    if (!look || !look.salonUid || !look.barberId) {
+      $('app').innerHTML = '<div class="card msg"><div class="big">⏳</div><p>حسابك لسه ما اتربطش بصالون. لو لسه مقدّمش طلب تسجيل، استخدم رابط التسجيل اللي صاحب الصالون بعتهولك. لو قدّمت طلب خلاص، يبقى لسه ما تمتش الموافقة عليه.</p><button class="btn ghost" id="lo" style="margin-top:14px">خروج</button></div>';
+      $('lo').onclick = () => auth.signOut();
+      return;
+    }
+    myLookup = look;
+    if (portalOff) { try { portalOff(); } catch (e) { } portalOff = null; }
+    const ref = db.ref('staff_portal_s/' + look.salonUid + '/' + look.barberId);
+    const fn = snap2 => renderPortal(snap2.val() || {});
+    ref.on('value', fn, () => { });
+    portalOff = () => ref.off('value', fn);
+  }).catch(() => { $('app').innerHTML = '<div class="card msg"><div class="big">⚠️</div><p>حصلت مشكلة في تحميل بياناتك. اتأكد من النت وحدّث الصفحة</p></div>'; });
+}
+
+function selfReqOf(data) { return (data && data.selfReq) || null; }
+
+function renderPortal(data) {
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const att = data.att || {}, pay = data.pay || {}, req = selfReqOf(data);
+  const sameDay = att.date === todayISO;
+  const st = sameDay ? att.st : null;
+  const pillTxt = req ? 'في انتظار تأكيد صاحب الصالون' : (st === 'present' ? 'حاضر' : st === 'absent' ? 'غايب' : 'لسه معلّمش حضور');
+  const pillCls = req ? 'pending' : (st === 'present' ? 'present' : st === 'absent' ? 'absent' : 'none');
+  const canCheckIn = !req && st !== 'present';
+  const canCheckOut = !req && st === 'present' && !att.out;
+  const canAbsent = !req && st !== 'present';
+  $('app').innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><b style="color:var(--txt);font-size:15px">${esc(data.name || '')}</b>${data.specialty ? `<div class="mut" style="text-align:right">${esc(SPEC[data.specialty] || data.specialty)}</div>` : ''}</div>
+        <span class="pill ${pillCls}">${pillTxt}</span>
+      </div>
+      ${req ? '<div class="mut" style="margin-bottom:10px">بعتّلك الطلب وصاحب الصالون هيراجعه ويأكّده قريب.</div>' : ''}
+      <div class="row2">
+        ${canCheckIn ? `<button class="btn" id="b-in">سجّل حضور</button>` : ''}
+        ${canCheckOut ? `<button class="btn ghost" id="b-out">سجّل انصراف</button>` : ''}
+      </div>
+      ${canAbsent ? `<button class="btn danger" id="b-ab">هغيب النهارده</button>` : ''}
+    </div>
+    <div class="card">
+      <div class="lbl" style="margin-bottom:10px">حسابك</div>
+      <div class="stat"><span>قبضك/نسبتك اليوم</span><b>${money(pay.todayComm)}</b></div>
+      <div class="stat"><span>اشتغلت كام ساعة النهارده</span><b>${fmtDur(pay.todayWorkedMin)}</b></div>
+      <div class="stat"><span>قبضك الشهر ده</span><b>${money(pay.totalComm)}</b></div>
+      <div class="stat"><span>أيام حضور / غياب</span><b>${Number(pay.presentDays) || 0} / ${Number(pay.absentDays) || 0}</b></div>
+      <div class="stat"><span>السلف المصروفة الشهر ده</span><b>${money(pay.advancesTotal)}</b></div>
+      <div class="stat"><span>صافي المستحق</span><b>${money(pay.netPayable)}</b></div>
+      <div class="updated">${data.updatedAt ? 'آخر تحديث: ' + new Date(data.updatedAt).toLocaleString('ar-EG') : ''}</div>
+    </div>
+    <button class="btn ghost" id="lo">خروج</button>`;
+  const b = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+  b('b-in', () => sendReq('in'));
+  b('b-out', () => sendReq('out'));
+  b('b-ab', () => sendReq('absent'));
+  b('lo', () => auth.signOut());
+}
+
+function sendReq(kind) {
+  if (!myLookup) return;
+  db.ref('staff_portal_s/' + myLookup.salonUid + '/' + myLookup.barberId + '/selfReq').set({ kind, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => { alert('حصلت مشكلة، جرّب تاني'); });
+}
+</script>
+</body>
+</html>

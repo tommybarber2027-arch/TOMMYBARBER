@@ -57,6 +57,15 @@
                 appState.advances = (appState.advances || []).filter(a => a.staffId !== id);
                 Object.values(appState.attendanceRecords || {}).forEach(day => { if (day) delete day[id]; });
                 delete drafts[id]; if (selectedBarberId === id) { selectedBarberId = appState.barbers.find(isPerf)?.id || null; currentDraft = drafts[posKey()] || newDraft(); drafts[posKey()] = currentDraft; loadFields(); }
+                // حذف صور بطاقته المحفوظة وحساب بوابة الموظف المربوط بيه (لو عنده)، عشان ميفضلش حساب يتيم شغال من غير موظف
+                try {
+                    const uid = (typeof stUid === 'function') ? stUid() : null;
+                    if (uid && typeof db !== 'undefined' && db) {
+                        db.ref('staff_ids_s/' + uid + '/' + id).remove().catch(() => { });
+                        if (b.employeeUid) { db.ref('staff_portal_lookup_s/' + b.employeeUid).remove().catch(() => { }); }
+                        db.ref('staff_portal_s/' + uid + '/' + id).remove().catch(() => { });
+                    }
+                } catch (e) { }
                 logAudit(`حذف الموظف: ${b.name}`);
                 saveState(); closeModal('barber-modal'); renderAll(); showToast('تم حذف الموظف');
             }, 'احذف');

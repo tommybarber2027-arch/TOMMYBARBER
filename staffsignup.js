@@ -2,6 +2,8 @@
 // الموظف الجديد بيفتح الرابط من موبايله، يكتب اسمه ويرفع صورته وبطاقته (وش وضهر)، والطلب بيوصل هنا في تبويب "الفريق" للمراجعة والاعتماد.
 // صور البطاقة بتتخزن مؤقتاً في staff_signups_s لحد ما تعتمد الطلب، وبعدين بتتنقل لمسار staff_ids_s/<uid الصالون>/<id الموظف> — ده مسار منفصل تماماً عن الـ JSON الكبير بتاع الصالون، محصور القراءة والكتابة عليك إنت بس (صاحب الحساب)، ومش بيتزامن مع أي متابع أو صالون تاني ولا بيظهر في أي صفحة عامة. صور البطاقة لا تتحمّل على أي جهاز إلا لما حد يدوس يشوفها بنفسه.
 let stListening = false, stPending = null, stData = {};
+const ST_SPECIALTIES = { floor: 'أرضية', assistant: 'مساعد', barber: 'حلاق (مصفف شعر)', cashier: 'كاشير', manager: 'مدير', buffet: 'عامل بوفيه', cleaner: 'عامل نظافة', accountant: 'محاسب' };
+const stSpecialtyLabel = k => ST_SPECIALTIES[k] || (k || '');
 function stUid() { try { const u = firebase.auth().currentUser; return (u && u.uid) || null; } catch (e) { return null; } }
 function stSid() { return stUid() || ''; }
 function stPath() { const s = stSid(); return s ? 'staff_signups_s/' + s : ''; }
@@ -35,7 +37,7 @@ function stReject(key) {
 }
 function stApprove(key) {
     const r = (stData || {})[key]; if (!r) return;
-    stPending = { key: key, photo: r.photo || '', idFront: r.idFront || '', idBack: r.idBack || '' };
+    stPending = { key: key, photo: r.photo || '', idFront: r.idFront || '', idBack: r.idBack || '', employeeUid: r.employeeUid || '', specialty: r.specialty || '' };
     openBarberModal(null);
     setTimeout(() => {
         const n = document.getElementById('edit-barber-name'); if (n) n.value = r.name || '';
@@ -94,7 +96,7 @@ function stRender() {
         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs">
           <div class="flex items-center gap-3">
             ${r.photo ? `<img src="${r.photo}" onclick="stViewPhoto('${k}','photo')" style="width:52px;height:52px;border-radius:14px;object-fit:cover;cursor:pointer" class="border border-bordergold shrink-0">` : '<div style="width:52px;height:52px;border-radius:14px" class="bg-darkbg border border-bordergold shrink-0"></div>'}
-            <div class="flex-1"><b class="text-white text-sm">${esc(r.name || '؟')}</b>${r.phone ? `<div class="text-gray-400 font-mono" dir="ltr">${esc(r.phone)}</div>` : ''}</div>
+            <div class="flex-1"><b class="text-white text-sm">${esc(r.name || '؟')}</b>${r.phone ? `<div class="text-gray-400 font-mono" dir="ltr">${esc(r.phone)}</div>` : ''}${r.specialty ? `<div class="text-gray-400">${esc(stSpecialtyLabel(r.specialty))}</div>` : ''}${r.email ? `<div class="text-gray-500 font-mono text-[10px]" dir="ltr">${esc(r.email)}</div>` : ''}</div>
           </div>
           <div class="flex gap-2">
             ${r.idFront ? `<button onclick="stViewPhoto('${k}','front')" class="flex-1 py-2 rounded-xl bg-darkbg border border-bordergold text-gray-200 font-bold">البطاقة - وش</button>` : ''}
@@ -113,7 +115,7 @@ function stRender() {
     box.innerHTML = html;
     try { stQrShow(); } catch (e) { }
 }
-// ---------- لما تعتمد طلب: بيحفظ صورة الموظف العادية على بياناته (زي أي صورة موظف)، وصور البطاقة في مسار منفصل تماماً (staff_ids_s) محصور على حسابك بس ومش بيتزامن مع الـ JSON الكبير بتاع الصالون ولا بيتبعت لأي متابع أو صفحة عامة. بنسجل ربط بين الطلب والموظف فور إنشاءه (علشان لو حفظ صور البطاقة فشل، نقدر نكمله من غير ما نعمل موظف جديد تاني بالغلط)، وبنمسح الطلب بس بعد ما تتأكد إن صور البطاقة اتحفظت فعلاً. ----------
+// ---------- لما تعتمد طلب: بيحفظ صورة الموظف العادية على بياناته (زي أي صورة موظف)، وصور البطاقة في مسار منفصل تماماً (staff_ids_s) محصور على حسابك بس ومش بيتزامن مع الـ JSON الكبير بتاع الصالون ولا بيتبعت لأي متابع أو صفحة عامة. بنسجل ربط بين الطلب والموظف فور إنشاءه (علشان لو حفظ صور البطاقة فشل، نقدر نكمله من غير ما نعمل موظف جديد تاني بالغلط)، وبنمسح الطلب بس بعد ما تتأكد إن صور البطاقة اتحفظت فعلاً. كمان بيتعمل للموظف حساب دخول تلقائي (موجود في staffself.js) عشان يقدر يسجل حضوره وانصرافه ويشوف قبضه وسلفه. ----------
 // ملحوظة: Firebase Storage محتاج خطة Blaze مدفوعة مش مفعّلة على المشروع دلوقتي، فاستخدمنا مسار منفصل في قاعدة البيانات نفسها بدل Storage.
 (function () {
     const orig = window.saveBarber; if (typeof orig !== 'function') return;
@@ -126,7 +128,9 @@ function stRender() {
             if (nb) {
                 stPending = null;
                 if (pend.photo && !nb.photo) { nb.photo = pend.photo; }
+                if (pend.specialty && !nb.specialty) { nb.specialty = pend.specialty; }
                 const links = stLinks(); links[pend.key] = nb.id; saveState();
+                try { if (typeof spLinkEmployee === 'function') spLinkEmployee(nb, pend.employeeUid, pend.specialty); } catch (e) { }
                 const uid = stUid(), p = stPath();
                 if (uid && db && (pend.idFront || pend.idBack)) {
                     const rec = { at: Date.now() }; if (pend.idFront) rec.front = pend.idFront; if (pend.idBack) rec.back = pend.idBack;

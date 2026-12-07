@@ -299,7 +299,7 @@
             try { sanitizeDeep(appState); } catch (e) { }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); }
             catch (e) { if (!quotaWarned) { quotaWarned = true; try { showToast('مساحة التخزين على الجهاز ممتلئة! صغّر الصور أو اعمل نسخة احتياطية', 'error'); } catch (x) { } } }
-            if (real) { setDirty(true); pushCloud(); if (cloudRef && cloudSynced) { try { bpSchedule(); } catch (e) { } try { if (typeof shSchedule === 'function') shSchedule(); } catch (e) { } } setSyncUi(); }
+            if (real) { setDirty(true); pushCloud(); if (cloudRef && cloudSynced) { try { bpSchedule(); } catch (e) { } try { if (typeof shSchedule === 'function') shSchedule(); } catch (e) { } try { if (typeof spSchedule === 'function') spSchedule(); } catch (e) { } } setSyncUi(); }
             try { if (usbFileHandle) writeToUsbFile(); } catch (e) { }
         }
 
@@ -387,12 +387,25 @@
             if (typeof firebase === 'undefined' || !firebase.auth) { gateRender('form', 'مفيش اتصال بالنت دلوقتي. اتأكد من النت وجرّب تاني.'); loadFirebase(); return; }
             gateBusy = true; gateRender('check');
             try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); } catch (x) { }
-            firebase.auth().signInWithEmailAndPassword(e, p).then(() => {
-                // جهاز عمره ما اتربط (أو كان على حساب تاني): بياناته تجريبية أو قديمة، فبنمسحها ونسحب بيانات الصالون من السحابة
-                const prev = String(localStorage.getItem('tb_sync_email') || '').toLowerCase();
-                if (!prev || prev !== e) { try { localStorage.removeItem('tb_pulled'); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
-                try { localStorage.setItem('tb_sync_email', e); localStorage.removeItem('tb_sync_pass'); localStorage.setItem('tb_first_login', String(Date.now())); } catch (x) { }
-                setTimeout(() => location.reload(), 150);
+            firebase.auth().signInWithEmailAndPassword(e, p).then(cred => {
+                const finishLink = () => {
+                    // جهاز عمره ما اتربط (أو كان على حساب تاني): بياناته تجريبية أو قديمة، فبنمسحها ونسحب بيانات الصالون من السحابة
+                    const prev = String(localStorage.getItem('tb_sync_email') || '').toLowerCase();
+                    if (!prev || prev !== e) { try { localStorage.removeItem('tb_pulled'); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LS_DIRTY); localStorage.removeItem(LS_BASE); } catch (x) { } }
+                    try { localStorage.setItem('tb_sync_email', e); localStorage.removeItem('tb_sync_pass'); localStorage.setItem('tb_first_login', String(Date.now())); } catch (x) { }
+                    setTimeout(() => location.reload(), 150);
+                };
+                // الحساب ده ممكن يكون حساب بوابة موظف (إيميل/باسورد اتسجل وقت التقديم) مش حساب صالون خالص - منمنعه يربط الجهاز أو يلمس بيانات صالون
+                const u = cred && cred.user;
+                if (u && u.uid) {
+                    try {
+                        const dbx = firebase.database();
+                        dbx.ref('staff_portal_lookup_s/' + u.uid).once('value').then(snap => {
+                            if (snap.exists()) { try { firebase.auth().signOut(); } catch (x) { } gateBusy = false; gateRender('form', 'ده حساب موظف، مش حساب صالون. استخدم رابط بوابة الموظف اللي صاحب الصالون بعتهولك بدل ده'); return; }
+                            finishLink();
+                        }).catch(() => finishLink());
+                    } catch (x) { finishLink(); }
+                } else finishLink();
             }, err => { gateBusy = false; gateAuthFail(err); });
         }
         function gateAuthFail(err) {
@@ -473,7 +486,7 @@
             };
             cloudRef.on('value', (snap) => {
                 const remote = snap.val(), first = !cloudSynced; cloudSynced = true; cloudOnline = true; setSyncUi(); if (cloudAuthed) { try { localStorage.setItem('tb_linked_ok', '1'); } catch (x) { } gateHide(); }
-                if (first) setTimeout(() => { try { bpListen(); bpPublish(); bpBadge(); } catch (e) { } try { if (typeof stListen === 'function') stListen(); } catch (e) { } try { if (typeof shListen === 'function') { shListen(); shPublish(); } } catch (e) { } }, 1500);
+                if (first) setTimeout(() => { try { bpListen(); bpPublish(); bpBadge(); } catch (e) { } try { if (typeof stListen === 'function') stListen(); } catch (e) { } try { if (typeof shListen === 'function') { shListen(); shPublish(); } } catch (e) { } try { if (typeof spListen === 'function') { spListen(); spPublish(true); } } catch (e) { } }, 1500);
                 if (!remote) { if (cloudNode !== CLOUD_NODE) { showToast('بيانات الصالون مش موجودة على السحابة', 'error'); return; } if (migTried) { if (!startedVirgin || first) saveState(); return; } migTried = true; migrateOld(first, 0); return; }
                 onRemote(remote, first);
             }, () => { cloudSynced = false; setSyncUi(); try { localStorage.removeItem('tb_linked_ok'); } catch (x) { } gateOn = true; gateRender('form', 'سجّل دخول تاني بالإيميل وكلمة المرور'); if (currentUser) showToast('السحابة طالبة تسجيل دخول تاني بإيميل الصالون. شغلك محفوظ على الجهاز، اعمل خروج وادخل بالإيميل', 'error'); });   // الجلسة مرفوضة (باسورد اتغيّر أو حساب اتقفل): نطلب الدخول تاني

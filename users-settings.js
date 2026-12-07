@@ -1,6 +1,6 @@
         // 6. USERS & 7. SETTINGS
         function renderUsersManage() {
-            document.getElementById('users-manage-grid').innerHTML = appState.users.filter(u => isMaster(currentUser) || !isMaster(u)).map(u => `
+            document.getElementById('users-manage-grid').innerHTML = appState.users.filter(u => (isMaster(currentUser) || !isMaster(u))).map(u => `
                 <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs">
                     <div class="flex justify-between items-center">
                         <h4 class="font-black text-white text-sm">${u.displayName}</h4>
