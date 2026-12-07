@@ -73,6 +73,10 @@ const SPEC = { floor: 'أرضية', assistant: 'مساعد', barber: 'حلاق (
 let myLookup = null, portalOff = null;
 function money(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م'; }
 function fmtWhen(ts) { if (!ts) return ''; const d = new Date(ts); return d.toLocaleDateString('en-GB') + ' - ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+// لازم نفس منطق getTodayISO في core.js بالظبط (يوم الشغل بيتغيّر الساعة 5 الفجر مش نص الليل، عشان الصالونات اللي بتفضل شغالة بعد نص الليل)
+const BIZ_SHIFT = 5 * 3600000;
+function localISO(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0]; }
+function getTodayISO() { return localISO(new Date(Date.now() - BIZ_SHIFT)); }
 function fmtDur(min) { min = Math.max(0, Math.round(Number(min) || 0)); const h = Math.floor(min / 60), m = min % 60; return h ? (h + ' س ' + (m ? m + ' د' : '')) : (m + ' د'); }
 
 auth.onAuthStateChanged(u => { if (u) startPortal(u); else renderLogin(); });
@@ -133,7 +137,7 @@ function startPortal(u) {
 function selfReqOf(data) { return (data && data.selfReq) || null; }
 
 function renderPortal(data) {
-  const todayISO = new Date().toISOString().slice(0, 10);
+  const todayISO = getTodayISO();
   const att = data.att || {}, pay = data.pay || {}, req = selfReqOf(data);
   const sameDay = att.date === todayISO;
   const st = sameDay ? att.st : null;
