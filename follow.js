@@ -59,7 +59,10 @@
             const at = Date.now(), up = {};
             up['follows/' + uid + '/' + d.uid] = { name: label, addedAt: at }; // الاسم اللي أنا سميته بيه عندي
             up['followers/' + d.uid + '/' + uid] = { code: code, name: myName || label, addedAt: at }; // اسم صالوني الحقيقي، عشان صاحب الصالون التاني يعرف مين بيتابعه فعلاً
-            fdb().ref().update(up).then(() => cb && cb(null)).catch(() => cb && cb('الكود ده قديم أو مش صحيح'));
+            fdb().ref().update(up).then(() => cb && cb(null)).catch(err => {
+                try { console.error('[follow] flFollowByCode update failed', { code: err && err.code, message: err && err.message, up }); } catch (e) { }
+                cb && cb('الكود ده قديم أو مش صحيح' + ((err && err.code) ? (' (' + err.code + ')') : ''));
+            });
         }).catch(() => cb && cb('تعذر الاتصال بالسحابة'));
     };
     // إلغاء المتابعة من ناحيتي (بيشيل الاتنين: قايمتي وصلاحية القراءة عنده)
