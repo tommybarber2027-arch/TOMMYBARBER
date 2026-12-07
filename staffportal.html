@@ -71,7 +71,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SPEC = { floor: 'أرضية', assistant: 'مساعد', barber: 'حلاق (مصفف شعر)', cashier: 'كاشير', manager: 'مدير', buffet: 'عامل بوفيه', cleaner: 'عامل نظافة', accountant: 'محاسب' };
 let myLookup = null, portalOff = null;
-function money(n) { return (Number(n) || 0).toLocaleString('ar-EG') + ' ج'; }
+function money(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م'; }
+function fmtWhen(ts) { if (!ts) return ''; const d = new Date(ts); return d.toLocaleDateString('en-GB') + ' - ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
 function fmtDur(min) { min = Math.max(0, Math.round(Number(min) || 0)); const h = Math.floor(min / 60), m = min % 60; return h ? (h + ' س ' + (m ? m + ' د' : '')) : (m + ' د'); }
 
 auth.onAuthStateChanged(u => { if (u) startPortal(u); else renderLogin(); });
@@ -136,7 +137,7 @@ function renderPortal(data) {
   const att = data.att || {}, pay = data.pay || {}, req = selfReqOf(data);
   const sameDay = att.date === todayISO;
   const st = sameDay ? att.st : null;
-  const pillTxt = req ? 'في انتظار تأكيد صاحب الصالون' : (st === 'present' ? 'حاضر' : st === 'absent' ? 'غايب' : 'لسه معلّمش حضور');
+  const pillTxt = req ? '⏳ في انتظار تأكيد صاحب الصالون' : (st === 'present' ? '✅ حاضر النهارده' : st === 'absent' ? '❌ غايب النهارده' : '— لسه معلّمش حضور');
   const pillCls = req ? 'pending' : (st === 'present' ? 'present' : st === 'absent' ? 'absent' : 'none');
   const canCheckIn = !req && st !== 'present';
   const canCheckOut = !req && st === 'present' && !att.out;
@@ -162,7 +163,7 @@ function renderPortal(data) {
       <div class="stat"><span>أيام حضور / غياب</span><b>${Number(pay.presentDays) || 0} / ${Number(pay.absentDays) || 0}</b></div>
       <div class="stat"><span>السلف المصروفة الشهر ده</span><b>${money(pay.advancesTotal)}</b></div>
       <div class="stat"><span>صافي المستحق</span><b>${money(pay.netPayable)}</b></div>
-      <div class="updated">${data.updatedAt ? 'آخر تحديث: ' + new Date(data.updatedAt).toLocaleString('ar-EG') : ''}</div>
+      <div class="updated">${data.updatedAt ? 'آخر تحديث: ' + fmtWhen(data.updatedAt) : ''}</div>
     </div>
     <button class="btn ghost" id="lo">خروج</button>`;
   const b = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };

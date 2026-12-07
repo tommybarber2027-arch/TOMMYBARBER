@@ -145,16 +145,9 @@ async function submit() {
   const er = $('er'), go = $('go'); er.textContent = '';
   const name = $('f-name').value.trim(), phone = $('f-phone').value.replace(/\D/g, '');
   const email = $('f-email').value.trim().toLowerCase(), pass = $('f-pass').value, specialty = $('f-spec').value;
-  const qaBypass = location.search.indexOf('qatest=letmein7731') !== -1;
   if (name.length < 2) { er.textContent = 'اكتب اسمك'; return; }
-  if (!qaBypass) {
-    if (!pics.photo) { er.textContent = 'ارفع صورتك الشخصية'; return; }
-    if (!pics.idFront || !pics.idBack) { er.textContent = 'ارفع صورة البطاقة وش وضهر'; return; }
-  } else {
-    if (!pics.photo) pics.photo = '';
-    if (!pics.idFront) pics.idFront = '';
-    if (!pics.idBack) pics.idBack = '';
-  }
+  if (!pics.photo) { er.textContent = 'ارفع صورتك الشخصية'; return; }
+  if (!pics.idFront || !pics.idBack) { er.textContent = 'ارفع صورة البطاقة وش وضهر'; return; }
   if (!/^01[0-9]{9}$/.test(phone)) { er.textContent = 'اكتب رقم موبايل صحيح مكوّن من 11 رقم يبدأ بـ 01'; return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { er.textContent = 'اكتب إيميل صحيح'; return; }
   if (pass.length < 6) { er.textContent = 'كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل'; return; }
@@ -182,7 +175,7 @@ async function submit() {
     return;
   }
   try { const k = 'ap_' + new Date().toISOString().slice(0, 10); localStorage.setItem(k, String(cnt + 1)); } catch (e) { }
-  $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصل طلبك</h2><p>' + esc(name) + '، بياناتك وصلت لصاحب الصالون وهيراجعها ويعمل لك حساب قريب. بعد ما يوافق عليك، تقدر تدخل بوابة الموظف بنفس الإيميل وكلمة المرور دول.</p><a href="staffportal.html" style="display:inline-block;margin-top:14px;color:var(--gold);font-weight:700;text-decoration:underline">ادخل بوابة الموظف من هنا</a></div>';
+  $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصل طلبك</h2><p>' + esc(name) + '، بياناتك وصلت لصاحب الصالون وهيراجعها ويعمل لك حساب قريب. بعد ما يوافق عليك، تقدر تدخل بوابة الموظف بنفس الإيميل وكلمة المرور دول.</p><a href="staffportal.html" style="display:inline-block;margin-top:14px;color:var(--gold);font-weight:700;text-decoration:underline">دخول الموظفين</a></div>';
 }
 </script>
 </body>
