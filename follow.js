@@ -12,7 +12,11 @@
         } catch (e) { for (let i = 0; i < len; i++) s += ALPHA[Math.floor(Math.random() * ALPHA.length)]; }
         return s;
     }
-    function myUid() { try { return (typeof window.getSalonUid === 'function') ? window.getSalonUid() : null; } catch (e) { return null; } }
+    // ملحوظة مهمة: ما بنستخدمش window.getSalonUid() هنا، لأنها بترجع null لحساب فادي الأساسي (salon@tommy.com)
+    // اللي بيتزامن على مسار قديم مشترك (tommy_barber_v8) مش على مسار salons/<uid> الخاص بكل صالون جديد.
+    // المتابعة دي مبنية على auth.uid مباشرة في قواعد الحماية (مش على مسار المزامنة)، فأي حساب مسجّل دخول،
+    // حتى حساب فادي الأساسي، لازم يقدر يستخدمها عادي.
+    function myUid() { try { const u = firebase.auth().currentUser; return (u && u.uid) || null; } catch (e) { return null; } }
     function fdb() { return firebase.database(); }
 
     // ---- كود الدعوة بتاع صالوني (عشان صالون تاني يتابع تقاريري) ----
