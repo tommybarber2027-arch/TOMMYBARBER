@@ -182,7 +182,7 @@ async function submit() {
     return;
   }
   try { const k = 'ap_' + new Date().toISOString().slice(0, 10); localStorage.setItem(k, String(cnt + 1)); } catch (e) { }
-  $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصل طلبك</h2><p>' + esc(name) + '، بياناتك وصلت لصاحب الصالون وهيراجعها ويعمل لك حساب قريب. بعد ما يوافق عليك، تقدر تدخل بوابة الموظف بنفس الإيميل وكلمة المرور دول.</p></div>';
+  $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصل طلبك</h2><p>' + esc(name) + '، بياناتك وصلت لصاحب الصالون وهيراجعها ويعمل لك حساب قريب. بعد ما يوافق عليك، تقدر تدخل بوابة الموظف بنفس الإيميل وكلمة المرور دول.</p><a href="staffportal.html" style="display:inline-block;margin-top:14px;color:var(--gold);font-weight:700;text-decoration:underline">ادخل بوابة الموظف من هنا</a></div>';
 }
 </script>
 </body>
