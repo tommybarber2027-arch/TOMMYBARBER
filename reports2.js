@@ -1,12 +1,13 @@
 // ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
 // ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
 let repTab = 'day';
-const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners', 'attendance'];
+const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners', 'attendance', 'followed'];
 function repPerm(tab) {
     if (tab === 'staff') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
     if (tab === 'products') return !(typeof featOff === 'function' && featOff('products'));
     if (tab === 'partners') return !(typeof featOff === 'function' && featOff('partners')) && typeof ptSuper === 'function' && (ptSuper() || !!ptMine());
     if (tab === 'attendance') return !(typeof featOff === 'function' && featOff('attendance')) && !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
+    if (tab === 'followed') return !!(currentUser && currentUser.permissions && currentUser.permissions.settings);
     return true;
 }
 function repSyncVisibility() {
@@ -33,6 +34,7 @@ function repRenderActiveTab() {
         else if (repTab === 'services') renderServiceReportList();
         else if (repTab === 'partners') renderPartnersReport();
         else if (repTab === 'attendance') renderAttendanceReport();
+        else if (repTab === 'followed' && typeof renderFollowedReport === 'function') renderFollowedReport();
     } catch (e) { console.error(e); }
 }
 
