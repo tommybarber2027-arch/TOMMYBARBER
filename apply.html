@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تسجيل موظف جديد</title>
+<meta name="theme-color" content="#0B0A08">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0907;--bg2:#12100c;--panel:#15120d;--line:#2b2417;--line2:#3d3220;--gold:#D9B44A;--gold2:#a8842a;--txt:#f5eedd;--mut:#a39878;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -150px,#2a2110 0,var(--bg) 70%) no-repeat,var(--bg);color:var(--txt);font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.55;padding:0 16px 60px;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto}
+header{text-align:center;padding:26px 0 10px}
+header img{width:76px;height:auto;filter:drop-shadow(0 6px 18px rgba(217,180,74,.25))}
+h1{margin:8px 0 0;font-size:19px;font-weight:900;color:var(--gold)}
+.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lbl{font-size:12.5px;color:var(--mut);margin:0 0 6px;font-weight:700}
+input.t{width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;color:var(--txt);font-size:16px;font-family:inherit;margin-bottom:14px}
+input.t:focus{outline:none;border-color:var(--gold)}
+.up{border:1.5px dashed var(--line2);border-radius:16px;padding:14px;text-align:center;margin-bottom:14px;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+.up.ok{border-style:solid;border-color:var(--ok)}
+.up img{max-width:100%;max-height:150px;border-radius:10px;display:block;margin:8px auto 0}
+.up .ic{font-size:26px;color:var(--gold)}
+.up .tt{font-weight:700;margin-top:4px}
+.up .hh{color:var(--mut);font-size:11.5px;margin-top:2px}
+.up input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photop{width:96px;height:96px;border-radius:50%;margin:0 auto 14px;position:relative;overflow:hidden;background:var(--bg);border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:30px;cursor:pointer}
+.photop img{width:100%;height:100%;object-fit:cover}
+.photop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photop .badge{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);color:var(--gold);font-size:10px;text-align:center;padding:2px 0}
+.btn{border:0;border-radius:14px;padding:15px 26px;background:linear-gradient(180deg,#ecc958,#b8921f);color:#000;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit;width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.err{color:var(--bad);font-size:13px;margin:0 0 10px;text-align:center}
+.mut{color:var(--mut);font-size:12px;text-align:center}
+.msg{text-align:center;padding:30px 10px}
+.msg .big{font-size:52px}
+.hint{color:var(--mut);font-size:12.5px;margin-bottom:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="logo-gold.webp" alt=""><h1 id="sn">تسجيل موظف جديد</h1><div class="sub" id="ss">اكتب بياناتك وارفع صورتك وبطاقتك عشان نعمل لك حساب</div></header>
+<div id="app"><div class="msg mut">جاري التحميل...</div></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+apiKey: "AIzaSyD3NFgHKlVKJbZ4_tBaYQbreDOTdK6QI3I",
+authDomain: "tommy-barber.firebaseapp.com",
+databaseURL: "https://tommy-barber-default-rtdb.firebaseio.com",
+projectId: "tommy-barber",
+storageBucket: "tommy-barber.firebasestorage.app",
+messagingSenderId: "401586383604",
+appId: "1:401586383604:web:f3da40e6960cbe86c44ca1",
+measurementId: "G-MQCJCNVDJQ"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const SID = (new URLSearchParams(location.search).get('s') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 64);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let pics = { photo: '', idFront: '', idBack: '' };
+
+function compressImage(file, maxDim, quality, square) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), fr = new FileReader();
+    fr.onload = () => {
+      img.onload = () => {
+        try {
+          let c = document.createElement('canvas'), g;
+          if (square) {
+            const S = maxDim, m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
+            c.width = c.height = S; g = c.getContext('2d'); g.drawImage(img, sx, sy, m, m, 0, 0, S, S);
+          } else {
+            let w = img.width, h = img.height;
+            if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else if (h >= w && h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+            c.width = w; c.height = h; g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+          }
+          resolve(c.toDataURL('image/jpeg', quality));
+        } catch (e) { reject(e); }
+      };
+      img.onerror = () => reject(new Error('bad image'));
+      img.src = fr.result;
+    };
+    fr.onerror = () => reject(new Error('read error'));
+    fr.readAsDataURL(file);
+  });
+}
+
+if (!SID) {
+  $('app').innerHTML = '<div class="card msg"><div class="big">🔒</div><p>الرابط ده ناقص. اطلب من الصالون يبعتلك الرابط الصح.</p></div>';
+} else {
+  render();
+}
+
+function render() {
+  $('app').innerHTML = `
+    <div class="card">
+      <div class="hint">البيانات دي بتوصل لصاحب الصالون بس عشان يراجعها ويعمل لك حساب. متوصلش لحد تاني.</div>
+      <label class="photop" id="photowrap"><span id="photoph">📷</span><input type="file" accept="image/*" id="f-photo" capture="user"><span class="badge">صورتك الشخصية</span></label>
+      <div class="lbl">الاسم بالكامل</div>
+      <input class="t" id="f-name" maxlength="60" placeholder="اكتب اسمك">
+      <div class="lbl">رقم الموبايل (اختياري)</div>
+      <input class="t" id="f-phone" dir="ltr" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx">
+      <label class="up" id="w-front"><div id="prev-front"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الوش</div><div class="hh">اضغط هنا وارفع صورة واضحة</div></div><input type="file" accept="image/*" id="f-front" capture="environment"></label>
+      <label class="up" id="w-back"><div id="prev-back"><div class="ic">🪪</div><div class="tt">صورة البطاقة - الضهر</div><div class="hh">اضغط هنا وارفع صورة واضحة</div></div><input type="file" accept="image/*" id="f-back" capture="environment"></label>
+      <div class="err" id="er"></div>
+      <button class="btn" id="go">إرسال الطلب</button>
+    </div>`;
+  const bindUp = (inputId, wrapId, key, maxDim, quality, square, labelTxt, previewId) => {
+    $(inputId).onchange = async () => {
+      const file = $(inputId).files[0]; if (!file) return;
+      const wrap = $(wrapId); wrap.classList.add('ok');
+      try {
+        const data = await compressImage(file, maxDim, quality, square);
+        pics[key] = data;
+        if (square) { $('photoph').innerHTML = `<img src="${data}">`; }
+        else { $(previewId).innerHTML = `<div class="tt">${labelTxt} ✓</div><img src="${data}">`; }
+      } catch (e) { $('er').textContent = 'الصورة دي مش مفهومة، جرّب صورة تانية'; }
+    };
+  };
+  bindUp('f-photo', 'photowrap', 'photo', 300, 0.7, true, '');
+  bindUp('f-front', 'w-front', 'idFront', 1100, 0.55, false, 'صورة البطاقة - الوش', 'prev-front');
+  bindUp('f-back', 'w-back', 'idBack', 1100, 0.55, false, 'صورة البطاقة - الضهر', 'prev-back');
+  $('go').onclick = submit;
+}
+
+async function submit() {
+  const er = $('er'), go = $('go'); er.textContent = '';
+  const name = $('f-name').value.trim(), phone = $('f-phone').value.replace(/\D/g, '');
+  if (name.length < 2) { er.textContent = 'اكتب اسمك'; return; }
+  if (!pics.photo) { er.textContent = 'ارفع صورتك الشخصية'; return; }
+  if (!pics.idFront || !pics.idBack) { er.textContent = 'ارفع صورة البطاقة وش وضهر'; return; }
+  if (phone && !/^01[0-9]{9}$/.test(phone)) { er.textContent = 'رقم الموبايل لازم يبدأ بـ 01 ويكون 11 رقم'; return; }
+  let cnt = 0; try { const k = 'ap_' + new Date().toISOString().slice(0, 10); cnt = Number(localStorage.getItem(k) || 0); if (cnt >= 3) { er.textContent = 'وصلت للحد الأقصى من الطلبات النهارده. كلّم الصالون.'; return; } } catch (e) { }
+  go.disabled = true; go.textContent = 'جاري الإرسال...';
+  const obj = { name, photo: pics.photo, idFront: pics.idFront, idBack: pics.idBack, createdAt: firebase.database.ServerValue.TIMESTAMP };
+  if (phone) obj.phone = phone;
+  try {
+    const key = db.ref('staff_signups_s/' + SID).push().key;
+    await db.ref('staff_signups_s/' + SID + '/' + key).set(obj);
+    try { const k = 'ap_' + new Date().toISOString().slice(0, 10); localStorage.setItem(k, String(cnt + 1)); } catch (e) { }
+    $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصل طلبك</h2><p>' + esc(name) + '، بياناتك وصلت لصاحب الصالون وهيراجعها ويعمل لك حساب قريب.</p></div>';
+  } catch (e) {
+    go.disabled = false; go.textContent = 'إرسال الطلب';
+    er.textContent = 'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>منتجاتنا</title>
+<meta name="theme-color" content="#0B0A08">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0907;--bg2:#12100c;--panel:#15120d;--line:#2b2417;--line2:#3d3220;--gold:#D9B44A;--gold2:#a8842a;--txt:#f5eedd;--mut:#a39878;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -150px,#2a2110 0,var(--bg) 70%) no-repeat,var(--bg);color:var(--txt);font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.55;padding:0 16px 120px;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto}
+header{text-align:center;padding:26px 0 14px}
+header img{width:76px;height:auto;filter:drop-shadow(0 6px 18px rgba(217,180,74,.25))}
+h1{margin:8px 0 0;font-size:19px;font-weight:900;color:var(--gold)}
+.sub{color:var(--mut);font-size:13px;margin-top:4px}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.p{background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.p img{width:100%;height:92px;object-fit:cover;border-radius:12px;background:#1d1810}
+.p .ph{width:100%;height:92px;border-radius:12px;background:#1d1810;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:26px}
+.p .n{font-weight:700;font-size:13px;margin-top:8px;min-height:34px}
+.p .pr{color:var(--gold);font-weight:900;margin-top:4px}
+.p .out{color:var(--bad);font-size:11.5px;font-weight:700;margin-top:2px}
+.qtyrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+.qb{width:30px;height:30px;border-radius:9px;border:1.5px solid var(--line2);background:var(--panel);color:var(--gold);font-weight:900;font-size:16px;cursor:pointer}
+.qn{min-width:20px;text-align:center;font-weight:900}
+input.t,textarea.t{width:100%;background:var(--bg);border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;color:var(--txt);font-size:16px;font-family:inherit;margin-bottom:10px}
+input.t:focus,textarea.t:focus{outline:none;border-color:var(--gold)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(10,9,7,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .tot{flex:1;font-size:12px;color:var(--mut);line-height:1.3}.bar .tot b{display:block;font-size:17px;color:var(--gold)}
+.btn{border:0;border-radius:14px;padding:14px 26px;background:linear-gradient(180deg,#ecc958,#b8921f);color:#000;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit}
+.btn.full{width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.back{background:none;border:0;color:var(--mut);font-family:inherit;font-size:13px;cursor:pointer;padding:0 0 10px}
+.msg{text-align:center;padding:30px 10px}
+.msg .big{font-size:52px}
+.err{color:var(--bad);font-size:13px;margin:6px 0;text-align:center}
+.mut{color:var(--mut);font-size:12px;text-align:center}
+.recap{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 12px}
+.sum{display:flex;justify-content:space-between;gap:10px;color:var(--mut);padding:4px 0;font-size:13.5px}
+.sum b{color:var(--txt)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><img src="logo-gold.webp" alt=""><h1 id="sn">منتجاتنا</h1><div class="sub" id="ss">اختار المنتجات اللي عايزها وابعت طلبك</div></header>
+<div id="app"><div class="msg mut">جاري التحميل...</div></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+apiKey: "AIzaSyD3NFgHKlVKJbZ4_tBaYQbreDOTdK6QI3I",
+authDomain: "tommy-barber.firebaseapp.com",
+databaseURL: "https://tommy-barber-default-rtdb.firebaseio.com",
+projectId: "tommy-barber",
+storageBucket: "tommy-barber.firebasestorage.app",
+messagingSenderId: "401586383604",
+appId: "1:401586383604:web:f3da40e6960cbe86c44ca1",
+measurementId: "G-MQCJCNVDJQ"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const SID = (new URLSearchParams(location.search).get('s') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 64);
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const digits = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+let P = null, step = 1, cart = {};
+
+if (!SID) {
+  $('app').innerHTML = '<div class="card msg"><div class="big">🔒</div><p>الرابط ده ناقص. اطلب من الصالون يبعتلك الرابط الصح.</p></div>';
+} else {
+  load();
+}
+function load() {
+  db.ref('shop_public_s/' + SID).once('value').then(s => {
+    P = s.val();
+    if (P && P.salon) { $('sn').textContent = P.salon.name || 'منتجاتنا'; document.title = 'منتجاتنا - ' + (P.salon.name || ''); }
+    P = P || {}; P.products = P.products || [];
+    render();
+  }).catch(() => { $('app').innerHTML = '<div class="card msg"><p>تعذر تحميل الصفحة. جرّب تاني.</p></div>'; });
+}
+function totals() { let p = 0, n = 0; (P.products || []).forEach(x => { const q = cart[x.id] || 0; if (q) { p += q * (Number(x.price) || 0); n += q; } }); return { p, n }; }
+function render() {
+  const A = $('app');
+  if (!P.enabled || !(P.products || []).length) { A.innerHTML = '<div class="card msg"><div class="big">🧴</div><p>مفيش منتجات متاحة للطلب دلوقتي.</p>' + (P.salon && P.salon.phone ? '<p>للطلب اتصل بينا: <a dir="ltr" href="tel:' + esc(P.salon.phone) + '">' + esc(P.salon.phone) + '</a></p>' : '') + '</div>'; return; }
+  let h = '', foot = '';
+  if (step === 1) {
+    h += '<div class="card"><div class="grid">' + P.products.map(x => {
+      const q = cart[x.id] || 0, out = x.inStock === false;
+      return '<div class="p"><div data-ph="' + esc(x.id) + '">' + (x.photo ? '<img src="' + esc(x.photo) + '">' : '<div class="ph">🧴</div>') + '</div><div class="n">' + esc(x.name) + '</div><div class="pr">' + (Number(x.price) || 0) + ' ج.م</div>'
+        + (out ? '<div class="out">خلص حالياً</div>' : '<div class="qtyrow"><button class="qb" data-dec="' + esc(x.id) + '">-</button><span class="qn" data-qn="' + esc(x.id) + '">' + q + '</span><button class="qb" data-inc="' + esc(x.id) + '">+</button></div>')
+        + '</div>';
+    }).join('') + '</div></div>';
+    const t = totals();
+    foot = '<div class="tot">' + (t.n ? t.n + ' قطعة<b>' + t.p + ' ج.م</b>' : 'اختار منتج للمتابعة') + '</div><button class="btn" id="nx"' + (t.n ? '' : ' disabled') + '>التالي</button>';
+  } else {
+    const t = totals(), items = P.products.filter(x => cart[x.id]);
+    h += '<button class="back" id="bk">→ رجوع</button><div class="card"><h2 style="margin:0 0 10px;font-size:18px;font-weight:900">بياناتك</h2><div class="recap">' + items.map(x => '<div class="sum"><span>' + esc(x.name) + ' × ' + cart[x.id] + '</span><b>' + (cart[x.id] * (Number(x.price) || 0)) + ' ج.م</b></div>').join('') + '<div class="sum" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>الإجمالي</span><b style="color:var(--gold)">' + t.p + ' ج.م</b></div></div>'
+      + '<input class="t" id="nm" placeholder="الاسم" maxlength="60"><input class="t" id="ph" placeholder="رقم الموبايل (01xxxxxxxxx)" inputmode="tel" dir="ltr" maxlength="14"><textarea class="t" id="nt" rows="2" placeholder="ملاحظات (اختياري)" maxlength="200"></textarea><div class="err" id="er"></div><button class="btn full" id="go">تأكيد وإرسال الطلب</button><div class="mut" style="margin-top:10px">الطلب بيوصل للصالون وبيتواصلوا معاك لتأكيده واستلامه.</div></div>';
+  }
+  A.innerHTML = h;
+  let fb = document.getElementById('fbar'); if (!fb) { fb = document.createElement('div'); fb.id = 'fbar'; fb.className = 'bar'; document.body.appendChild(fb); }
+  fb.style.display = foot ? 'block' : 'none'; fb.innerHTML = foot ? '<div class="in">' + foot + '</div>' : '';
+  A.querySelectorAll('[data-inc]').forEach(e => e.onclick = () => { cart[e.dataset.inc] = (cart[e.dataset.inc] || 0) + 1; render(); });
+  A.querySelectorAll('[data-dec]').forEach(e => e.onclick = () => { cart[e.dataset.dec] = Math.max(0, (cart[e.dataset.dec] || 0) - 1); render(); });
+  const nx = document.getElementById('nx'); if (nx) nx.onclick = () => { step = 2; render(); scrollTo(0, 0); };
+  const bk = document.getElementById('bk'); if (bk) bk.onclick = () => { step = 1; render(); scrollTo(0, 0); };
+  const go = document.getElementById('go'); if (go) go.onclick = submit;
+}
+async function submit() {
+  const er = $('er'), go = $('go'); er.textContent = '';
+  const name = $('nm').value.trim(), phone = digits($('ph').value).replace(/[\s-]/g, ''), note = $('nt').value.trim();
+  if (name.length < 2) { er.textContent = 'اكتب اسمك'; return; }
+  if (!/^01[0-9]{9}$/.test(phone)) { er.textContent = 'اكتب رقم موبايل صحيح مكوّن من 11 رقم يبدأ بـ 01'; return; }
+  const items = P.products.filter(x => cart[x.id]).map(x => ({ id: x.id, name: x.name, price: Number(x.price) || 0, qty: cart[x.id] }));
+  if (!items.length) { er.textContent = 'اختار منتج على الأقل'; return; }
+  const total = items.reduce((t, x) => t + x.price * x.qty, 0);
+  let cnt = 0; try { const k = 'sh_' + iso(new Date()); cnt = Number(localStorage.getItem(k) || 0); if (cnt >= 5) { er.textContent = 'وصلت للحد الأقصى من الطلبات النهاردة. اتصل بينا.'; return; } } catch (e) { }
+  const obj = { name, phone, items, total, note, date: iso(new Date()), createdAt: firebase.database.ServerValue.TIMESTAMP, source: 'web' };
+  go.disabled = true; go.textContent = 'جاري الإرسال...';
+  let ok = false, last = null;
+  for (let n = 1; n <= 3 && !ok; n++) { try { await db.ref('shop_requests_s/' + SID + '/' + phone + '_' + obj.date + '_' + n).set(obj); ok = true; } catch (e) { last = e; } }
+  if (!ok) { go.disabled = false; go.textContent = 'تأكيد وإرسال الطلب'; er.textContent = (last && /permission/i.test(last.message || '')) ? 'مش قادرين نستلم طلب جديد منك على اليوم ده. اتصل بينا.' : 'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.'; return; }
+  try { localStorage.setItem('sh_' + iso(new Date()), String(cnt + 1)); } catch (e) { }
+  document.getElementById('fbar') && (document.getElementById('fbar').style.display = 'none');
+  $('app').innerHTML = '<div class="card msg"><div class="big">✅</div><h2 style="color:var(--ok)">وصلنا طلبك</h2><p>' + esc(name) + '، طلبك بإجمالي <b>' + total + ' ج.م</b> اتبعت.</p><p>هنتواصل معاك لتأكيد الطلب واستلامه.</p>' + (P.salon && P.salon.phone ? '<p><a dir="ltr" href="tel:' + esc(P.salon.phone) + '">' + esc(P.salon.phone) + '</a></p>' : '') + '</div>';
+}
+</script>
+</body>
+</html>

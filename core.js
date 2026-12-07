@@ -473,7 +473,7 @@
             };
             cloudRef.on('value', (snap) => {
                 const remote = snap.val(), first = !cloudSynced; cloudSynced = true; cloudOnline = true; setSyncUi(); if (cloudAuthed) { try { localStorage.setItem('tb_linked_ok', '1'); } catch (x) { } gateHide(); }
-                if (first) setTimeout(() => { try { bpListen(); bpPublish(); bpBadge(); } catch (e) { } }, 1500);
+                if (first) setTimeout(() => { try { bpListen(); bpPublish(); bpBadge(); } catch (e) { } try { if (typeof stListen === 'function') stListen(); } catch (e) { } try { if (typeof shListen === 'function') { shListen(); shPublish(); } } catch (e) { } }, 1500);
                 if (!remote) { if (cloudNode !== CLOUD_NODE) { showToast('بيانات الصالون مش موجودة على السحابة', 'error'); return; } if (migTried) { if (!startedVirgin || first) saveState(); return; } migTried = true; migrateOld(first, 0); return; }
                 onRemote(remote, first);
             }, () => { cloudSynced = false; setSyncUi(); try { localStorage.removeItem('tb_linked_ok'); } catch (x) { } gateOn = true; gateRender('form', 'سجّل دخول تاني بالإيميل وكلمة المرور'); if (currentUser) showToast('السحابة طالبة تسجيل دخول تاني بإيميل الصالون. شغلك محفوظ على الجهاز، اعمل خروج وادخل بالإيميل', 'error'); });   // الجلسة مرفوضة (باسورد اتغيّر أو حساب اتقفل): نطلب الدخول تاني
