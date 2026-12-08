@@ -1,5 +1,5 @@
 // ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
-// ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
+// ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل ما هنا للقراءة فقط (لا يوجد saveState ولا تعديل بيانات).
 let repTab = 'day';
 let repSearchQ = { staff: '', products: '', services: '', payroll: '', attendance: '' };
 // توحيد الحروف المتشابهة عشان البحث يلاقي "احمد" لما حد يكتب "أحمد" وبالعكس
@@ -60,7 +60,7 @@ function invoicesForMonth(m) {
 function staffJoinInfo(b) {
     const m = /^b-(\d+)$/.exec(b.id || '');
     if (m) { const t = Number(m[1]); if (t > 1577836800000 && t < Date.now() + 86400000) return new Date(t).toLocaleDateString('ar-EG'); }
-    return 'غير مسجّل (من الموظفين الأصليين)';
+    return 'غير متاح (موظف مُضاف قبل تفعيل هذه الميزة)';
 }
 // ترتيب الصنايعية حسب المبيعات/العمولة في شهر معيّن، للمقارنة والتكريم
 function staffMonthRanking(m) {
@@ -85,7 +85,7 @@ function renderStaffReportList() {
         <h3 class="text-sm font-black text-gold">🏆 ترتيب الصنايعية — ${esc(curM)}</h3>
         ${board.map((r, i) => {
         const prev = prevMap[r.id], diff = prev ? r.sales - prev.sales : null;
-        const diffHtml = diff == null ? '<span class="text-[10px] text-gray-500">مفيش بيانات الشهر اللي فات</span>' : diff > 0 ? `<span class="text-[11px] text-emerald-300">▲ ${fmt(diff)} ج.م عن الشهر اللي فات</span>` : diff < 0 ? `<span class="text-[11px] text-red-300">▼ ${fmt(Math.abs(diff))} ج.م عن الشهر اللي فات</span>` : `<span class="text-[11px] text-gray-400">زي الشهر اللي فات بالظبط</span>`;
+        const diffHtml = diff == null ? '<span class="text-[10px] text-gray-500">لا توجد بيانات عن الشهر الماضي</span>' : diff > 0 ? `<span class="text-[11px] text-emerald-300">▲ ${fmt(diff)} ج.م عن الشهر الماضي</span>` : diff < 0 ? `<span class="text-[11px] text-red-300">▼ ${fmt(Math.abs(diff))} ج.م عن الشهر الماضي</span>` : `<span class="text-[11px] text-gray-400">مطابق تمامًا للشهر الماضي</span>`;
         return `<button onclick="renderStaffReportDetail('${r.id}')" class="w-full text-right bg-darkbg border border-bordergold rounded-xl p-3 flex items-center justify-between gap-2 hover:border-gold transition">
             <div class="flex items-center gap-2"><span class="text-lg">${medal[i] || ('#' + (i + 1))}</span><div><b class="text-white text-sm block">${esc(r.name)}</b>${diffHtml}</div></div>
             <div class="text-left"><b class="text-gold text-sm block">${fmt(r.sales)} ج.م</b><span class="text-[10px] text-gray-400">عمولة ${fmt(r.comm)} ج.م</span></div>
@@ -108,9 +108,9 @@ function repRenderStaffGrid() {
         `<button onclick="renderStaffReportDetail('${b.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition ${b.hidden ? 'opacity-50' : ''}">
             <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(b.name)}</b><span class="text-[10px] px-2 py-0.5 rounded-full bg-golddark border border-gold/30 text-gold">${esc(roleLabel(b.role || 'barber'))}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">${b.hidden ? 'مخفي' : 'شغال'}</div>
-        </button>`).join('') || (q ? '<div class="text-gray-400 text-xs">مفيش نتيجة لـ "' + esc(repSearchQ.staff) + '".</div>' : '<div class="text-gray-400 text-xs">لسه مفيش موظفين.</div>')) + '</div>';
+        </button>`).join('') || (q ? '<div class="text-gray-400 text-xs">لا توجد نتائج لـ "' + esc(repSearchQ.staff) + '".</div>' : '<div class="text-gray-400 text-xs">لا يوجد موظفون مسجّلون بعد.</div>')) + '</div>';
 }
-// إجمالي الموظف من أول ما اتسجل لحد شهر الحساب الحالي: بيعيد نفس حساب الرواتب الشهري (calculateStaffPayroll) لكل شهر فيه نشاط فعلي ويجمعهم، عشان مفيش تكرار منطق
+// إجمالي الموظف منذ تسجيله حتى شهر الحساب الحالي: يعيد نفس حساب الرواتب الشهري (calculateStaffPayroll) لكل شهر فيه نشاط فعلي ثم يجمعهم، حتى لا يتكرر المنطق
 function staffLifetimeStats(b) {
     const months = new Set();
     (appState.invoices || []).forEach(inv => {
@@ -162,7 +162,9 @@ function staffMonthDays(b, m) {
         return { date: d, status: r.status, checkIn: r.checkIn || '', checkOut: r.checkOut || '', lateMin: chargeMin(Number(r.lateMinutes || 0), b), earlyMin: chargeEarly(Number(r.earlyMinutes || 0), b), noNotice: !!r.noNotice };
     });
 }
-const STAT_LABEL = { present: ['✅', 'حاضر', 'text-emerald-300'], absent: ['❌', 'غايب', 'text-red-300'], leave: ['🏖️', 'إجازة', 'text-sky-300'] };
+const STAT_LABEL = { present: ['✅', 'حاضر', 'text-emerald-300'], absent: ['❌', 'غائب', 'text-red-300'], leave: ['🏖️', 'إجازة', 'text-sky-300'] };
+// تسمية نظام الأجر: مستخدمة في تقرير تفاصيل الموظف وجدول المرتبات معًا، عشان النص يتطابق في كل مكان
+const PAY_TYPE_LABEL = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب أو عمولة', rent: 'إيجار كرسي' };
 function staffDayRow(x) {
     const s = STAT_LABEL[x.status] || ['○', x.status, 'text-gray-400'];
     const label = x.status === 'absent' ? (x.noNotice ? 'غايب من غير إذن' : 'غايب بإذن') : s[1];
@@ -185,29 +187,29 @@ function renderStaffReportDetail(id) {
     const advs = (appState.advances || []).concat(appState.finAdv || [], (appState.payAdj || []).filter(a => a.kind === 'penalty'), appState.advRepay || []).filter(a => a.staffId === id && (a.date || '').startsWith(m)).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
     const { lateDedPosted, advancesOnly } = c;
     const tile = (t, val, cl) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${cl || 'text-white'} font-black text-base">${val}</div></div>`;
-    const money0 = v => v > 0 ? fmt(v) + ' ج.م' : 'مفيش';
-    const dur0 = v => v > 0 ? fmtDur(v) : 'مفيش';
+    const money0 = v => v > 0 ? fmt(v) + ' ج.م' : 'لا يوجد';
+    const dur0 = v => v > 0 ? fmtDur(v) : 'لا يوجد';
     const days = staffMonthDays(b, m);
-    const typeNames = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب ولا عمولة', rent: 'إيجار كرسي' };
+    const typeNames = PAY_TYPE_LABEL;
     v.innerHTML = `<div class="flex items-center gap-2"><button onclick="renderStaffReportList()" class="px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg text-gray-300 text-xs font-bold">← رجوع</button>
       <label class="text-xs text-gray-300 flex items-center gap-2 mr-auto">شهر الحساب <input type="month" class="pm-input bg-panelbg border border-bordergold rounded-xl px-3 py-1.5 text-xs text-white" onchange="setPayrollMonth(this.value)" value="${esc(m)}"></label></div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between flex-wrap gap-2"><h2 class="text-base font-black text-white">${esc(b.name)}</h2><span class="text-[11px] px-2.5 py-1 rounded-full bg-golddark border border-gold/30 text-gold">${esc(roleLabel(b.role || 'barber'))} • ${typeNames[b.payType || 'commission']}</span></div>
-      <div class="text-[11px] text-gray-400">مسجّل من: <b class="text-gray-200">${staffJoinInfo(b)}</b>${lt.tenure ? ' • معانا من <b class="text-gray-200">' + lt.tenure + '</b>' : ''}${b.phone1 ? ' • <span dir="ltr">' + esc(b.phone1) + '</span>' : ''}</div>
+      <div class="text-[11px] text-gray-400">تاريخ التسجيل: <b class="text-gray-200">${staffJoinInfo(b)}</b>${lt.tenure ? ' • مدة العمل: <b class="text-gray-200">' + lt.tenure + '</b>' : ''}${b.phone1 ? ' • <span dir="ltr">' + esc(b.phone1) + '</span>' : ''}</div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         ${tile('أيام الحضور', c.presentDays + ' يوم', 'text-emerald-300')}
         ${tile('غاب بإذن', (c.absentWithNotice || 0) + ' يوم', c.absentWithNotice ? 'text-amber-300' : 'text-white')}
         ${tile('غاب من غير إذن', (c.absentNoNotice || 0) + ' يوم', c.absentNoNotice ? 'text-red-300' : 'text-white')}
         ${tile('ساعات الشغل', dur0(c.workMinutes))}
         ${tile('أيام فيها تأخير', c.lateDays + ' يوم' + (c.lateMinutes ? ' • ' + fmtDur(c.lateMinutes) : ''), c.lateDays ? 'text-amber-300' : 'text-white')}
-        ${tile('تأخير بعد السماح (المحسوب فعلاً)', c.chargeMinutes ? fmtDur(c.chargeMinutes) : 'مفيش', c.chargeMinutes ? 'text-amber-300' : 'text-white')}
-        ${tile('انصراف بدري بعد السماح', c.earlyMin ? fmtDur(c.earlyMin) : 'مفيش', c.earlyMin ? 'text-amber-300' : 'text-white')}
+        ${tile('التأخير المحتسَب فعليًا (بعد السماح)', c.chargeMinutes ? fmtDur(c.chargeMinutes) : 'لا يوجد', c.chargeMinutes ? 'text-amber-300' : 'text-white')}
+        ${tile('الانصراف المبكر المحتسَب (بعد السماح)', c.earlyMin ? fmtDur(c.earlyMin) : 'لا يوجد', c.earlyMin ? 'text-amber-300' : 'text-white')}
         ${tile('مبيعاته هذا الشهر', money0(c.totalSales), 'text-gold')}
         ${tile('عدد فواتيره', c.invCount)}
       </div>
     </div>
     <div class="bg-panelbg border border-gold/50 rounded-2xl p-4 space-y-3">
-      <h3 class="text-sm font-black text-gold">📊 الإجمالي من أول ما اتسجل${lt.firstMonth ? ' (من ' + esc(lt.firstMonth) + ' لحد دلوقتي)' : ''}</h3>
+      <h3 class="text-sm font-black text-gold">📊 الإجمالي منذ التسجيل${lt.firstMonth ? ' (من ' + esc(lt.firstMonth) + ' حتى الآن)' : ''}</h3>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         ${tile('إجمالي أيام الحضور', lt.presentDays + ' يوم', 'text-emerald-300')}
         ${tile('إجمالي أيام الغياب', lt.absentDays + ' يوم', lt.absentDays ? 'text-red-300' : 'text-white')}
@@ -221,7 +223,7 @@ function renderStaffReportDetail(id) {
         ${tile('إجمالي عدد فواتيره', lt.invCount)}
         ${tile('إجمالي المستحق له (صافي)', money0(lt.netPayable), 'text-gold')}
       </div>
-      <p class="text-gray-500 text-[11px] leading-relaxed">الإجمالي ده بيجمع كل شهر فيه نشاط فعلي ليه (فواتير أو حضور أو سلف) من أول شهر اتسجل فيه، بنفس حساب الرواتب الشهري بالظبط.</p>
+      <p class="text-gray-500 text-[11px] leading-relaxed">يجمع هذا الإجمالي كل شهر كان فيه نشاط فعلي له (فواتير أو حضور أو سلف) منذ أول شهر سُجّل فيه، بنفس حساب الرواتب الشهري تمامًا.</p>
     </div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-1.5 text-xs">
       <h3 class="text-sm font-black text-gold mb-1">الراتب والعمولة — ${esc(m)}</h3>
@@ -238,8 +240,8 @@ function renderStaffReportDetail(id) {
       ${c.bonusTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">مكافآت:</span><span class="text-emerald-300 font-bold">+ ${fmt(c.bonusTotal)} ج.م</span></div>` : ''}
       ${c.penaltyTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">جزاءات:</span><span class="text-red-300 font-bold">- ${fmt(c.penaltyTotal)} ج.م</span></div>` : ''}
       ${lateDedPosted > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم تأخير (اتسجل بزرار "اخصم التأخير"):</span><span class="text-red-300 font-bold">- ${fmt(lateDedPosted)} ج.م</span></div>` : ''}
-      ${(appState.salonInfo.lateDeduct !== 'auto' && !lateDedPosted && c.chargeMinutes > 0) ? `<div class="flex justify-between"><span class="text-gray-500">تأخير لسه ما اتخصمش (${fmtDur(c.chargeMinutes)} × ${c.lateMult}):</span><span class="text-amber-400 font-bold">${fmt(lateDeductionAmount(c.chargeMinutes, c.lateHourRate))} ج.م لو اتخصم</span></div>` : ''}
-      ${advancesOnly > 0 ? `<div class="flex justify-between"><span class="text-gray-400">سلف الشهر ده:</span><span class="text-red-300 font-bold">- ${fmt(advancesOnly)} ج.م</span></div>` : ''}
+      ${(appState.salonInfo.lateDeduct !== 'auto' && !lateDedPosted && c.chargeMinutes > 0) ? `<div class="flex justify-between"><span class="text-gray-500">تأخير لم يُخصم بعد (${fmtDur(c.chargeMinutes)} × ${c.lateMult}):</span><span class="text-amber-400 font-bold">${fmt(lateDeductionAmount(c.chargeMinutes, c.lateHourRate))} ج.م إذا تم خصمه</span></div>` : ''}
+      ${advancesOnly > 0 ? `<div class="flex justify-between"><span class="text-gray-400">سلف هذا الشهر:</span><span class="text-red-300 font-bold">- ${fmt(advancesOnly)} ج.م</span></div>` : ''}
       <div class="flex justify-between border-t border-bordergold pt-2 mt-1 text-sm"><span class="font-black text-white">الصافي المستحق له:</span><span class="font-black text-gold">${fmt(c.netPayable)} ج.م</span></div>
     </div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs overflow-x-auto">
@@ -247,19 +249,19 @@ function renderStaffReportDetail(id) {
       ${days.length ? `<table class="w-full text-[11px] min-w-[480px]">
         <thead><tr class="text-gray-500 border-b border-bordergold"><th class="p-1.5 text-right font-bold">اليوم</th><th class="p-1.5 text-center font-bold">الحالة</th><th class="p-1.5 text-center font-bold">حضور</th><th class="p-1.5 text-center font-bold">انصراف</th><th class="p-1.5 text-center font-bold">تأخير محسوب</th><th class="p-1.5 text-center font-bold">خروج بدري محسوب</th></tr></thead>
         <tbody>${days.map(staffDayRow).join('')}</tbody>
-      </table>` : '<p class="text-gray-500">مفيش بيانات حضور مسجلة الشهر ده.</p>'}
-      <p class="text-gray-500 text-[11px] leading-relaxed mt-2">${appState.salonInfo.lateMode === 'excess' ? 'اللي ظاهر هنا في التأخير والخروج البدري هو اللي زاد عن فترة السماح بتاعت الموظف بس؛ لو الرقم مش ظاهر (—) يبقى كان جوه حد السماح ومفيش خصم عليه.' : 'لو التأخير أو الخروج البدري جوه فترة السماح بتاعت الموظف بيظهر (—) ومفيش خصم عليه؛ لو عدّى فترة السماح بيتحسب كله من أوله (مش بس الزيادة).'}</p>
+      </table>` : '<p class="text-gray-500">لا توجد بيانات حضور مسجَّلة لهذا الشهر.</p>'}
+      <p class="text-gray-500 text-[11px] leading-relaxed mt-2">${appState.salonInfo.lateMode === 'excess' ? 'القيم الظاهرة هنا للتأخير والانصراف المبكر هي الزيادة فقط عن فترة السماح الخاصة بالموظف؛ إذا ظهرت علامة (—) فهذا يعني أن القيمة كانت ضمن فترة السماح ولم يُحتسب عليها خصم.' : 'إذا كان التأخير أو الانصراف المبكر ضمن فترة السماح الخاصة بالموظف، تظهر علامة (—) ولا يُحتسب عليه خصم؛ أما إذا تجاوز فترة السماح، فيُحتسب كاملًا من بدايته (وليس الزيادة فقط).'}</p>
     </div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs">
       <h3 class="text-sm font-black text-gold mb-2">السلف والخصومات — ${esc(m)}</h3>
-      ${advs.length ? advs.map(a => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5 mt-1.5 first:border-0 first:mt-0 first:pt-0"><span class="text-gray-300">${esc(a.date || '')} - ${esc(a.reason || a.note || 'سلفة')}</span><span class="font-bold ${a.kind === 'penalty' ? 'text-red-300' : 'text-amber-300'}">${fmt(a.amount)} ج.م</span></div>`).join('') : '<p class="text-gray-500">مفيش سلف الشهر ده.</p>'}
+      ${advs.length ? advs.map(a => `<div class="flex justify-between border-t border-bordergold/40 pt-1.5 mt-1.5 first:border-0 first:mt-0 first:pt-0"><span class="text-gray-300">${esc(a.date || '')} - ${esc(a.reason || a.note || 'سلفة')}</span><span class="font-bold ${a.kind === 'penalty' ? 'text-red-300' : 'text-amber-300'}">${fmt(a.amount)} ج.م</span></div>`).join('') : '<p class="text-gray-500">لا توجد سلف لهذا الشهر.</p>'}
     </div>`;
 }
 
 // ---------- الحضور والانصراف (كل الموظفين في شهر واحد) ----------
 function renderAttendanceReport() {
     const v = document.getElementById('rep-tab-attendance'); if (!v) return;
-    if (!repPerm('attendance')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">القسم ده متقفل أو مش مصرح لك بيه.</div>'; return; }
+    if (!repPerm('attendance')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">هذا القسم مغلق أو غير مصرَّح لك بالوصول إليه.</div>'; return; }
     const m = payrollMonth;
     const allList = (appState.barbers || []).filter(b => !b.hidden);
     const skipped = allList.filter(b => b.att === false);
@@ -271,8 +273,8 @@ function renderAttendanceReport() {
       </div>
       <input type="text" id="rep-attendance-search" value="${esc(repSearchQ.attendance)}" oninput="repSearchQ.attendance=this.value; repRenderAttendanceGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
       <div id="rep-attendance-grid"></div>
-      ${skipped.length ? `<p class="text-gray-500 text-[11px] leading-relaxed">مش متابَع حضورهم (متابعة الحضور متقفلة لهم من إعداداتهم): ${skipped.map(b => esc(b.name)).join('، ')}.</p>` : ''}
-      <p class="text-gray-500 text-[11px] leading-relaxed">التقرير ده بيجمع حضور وغياب وتأخير كل الموظفين في شهر واحد. لتفاصيل أكتر عن موظف معيّن (مرتبه، سلفه، تاريخه الكامل) ادخل تقرير "الموظفين".</p>
+      ${skipped.length ? `<p class="text-gray-500 text-[11px] leading-relaxed">متابعة الحضور معطَّلة لهؤلاء الموظفين من إعداداتهم: ${skipped.map(b => esc(b.name)).join('، ')}.</p>` : ''}
+      <p class="text-gray-500 text-[11px] leading-relaxed">يجمع هذا التقرير حضور وغياب وتأخير جميع الموظفين في شهر واحد. لمزيد من التفاصيل عن موظف معيّن (راتبه، سلفه، سجلّه الكامل)، افتح تقرير "الموظفين".</p>
     </div>`;
     repRenderAttendanceGrid();
 }
@@ -299,13 +301,13 @@ function repRenderAttendanceGrid() {
         <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
           <td class="p-2 text-right">الإجمالي</td><td class="p-2">${tot.present}</td><td class="p-2">${tot.absent}</td><td class="p-2">${fmtDur(tot.work)}</td><td class="p-2">${fmtDur(tot.late)}</td>
         </tr></tfoot>
-      </table></div>` : (q ? '<p class="text-gray-400 text-xs text-center py-4">مفيش نتيجة لـ "' + esc(repSearchQ.attendance) + '".</p>' : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين متابعين الحضور بتاعهم.</p>');
+      </table></div>` : (q ? '<p class="text-gray-400 text-xs text-center py-4">لا توجد نتائج لـ "' + esc(repSearchQ.attendance) + '".</p>' : '<p class="text-gray-400 text-xs text-center py-4">لا يوجد موظفون تتم متابعة حضورهم حاليًا.</p>');
 }
 
 // ---------- المرتبات (ملخص شهري لكل الموظفين، مبني على calculateStaffPayroll زي كل مكان تاني في البرنامج) ----------
 function renderPayrollReport() {
     const v = document.getElementById('rep-tab-payroll'); if (!v) return;
-    if (!repPerm('payroll')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">القسم ده متقفل أو مش مصرح لك بيه.</div>'; return; }
+    if (!repPerm('payroll')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">هذا القسم مغلق أو غير مصرَّح لك بالوصول إليه.</div>'; return; }
     const m = payrollMonth;
     v.innerHTML = `
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
@@ -315,7 +317,7 @@ function renderPayrollReport() {
       </div>
       <input type="text" id="rep-payroll-search" value="${esc(repSearchQ.payroll)}" oninput="repSearchQ.payroll=this.value; repRenderPayrollGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
       <div id="rep-payroll-grid"></div>
-      <p class="text-gray-500 text-[11px] leading-relaxed">الراتب هنا بعد خصم الغياب/التأخير. صافي المستحق = الراتب بعد الخصومات + العمولة + المكافآت − الجزاءات − السلف المسحوبة الشهر ده. لتفاصيل أكتر عن موظف معيّن ادخل تقرير "الموظفين".</p>
+      <p class="text-gray-500 text-[11px] leading-relaxed">الراتب الأساسي هنا قبل أي خصم. خصم الغياب وخصم التأخير معروضان كل واحد على حدة. الصافي المستحق = الراتب الأساسي − خصم الغياب − خصم التأخير + العمولة + المكافآت − الجزاءات − السلف المسحوبة هذا الشهر. لمزيد من التفاصيل عن موظف معيّن، افتح تقرير "الموظفين".</p>
     </div>`;
     repRenderPayrollGrid();
 }
@@ -325,27 +327,36 @@ function repRenderPayrollGrid() {
     const m = payrollMonth, invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
     const list = (appState.barbers || []).filter(b => !q || repNorm(b.name).includes(q))
         .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-    const rows = list.map(b => { const c = calculateStaffPayroll(b, invs); return { name: b.name, base: c.netBaseSalary, comm: c.totalComm, bonus: c.bonusTotal, penalty: c.penaltyTotal, adv: c.advancesTotal, net: c.netPayable }; });
-    const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, bonus: a.bonus + r.bonus, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, bonus: 0, penalty: 0, adv: 0, net: 0 });
+    const rows = list.map(b => {
+        const c = calculateStaffPayroll(b, invs);
+        const payType = b.payType || 'commission', noBase = (payType === 'commission' || payType === 'rent' || payType === 'none');
+        const lateDed = (c.lateDeduction || 0) + (c.earlyDeduction || 0) + (c.lateDedPosted || 0);
+        const commPct = (payType === 'commission' || payType === 'both') ? (b.commissionPct || 0) : null;
+        return { id: b.id, name: b.name, role: roleLabel(b.role || 'barber'), payType, base: noBase ? 0 : c.baseSalary, comm: c.totalComm, commPct, bonus: c.bonusTotal, absenceDed: c.absenceDeduction || 0, lateDed, penalty: c.penaltyTotal, adv: c.advancesOnly, net: c.netPayable };
+    });
+    const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, bonus: a.bonus + r.bonus, absenceDed: a.absenceDed + r.absenceDed, lateDed: a.lateDed + r.lateDed, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, bonus: 0, absenceDed: 0, lateDed: 0, penalty: 0, adv: 0, net: 0 });
     grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
         <thead><tr class="text-gray-400 border-b border-bordergold">
-          <th class="p-2 text-right">الموظف</th><th class="p-2">الراتب (بعد الخصومات)</th><th class="p-2">العمولة</th><th class="p-2">مكافآت</th><th class="p-2">جزاءات</th><th class="p-2">سلف + خصم تأخير مسجّل</th><th class="p-2">صافي المستحق</th>
+          <th class="p-2 text-right">الموظف</th><th class="p-2">الوظيفة</th><th class="p-2">الراتب الأساسي</th><th class="p-2">العمولة</th><th class="p-2">المكافآت</th><th class="p-2">خصم الغياب</th><th class="p-2">خصم التأخير</th><th class="p-2">الجزاءات</th><th class="p-2">السلف</th><th class="p-2">الصافي المستحق</th>
         </tr></thead>
         <tbody>
           ${rows.map(r => `<tr class="border-b border-bordergold/30">
             <td class="p-2 text-right font-bold text-white">${esc(r.name)}</td>
-            <td class="p-2 text-gray-300">${fmt(r.base)}</td>
-            <td class="p-2 text-gray-300">${fmt(r.comm)}</td>
-            <td class="p-2 ${r.bonus ? 'text-emerald-300' : 'text-gray-500'}">${fmt(r.bonus)}</td>
-            <td class="p-2 ${r.penalty ? 'text-red-300' : 'text-gray-500'}">${fmt(r.penalty)}</td>
-            <td class="p-2 ${r.adv ? 'text-amber-300' : 'text-gray-500'}">${fmt(r.adv)}</td>
+            <td class="p-2 text-gray-400">${esc(r.role)}</td>
+            <td class="p-2 text-gray-300">${r.payType === 'commission' || r.payType === 'rent' || r.payType === 'none' ? '—' : fmt(r.base)}</td>
+            <td class="p-2 text-gray-300">${r.comm > 0 ? fmt(r.comm) + (r.commPct ? `<div class="text-[10px] text-gray-500 font-normal">نسبة ${r.commPct}٪</div>` : '') : '—'}</td>
+            <td class="p-2 ${r.bonus ? 'text-emerald-300' : 'text-gray-500'}">${r.bonus ? fmt(r.bonus) : '—'}</td>
+            <td class="p-2 ${r.absenceDed ? 'text-red-300' : 'text-gray-500'}">${r.absenceDed ? '- ' + fmt(r.absenceDed) : '—'}</td>
+            <td class="p-2 ${r.lateDed ? 'text-red-300' : 'text-gray-500'}">${r.lateDed ? '- ' + fmt(r.lateDed) : '—'}</td>
+            <td class="p-2 ${r.penalty ? 'text-red-300' : 'text-gray-500'}">${r.penalty ? '- ' + fmt(r.penalty) : '—'}</td>
+            <td class="p-2 ${r.adv ? 'text-amber-300' : 'text-gray-500'}">${r.adv ? '- ' + fmt(r.adv) : '—'}</td>
             <td class="p-2 font-black text-gold">${fmt(r.net)}</td>
           </tr>`).join('')}
         </tbody>
         <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
-          <td class="p-2 text-right">الإجمالي</td><td class="p-2">${fmt(tot.base)}</td><td class="p-2">${fmt(tot.comm)}</td><td class="p-2">${fmt(tot.bonus)}</td><td class="p-2">${fmt(tot.penalty)}</td><td class="p-2">${fmt(tot.adv)}</td><td class="p-2">${fmt(tot.net)}</td>
+          <td class="p-2 text-right">الإجمالي</td><td class="p-2"></td><td class="p-2">${fmt(tot.base)}</td><td class="p-2">${fmt(tot.comm)}</td><td class="p-2">${fmt(tot.bonus)}</td><td class="p-2">${fmt(tot.absenceDed)}</td><td class="p-2">${fmt(tot.lateDed)}</td><td class="p-2">${fmt(tot.penalty)}</td><td class="p-2">${fmt(tot.adv)}</td><td class="p-2">${fmt(tot.net)}</td>
         </tr></tfoot>
-      </table></div>` : (q ? '<div class="text-gray-400 text-xs text-center py-4">مفيش نتيجة لـ "' + esc(repSearchQ.payroll) + '".</div>' : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين.</p>');
+      </table></div>` : (q ? '<div class="text-gray-400 text-xs text-center py-4">لا توجد نتائج لـ "' + esc(repSearchQ.payroll) + '".</div>' : '<p class="text-gray-400 text-xs text-center py-4">لا يوجد موظفون مسجّلون بعد.</p>');
 }
 
 // ---------- المنتجات ----------
@@ -384,7 +395,7 @@ function repRenderProductsGrid() {
             <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(p.name)}</b><b class="${st <= 0 ? 'text-red-400' : 'text-emerald-400'} text-sm">${st}</b></div>
             <div class="text-[11px] text-gray-400 mt-1">بيع ${fmt(p.price)} ج.م${p.expiry ? ' • صلاحية ' + esc(p.expiry) : ''}</div>
         </button>`;
-    }).join('') || (q ? '<div class="text-gray-400 text-xs">مفيش نتيجة لـ "' + esc(repSearchQ.products) + '".</div>' : '<div class="text-gray-400 text-xs">لسه مفيش منتجات.</div>')) + '</div>';
+    }).join('') || (q ? '<div class="text-gray-400 text-xs">لا توجد نتائج لـ "' + esc(repSearchQ.products) + '".</div>' : '<div class="text-gray-400 text-xs">لا توجد منتجات مسجّلة بعد.</div>')) + '</div>';
 }
 function renderProductReportDetail(id) {
     const v = document.getElementById('rep-tab-products'); if (!v) return;
@@ -404,7 +415,7 @@ function renderProductReportDetail(id) {
         ${tile('تاريخ الصلاحية', s.p.expiry || '—', expWarn)}
         ${tile('عدد الفواتير اللي فيها', s.invCount)}
       </div>
-      <p class="text-gray-500 text-[11px] leading-relaxed">صافي الربح = المبيعات − تكلفة الشراء − عمولة المصفف، على كل الوقت من ساعة ما اتضاف المنتج لحد دلوقتي.</p>
+      <p class="text-gray-500 text-[11px] leading-relaxed">صافي الربح = المبيعات − تكلفة الشراء − عمولة المصفف، محسوبًا منذ إضافة المنتج وحتى الآن.</p>
     </div>`;
 }
 
@@ -456,7 +467,7 @@ function repRenderServicesGrid() {
           </button>`).join('')}
         </div>
       </div>`).join('');
-    grid.innerHTML = html || (q ? '<div class="text-gray-400 text-xs">مفيش نتيجة لـ "' + esc(repSearchQ.services) + '".</div>' : '<div class="text-gray-400 text-xs">لسه مفيش خدمات.</div>');
+    grid.innerHTML = html || (q ? '<div class="text-gray-400 text-xs">لا توجد نتائج لـ "' + esc(repSearchQ.services) + '".</div>' : '<div class="text-gray-400 text-xs">لا توجد خدمات مسجّلة بعد.</div>');
 }
 function renderServiceReportDetail(itemId) {
     const v = document.getElementById('rep-tab-services'); if (!v) return;
@@ -472,7 +483,7 @@ function renderServiceReportDetail(itemId) {
         ${tile('عمولة المصففين المدفوعة', fmt(s.comm) + ' ج.م')}
         ${tile('صافي للصالون', fmt(s.net) + ' ج.م', s.net >= 0 ? 'text-emerald-300' : 'text-red-300')}
       </div>
-      <p class="text-gray-500 text-[11px] leading-relaxed">صافي الصالون = الإيراد ناقص عمولة المصففين، محسوبة بنسب المصففين الحالية (لو نسبة حد اتغيّرت، الحساب بيبقى بالنسبة الحالية بتاعته مش القديمة).</p>
+      <p class="text-gray-500 text-[11px] leading-relaxed">صافي الصالون = الإيراد ناقص عمولة المصففين، محسوبًا بنسب المصففين الحالية (إذا تغيّرت نسبة أحدهم، يُحتسب بنسبته الحالية لا القديمة).</p>
     </div>`;
 }
 
@@ -502,7 +513,7 @@ function renderPartnersReport() {
           </div>
           <div class="flex justify-between bg-gold/10 border border-gold/30 rounded-lg px-2.5 py-1.5 text-xs"><b class="text-white">إجمالي مساهمته الصافية</b><b class="text-gold">${fmt(x.net)} ج.م</b></div>
           <div class="flex justify-between rounded-lg px-2.5 py-1.5 text-xs ${x.rem > 0 ? 'bg-amber-950/40' : 'bg-emerald-950/40'}"><b class="text-white">${x.rem > 0 ? 'المتبقي عليه' : 'زيادة عن حصته'}</b><b class="${x.rem > 0 ? 'text-amber-300' : 'text-emerald-300'}">${fmt(Math.abs(x.rem))} ج.م</b></div>
-        </button>`).join('') || '<div class="text-gray-400 text-xs">لسه مفيش شركاء مضافين.</div>'}
+        </button>`).join('') || '<div class="text-gray-400 text-xs">لا يوجد شركاء مضافون بعد.</div>'}
       </div>
       <p class="text-gray-500 text-[11px] leading-relaxed px-1">دوس على أي شريك عشان تفتح كشف حسابه الكامل بكل بنوده وتحويلاته.</p>`;
 }

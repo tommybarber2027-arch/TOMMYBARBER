@@ -37,7 +37,7 @@
             const lx = rec.extra && rec.extra.length ? rec.extra[rec.extra.length - 1] : null;
             if (lx && !lx.out12) { lx.out12 = now12; lx.out24 = get24TimeStr(); }
             else if (!rec.checkOut) { rec.checkOut = now12; stampOut(rec, staff, get24TimeStr()); }
-            else { showToast('مفيش جلسة مفتوحة للانصراف', 'error'); return; }
+            else { showToast('لا توجد جلسة حضور مفتوحة لتسجيل الانصراف', 'error'); return; }
             logAudit(`تسجيل انصراف (${now12}) للموظف: ${staff?.name}`); saveState(); renderAll();
             showToast(`تم تسجيل انصراف ${staff?.name} الساعة ${now12}`);
         }
@@ -80,10 +80,10 @@
                         <td class="p-3 font-black text-white">${b.name}</td>
                         <td class="p-3 text-gray-400">${roleLabel(b.role || 'barber')}</td>
                         <td class="p-3 text-center text-gray-300">${formatTime12(b.shiftStart || '12:00')}</td>
-                        <td class="p-3 text-center font-black text-emerald-400">${c.presentDays} يوم<div class="text-[10px] text-gray-400 font-normal">${c.workMinutes > 0 ? fmtDur(c.workMinutes) + ' شغل' : 'مفيش شغل مسجل'}</div></td>
+                        <td class="p-3 text-center font-black text-emerald-400">${c.presentDays} يوم<div class="text-[10px] text-gray-400 font-normal">${c.workMinutes > 0 ? fmtDur(c.workMinutes) + ' عمل' : 'لا يوجد عمل مسجَّل'}</div></td>
                         <td class="p-3 text-center font-black text-red-400">${c.absentDays} يوم${c.absentNoNotice > 0 ? `<div class="text-[10px] text-red-300 font-normal">${c.absentNoNotice} منهم من غير إذن (×${c.absentMult})</div>` : ''}</td>
-                        <td class="p-3 text-center font-bold ${c.lateDays > 0 ? 'text-amber-400' : 'text-gray-500'}">${c.lateDays > 0 ? `${c.lateDays} يوم • ${fmtDur(c.lateMinutes)}<div class="text-[10px] text-red-300 font-normal">بعد السماح: ${fmtDur(c.chargeMinutes)}</div>` : 'مفيش تأخير'}</td>
-                        <td class="p-3 text-center font-bold ${c.totalTimeDeduction > 0 ? 'text-red-400' : 'text-gray-500'}">${c.totalTimeDeduction > 0 ? '- ' + fmt(c.totalTimeDeduction) + ' ج.م' : 'مفيش خصم'}${(appState.salonInfo.lateDeduct !== 'auto' && c.chargeMinutes > 0) ? `<button type="button" onclick="applyLateDeduction('${b.id}')" class="block mx-auto mt-1 text-[10px] px-2 py-0.5 rounded-lg border border-red-800 text-red-300 hover:bg-red-950">اخصم التأخير (${fmt(lateDeductionAmount(c.chargeMinutes, b.lateHourRate))} ج.م)</button>` : ''}</td>
+                        <td class="p-3 text-center font-bold ${c.lateDays > 0 ? 'text-amber-400' : 'text-gray-500'}">${c.lateDays > 0 ? `${c.lateDays} يوم • ${fmtDur(c.lateMinutes)}<div class="text-[10px] text-red-300 font-normal">بعد السماح: ${fmtDur(c.chargeMinutes)}</div>` : 'لا يوجد تأخير'}</td>
+                        <td class="p-3 text-center font-bold ${c.totalTimeDeduction > 0 ? 'text-red-400' : 'text-gray-500'}">${c.totalTimeDeduction > 0 ? '- ' + fmt(c.totalTimeDeduction) + ' ج.م' : 'لا يوجد خصم'}${(appState.salonInfo.lateDeduct !== 'auto' && c.chargeMinutes > 0) ? `<button type="button" onclick="applyLateDeduction('${b.id}')" class="block mx-auto mt-1 text-[10px] px-2 py-0.5 rounded-lg border border-red-800 text-red-300 hover:bg-red-950">اخصم التأخير (${fmt(lateDeductionAmount(c.chargeMinutes, b.lateHourRate))} ج.م)</button>` : ''}</td>
                         <td class="p-3 text-left font-black text-gold text-sm">${fmt(c.netPayable)} ج.م</td>
                     </tr>
                 `;

@@ -257,7 +257,7 @@
     }
     function flReportBody(rep, denied) {
         if (denied) return '<p class="text-amber-300 text-xs">🔒 صاحب الصالون ده قفل المتابعة، مش هتقدر تشوف تقريره تاني.</p>';
-        if (!rep) return '<p class="text-gray-500 text-xs">لسه مفيش تقرير وصل من الصالون ده (البرنامج عنده لازم يكون مفتوح مرة على الأقل النهاردة).</p>';
+        if (!rep) return '<p class="text-gray-500 text-xs">لم يصل أي تقرير من هذا الصالون بعد (يجب أن يُفتح البرنامج لديه مرة واحدة على الأقل اليوم).</p>';
         const ds = (typeof getTodayISO === 'function') ? getTodayISO() : '';
         const old = !!ds && rep.date !== ds;
         const staff = Array.isArray(rep.staff) ? rep.staff : null;
@@ -324,7 +324,7 @@
         window.flListCatalogOffers(offers => {
             const ids = Object.keys(offers || {});
             const wrap = root.querySelector('#fl-offers-list'); if (!wrap) return;
-            if (!ids.length) { wrap.innerHTML = '<p class="text-gray-500 text-xs">مفيش عروض كتالوج وصلتلك دلوقتي.</p>'; return; }
+            if (!ids.length) { wrap.innerHTML = '<p class="text-gray-500 text-xs">لا توجد عروض كتالوج وصلتك حاليًا.</p>'; return; }
             wrap.innerHTML = ids.map(fromUid => {
                 const o = offers[fromUid] || {};
                 const nSvc = Array.isArray(o.services) ? o.services.length : 0, nPrd = Array.isArray(o.products) ? o.products.length : 0;

@@ -161,7 +161,7 @@ function render(){
   $('list').innerHTML=rows.length?rows.map(r=>{const st=state(r),d=new Date(r.createdAt||0),pr=presInfo(r.uid);
     return '<div class="row"><div class="top"><div><div class="nm">'+esc(r.name||'—')+(pr.n?' <span class="chip" title="فتح التطبيق على جهاز على الأقل">✓ متحقّق</span>':'')+'</div><div class="sub">'+esc(r.owner||'')+(r.wa?' • <span dir="ltr">'+esc(r.wa)+'</span> <a href="https://wa.me/'+waNum(r.wa)+'" target="_blank" rel="noopener" title="واتساب" style="color:#25D366;text-decoration:none;font-weight:900">🟢 واتساب</a>':'')+'<br>'+esc([r.country,r.city].filter(Boolean).join(' - '))+' • سجّل '+d.toLocaleDateString('ar-EG')+(r.email?'<br><span dir="ltr">'+esc(r.email)+'</span>':'')+'<br>مصدره: <b>'+esc(r.src||'غير معروف')+'</b>'+(Number(r.fee||0)>0?' • اشتراك '+Number(r.fee)+' ج/شهر • '+(r.paid?'<span class="ok">مدفوع ✓</span>':'<span class="bad">لسه ما دفعش</span>'):'')+(Number(r.paidTotal||0)>0?' • دفع إجمالي '+Number(r.paidTotal)+' ج'+(r.lastAt?' (آخر دفعة '+Number(r.lastAmt||0)+' ج في '+new Date(r.lastAt).toLocaleDateString('ar-EG')+')':''):'')+subExtra(r)+(featOffList(r).length?'<br><span class="warn">صلاحيات مقفولة: '+featOffList(r).join('، ')+'</span>':'')+' • '+(r.maxDevices?('حتى '+Number(r.maxDevices)+' جهاز بنفس الوقت'):'بدون حد على عدد الأجهزة')+(r.blockMobile?' • 🚫 الموبايل مقفول':'')+(r.blockComputer?' • 🚫 الكمبيوتر مقفول':'')+(r.note?'<br>📝 '+esc(r.note):'')+'</div></div><div style="text-align:left"><div class="st '+st.c+'">'+st.t+'</div><div class="sub" style="margin-top:4px;white-space:nowrap">'+pr.t+'</div></div></div>'+
     '<div class="acts"><button class="btn g" data-a="period" data-u="'+r.uid+'">⏱ مدة الاشتراك</button>'
-    +'<button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="dlim" data-u="'+r.uid+'">🔢 حد الأجهزة</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الصلاحيات</button><button class="btn g" data-a="dev" data-u="'+r.uid+'">📱 الأجهزة'+(pr.n?' ('+pr.n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">مفيش نتائج.</div>';
+    +'<button class="btn g" data-a="pay" data-u="'+r.uid+'">💳 الاشتراك والدفع</button><button class="btn g" data-a="dlim" data-u="'+r.uid+'">🔢 حد الأجهزة</button><button class="btn g" data-a="feat" data-u="'+r.uid+'">🧩 الصلاحيات</button><button class="btn g" data-a="dev" data-u="'+r.uid+'">📱 الأجهزة'+(pr.n?' ('+pr.n+')':'')+'</button><button class="btn r" data-a="del" data-u="'+r.uid+'">🗑 حذف</button></div></div>'}).join(''):'<div class="msg">لا توجد نتائج.</div>';
   $('list').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,a=b.dataset.a;if(a==='period')periodDlg((DATA[u]&&DATA[u].name)||u,days=>activate(u,days));else if(a==='pay')payDlg(u);else if(a==='dlim')deviceLimitDlg(u);else if(a==='feat')featDlg(u);else if(a==='dev')deviceDlg(u);else del(u)});
 }
 const FEATS=[['bookings','الحجوزات'],['queue','الانتظار'],['attendance','الحضور والانصراف'],['partners','الشركاء (الشركة)'],['finance','الحسابات'],['archive','الأرشيف'],['products','المنتجات والمخزون'],['chairs','نظام الكراسي'],['wheel','عجلة الحظ'],['offers','العروض']];
@@ -300,7 +300,7 @@ function askBoxConfirm(title,msg,yes){
 }
 function del(uid){
   const me=DATA[uid]||{},kids=Object.keys(me.branches||{}).filter(k=>DATA[k]);
-  dlg('<h3>🗑 حذف '+esc(me.name||'')+'</h3><p style="color:var(--bad);font-size:13px;line-height:1.8">هيتمسح الصالون نهائيًا: بياناته وفواتيره وحجوزاته وصفحة حجزه، وبيتشال من القايمة. مفيش رجوع.</p>'+(kids.length?'<label style="display:flex;gap:8px;align-items:center;color:#fff"><input type="checkbox" id="dk" style="width:18px"> احذف فروعه ('+kids.length+') كمان</label>':'')+'<label>اكتب <b style="color:var(--gold)">حذف</b> للتأكيد</label><input id="dc"><div class="acts" style="margin-top:12px"><button class="btn r" id="dok">حذف نهائي</button><button class="btn" id="dx">إلغاء</button></div>',o=>{
+  dlg('<h3>🗑 حذف '+esc(me.name||'')+'</h3><p style="color:var(--bad);font-size:13px;line-height:1.8">سيُحذف الصالون نهائيًا: بياناته وفواتيره وحجوزاته وصفحة حجزه، ويُزال من القائمة. لا يمكن التراجع عن هذا.</p>'+(kids.length?'<label style="display:flex;gap:8px;align-items:center;color:#fff"><input type="checkbox" id="dk" style="width:18px"> احذف فروعه ('+kids.length+') كمان</label>':'')+'<label>اكتب <b style="color:var(--gold)">حذف</b> للتأكيد</label><input id="dc"><div class="acts" style="margin-top:12px"><button class="btn r" id="dok">حذف نهائي</button><button class="btn" id="dx">إلغاء</button></div>',o=>{
     o.querySelector('#dx').onclick=()=>o.remove();
     o.querySelector('#dok').onclick=()=>{if(o.querySelector('#dc').value.trim()!=='حذف')return toast('اكتب كلمة حذف');const all=[uid].concat(o.querySelector('#dk')&&o.querySelector('#dk').checked?kids:[]),up={};
       all.forEach(u=>{['signups/','salons/','booking_public_s/','booking_requests_s/','barber_ratings_s/'].forEach(p=>{up[p+u]=null});Object.keys(DATA).forEach(m=>{if((DATA[m].branches||{})[u]&&!all.includes(m))up['signups/'+m+'/branches/'+u]=null})});
@@ -353,9 +353,9 @@ function suppRenderList(){
   box.innerHTML=th.length?th.map(t=>{
     const prev=t.last?(t.last.imageUrl?'📷 صورة'+(t.last.text?' - '+esc(t.last.text.slice(0,40)):''):esc((t.last.text||'').slice(0,60))):'';
     return '<div class="row" data-u="'+t.uid+'" style="cursor:pointer">'
-      +'<div class="top"><div><div class="nm">'+esc(suppName(t.uid))+'</div><div class="sub">'+(t.last?(t.last.from==='admin'?'انت: ':'')+prev:'مفيش رسايل')+'</div></div>'
+      +'<div class="top"><div><div class="nm">'+esc(suppName(t.uid))+'</div><div class="sub">'+(t.last?(t.last.from==='admin'?'انت: ':'')+prev:'لا توجد رسائل')+'</div></div>'
       +(t.waiting?'<div class="st bad">محتاج رد</div>':'<div class="st ok">تمام</div>')+'</div></div>';
-  }).join(''):'<div class="msg">لسه مفيش رسايل من حد.</div>';
+  }).join(''):'<div class="msg">لا توجد رسائل من أحد بعد.</div>';
   box.querySelectorAll('[data-u]').forEach(r=>r.onclick=()=>{const u=r.dataset.u;suppOpenDlg.remove();suppOpenDlg=null;suppThreadDlg(u)});
 }
 function suppThreadDlg(uid){
@@ -404,7 +404,7 @@ function suppRenderThread(){
       ?'<img src="'+esc(m.imageUrl)+'" style="max-width:100%;max-height:220px;border-radius:10px;display:block;cursor:pointer" onclick="window.open(\''+esc(m.imageUrl)+'\',\'_blank\')">'+(m.text?'<div style="padding:6px 4px 2px">'+esc(m.text)+'</div>':'')
       :esc(m.text||'');
     return '<div style="display:flex;'+(mine?'justify-content:flex-end':'justify-content:flex-start')+'"><div style="'+bubbleStyle+'">'+inner+'</div></div>';
-  }).join(''):'<div class="msg">مفيش رسايل لسه.</div>';
+  }).join(''):'<div class="msg">لا توجد رسائل بعد.</div>';
   box.scrollTop=box.scrollHeight;
 }
 $('suppTabBtn').onclick=()=>suppListDlg();
@@ -453,7 +453,7 @@ function createAdminAccount(o){
     logAction(null,'إنشاء حساب أدمن جديد',email);o.remove();
   }).catch(err=>{
     const c=(err&&err.code)||'';
-    errEl.textContent=/email-already-in-use/.test(c)?(isAdminEmail(email)?'⚠️ الإيميل ده اتسجل قبل كده من حد تاني! متخليش شريكك يدوس على أي رسالة تفعيل توصله. امسح الحساب ده من Firebase Console ← Authentication الأول، وبعدين اعمله من هنا تاني':'الإيميل ده مسجل قبل كده'):/weak-password/.test(c)?'الباسورد ضعيف':/network/.test(c)?'مفيش اتصال بالنت':'فشل الإنشاء. حاول تاني';
+    errEl.textContent=/email-already-in-use/.test(c)?(isAdminEmail(email)?'⚠️ الإيميل ده اتسجل قبل كده من حد تاني! متخليش شريكك يدوس على أي رسالة تفعيل توصله. امسح الحساب ده من Firebase Console ← Authentication الأول، وبعدين اعمله من هنا تاني':'الإيميل ده مسجل قبل كده'):/weak-password/.test(c)?'الباسورد ضعيف':/network/.test(c)?'لا يوجد اتصال بالإنترنت':'فشل الإنشاء. حاول مرة أخرى';
     btn.disabled=false;btn.textContent='إنشاء الحساب';
   }).finally(()=>{try{if(secApp)secApp.delete()}catch(e){}});
 }

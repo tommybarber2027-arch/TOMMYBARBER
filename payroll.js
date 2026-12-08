@@ -48,7 +48,8 @@
 
         function calculateStaffPayroll(staff, filteredInvoices) {
             const payType = staff.payType || 'commission';
-            const baseSalary = payType === 'none' ? 0 : Number(staff.baseSalary || 0);
+            // من لا يُفترض أن يكون له راتب أساسي حسب نظام أجره (نسبة فقط / بدون راتب أو عمولة / إيجار كرسي): نتجاهل أي قيمة قديمة متبقية في baseSalary حتى لا تُحتسب له أو تظهر في أي تقرير
+            const baseSalary = (payType === 'none' || payType === 'commission' || payType === 'rent') ? 0 : Number(staff.baseSalary || 0);
             const pct = payType === 'none' ? 0 : Number(staff.commissionPct || 0);
             const skinPct = Number(staff.skinPct || 0);
             const lateHourRate = Number(staff.lateHourRate || 20);
@@ -103,7 +104,7 @@
             const absenceDedWithNotice = Math.round(dailyRate * absentWithNotice);
             const absenceDedNoNotice = Math.round(dailyRate * absentNoNotice * absentMult());
             const absenceDeduction = absenceDedWithNotice + absenceDedNoNotice;
-            const noTime = payType === 'commission' || !(baseSalary > 0);   // اللي بياخد نسبة بس: مفيش خصم غياب/تأخير/انصراف
+            const noTime = payType === 'commission' || !(baseSalary > 0);   // من يأخذ نسبة فقط: لا يوجد خصم غياب/تأخير/انصراف
             const lateDeduction = (!noTime && appState.salonInfo.lateDeduct === 'auto') ? lateDeductionAmount(att.chargeMinutes, lateHourRate) : 0;
             const sS = toMin(staff.shiftStart || '12:00'); let sE = staff.shiftEnd ? toMin(staff.shiftEnd) : null; if (sE !== null && sE <= sS) sE += 1440;
             const shiftLen = sE !== null ? (sE - sS) : 0, earlyMin = att.earlyMin || 0;

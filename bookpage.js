@@ -48,8 +48,8 @@
             db.ref(bpRatePath()).on('value', snap => { try { bpRateImport(snap.val() || {}); } catch (e) { console.error(e); } }, () => { }); db.ref(bpReqPath()).on('value', snap => bpImport(snap.val() || {}), () => { showToast('مش قادر أقرا طلبات الحجز من السحابة. راجع الربط الآمن أو القواعد', 'error'); });
         }
         function bpPull() {
-            if (!db) { showToast('مفيش اتصال بالسحابة', 'error'); return; }
-            db.ref(bpReqPath()).once('value').then(s => { const n = (appState.bookings || []).length; bpImport(s.val() || {}); showToast((appState.bookings || []).length > n ? 'وصلت طلبات جديدة' : 'مفيش طلبات جديدة'); }).catch(() => showToast('مش قادر أقرا طلبات الحجز. راجع الربط الآمن أو القواعد', 'error'));
+            if (!db) { showToast('لا يوجد اتصال بالسحابة', 'error'); return; }
+            db.ref(bpReqPath()).once('value').then(s => { const n = (appState.bookings || []).length; bpImport(s.val() || {}); showToast((appState.bookings || []).length > n ? 'وصلت طلبات جديدة' : 'لا توجد طلبات جديدة'); }).catch(() => showToast('تعذّرت قراءة طلبات الحجز. راجع الربط الآمن أو القواعد', 'error'));
         }
         // تنضيف أي نص جاي من العميل في صفحة الحجز العامة (منع حقن أكواد في برنامج المالك)
         const bpClean = (s, n) => String(s || '').replace(/[<>"'`&\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -209,7 +209,7 @@ function bpQrPrint() {
     };
 })();
 
-// ---------- مسودة التعديلات: مفيش حاجة بتتغير على صفحة الحجز غير لما تدوس "حفظ التعديلات" ----------
+// ---------- مسودة التعديلات: لا يتغيّر شيء في صفحة الحجز إلا عند الضغط على "حفظ التعديلات" ----------
 let bpD = null;
 (function () {
     const live = window.bpCfg, setW = (n, f) => { if (typeof window[n] === 'function') { const o = window[n]; window[n] = f(o); try { (0, eval)(n + '=window.' + n); } catch (e) { } } };
@@ -252,7 +252,7 @@ function bpRtAct(id, ok) { const a = appState.ratings || [], x = a.find(z => z.i
         const out = r.apply(this, arguments); const root = document.getElementById('bk-set-root'); if (!root || !root.firstElementChild || !currentUser?.permissions?.settings) return out;
         const pend = (appState.ratings || []).filter(x => !x.ok), ok = (appState.ratings || []).filter(x => x.ok).slice(-6).reverse(), nm = id => (appState.barbers.find(b => b.id === id) || {}).name || '؟';
         const row = (x, p) => `<div class="border-t border-bordergold/40 pt-2 space-y-1"><div class="flex justify-between"><b class="text-white">${esc(nm(x.barberId))}</b><span class="text-gold">${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}</span></div><div class="text-gray-400">${esc(x.name || x.phone)}${x.comment ? ' - ' + esc(x.comment) : ''}</div>${p ? `<div class="flex gap-2"><button onclick="bpRtAct('${x.id}',true)" class="px-3 py-1 rounded-lg bg-emerald-950/60 text-emerald-300 font-black">قبول</button><button onclick="bpRtAct('${x.id}',false)" class="px-3 py-1 rounded-lg border border-red-900/60 text-red-300 font-black">حذف</button></div>` : `<button onclick="bpRtAct('${x.id}',false)" class="text-[11px] text-red-300">حذف</button>`}</div>`;
-        root.firstElementChild.insertAdjacentHTML('beforeend', `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs"><h3 class="text-sm font-black text-white">تقييمات العملاء للمصففين</h3><p class="text-gray-400 leading-relaxed">العميل بيقيّم المصفف من صفحة الحجز. التقييم من عميل زاره فعلاً (رقمه عنده فاتورة مع المصفف ده) بيتحسب لوحده، والباقي بيستنى موافقتك هنا.</p>${pend.length ? `<div class="text-amber-300 font-bold">منتظرة موافقتك (${pend.length})</div>${pend.map(x => row(x, true)).join('')}` : '<div class="text-gray-500">مفيش تقييمات منتظرة.</div>'}${ok.length ? `<div class="text-gray-300 font-bold pt-2">آخر التقييمات المعتمدة</div>${ok.map(x => row(x, false)).join('')}` : ''}</div>`);
+        root.firstElementChild.insertAdjacentHTML('beforeend', `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-2 text-xs"><h3 class="text-sm font-black text-white">تقييمات العملاء للمصففين</h3><p class="text-gray-400 leading-relaxed">العميل بيقيّم المصفف من صفحة الحجز. التقييم من عميل زاره فعلاً (رقمه عنده فاتورة مع المصفف ده) بيتحسب لوحده، والباقي بيستنى موافقتك هنا.</p>${pend.length ? `<div class="text-amber-300 font-bold">منتظرة موافقتك (${pend.length})</div>${pend.map(x => row(x, true)).join('')}` : '<div class="text-gray-500">لا توجد تقييمات بانتظار الموافقة.</div>'}${ok.length ? `<div class="text-gray-300 font-bold pt-2">آخر التقييمات المعتمدة</div>${ok.map(x => row(x, false)).join('')}` : ''}</div>`);
         try { bpBar(); } catch (e) { } return out;
     };
 })();
@@ -263,7 +263,7 @@ function bpRtAct(id, ok) { const a = appState.ratings || [], x = a.find(z => z.i
         const out = r.apply(this, arguments); const root = document.getElementById('bk-set-root'); if (!root || !root.firstElementChild || !currentUser?.permissions?.settings) return out;
         const c = bpCfg(), inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white', si = appState.salonInfo || {};
         root.firstElementChild.insertAdjacentHTML('beforeend', `<div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs"><div class="flex items-center justify-between"><h3 class="text-sm font-black text-white">الدفع (عربون) في صفحة الحجز</h3><label class="flex items-center gap-2 text-white font-bold"><input type="checkbox" ${c.depOn ? 'checked' : ''} onchange="bpSet('depOn',this.checked);renderBookingSettings()" style="width:20px;height:20px;accent-color:#d4af37"> مفعّل</label></div>
-          <p class="text-gray-400 leading-relaxed">لما يتفعّل، العميل يختار: <b class="text-gray-200">أدفع وقت الحضور</b> (الافتراضي) أو <b class="text-gray-200">أحوّل عربون دلوقتي</b> على رقم المحفظة/انستاباي اللي تكتبه. مفيش دفع بالكارت على الصفحة. العربون بيستنى تأكيدك إنه وصل، وبعدها بيتسجل على الحجز وبيتخصم من الفاتورة.</p>
+          <p class="text-gray-400 leading-relaxed">لما يتفعّل، العميل يختار: <b class="text-gray-200">أدفع وقت الحضور</b> (الافتراضي) أو <b class="text-gray-200">أحوّل عربون دلوقتي</b> على رقم المحفظة/انستاباي اللي تكتبه. لا يوجد دفع بالبطاقة على الصفحة. العربون بيستنى تأكيدك إنه وصل، وبعدها بيتسجل على الحجز وبيتخصم من الفاتورة.</p>
           ${c.depOn ? `<div class="grid grid-cols-2 gap-2"><div><label class="block text-gray-400 mb-1">نسبة العربون %</label><input type="number" min="1" max="100" value="${c.depPct || 20}" onchange="bpSet('depPct',Number(this.value)||20)" class="${inp}"></div><div class="col-span-2"><label class="block text-gray-400 mb-1">بيانات التحويل اللي هتظهر للعميل</label><input value="${esc(c.depPay !== undefined ? c.depPay : (typeof invPayNum === 'function' ? invPayNum() : (si.paymentNumbers || '')))}" onchange="bpSet('depPay',this.value.trim())" class="${inp}" placeholder="فودافون كاش / إنستا باي: 01xxxxxxxxx"></div></div>` : ''}</div>`);
         try { bpBar(); } catch (e) { } return out;
     };

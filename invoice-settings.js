@@ -104,7 +104,7 @@
             el.style.maxWidth = '100%';
             el.innerHTML = buildReceiptHtml(sample, S);
         }
-        // حفظة واحدة موحّدة: بتاخد بيانات الصالون (الاسم/العنوان/التليفون...) وإعدادات شكل الفاتورة مع بعض، عشان مفيش تكرار ولا حاجة تتفوت لو عدّلت في القسمين مع بعض
+        // حفظة واحدة موحّدة: تأخذ بيانات الصالون (الاسم/العنوان/الهاتف...) وإعدادات شكل الفاتورة معًا، حتى لا يتكرر شيء ولا يفوتك تعديل في القسمين معًا
         function saveSalonAndInvoiceSettings(e) {
             if (e) e.preventDefault();
             if (!currentUser?.permissions?.settings) { showToast('غير مصرح لك', 'error'); return; }

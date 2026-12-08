@@ -1,15 +1,15 @@
-// ===================== بوابة الموظف (staffportal.html) — الجزء اللي بيشتغل عند صاحب الصالون =====================
-// كل موظف اتعمله حساب دخول بإيميل وباسورد بتاعه هو (وقت التسجيل في apply.html)، وده حساب منفصل تماماً عن حساب الصالون
-// وما بيتسجلش عندنا كـ"صالون" خالص. بيانات حسابه (قبضه، حضوره وانصرافه) منشورة في مسار staff_portal_s/<uid الصالون>/<id الموظف>
-// محصور إن صاحب الصالون يكتب فيه، وإن الموظف بس (باليوزر آي دي بتاعه) يقرأه. طلبات الحضور/الانصراف/الغياب الذاتية بتوصل في
-// نفس المسار (selfReq) وصاحب الصالون هو اللي بيأكدها أو يرفضها من هنا قبل ما تتسجل فعلياً في appState.attendanceLog.
+// ===================== بوابة الموظف (staffportal.html) — الجزء الذي يعمل على جهاز صاحب الصالون =====================
+// لكل موظف حساب دخول مستقل بالبريد الإلكتروني وكلمة المرور الخاصة به (عند التسجيل في apply.html)، وهو حساب منفصل تمامًا عن حساب الصالون
+// ولا يُسجَّل عندنا كـ"صالون" على الإطلاق. بيانات حسابه (مستحقاته، حضوره وانصرافه) تُنشر في المسار staff_portal_s/<uid الصالون>/<id الموظف>
+// بحيث يكتب فيه صاحب الصالون فقط، ويقرأه الموظف وحده (بمعرّف المستخدم الخاص به). طلبات الحضور/الانصراف/الغياب الذاتية تصل في
+// نفس المسار (selfReq)، وصاحب الصالون هو من يؤكدها أو يرفضها من هنا قبل أن تُسجَّل فعليًا في appState.attendanceLog.
 let spListening = false, spData = {}, spTimer = null, spLast = '';
 function spUid() { return (typeof stUid === 'function') ? stUid() : null; }
 function spListen() {
     if (!db || spListening) return; const uid = spUid(); if (!uid) return; spListening = true;
     db.ref('staff_portal_s/' + uid).on('value', snap => { spData = snap.val() || {}; try { spRenderPending(); } catch (e) { } }, () => { });
 }
-// ---------- بتتنادي لما يتعمل اعتماد لموظف جديد: بتربط حساب الدخول بتاعه (الإيميل/الباسورد اللي سجّل بيهم) بالموظف ده، من غير ما تتسجل كـ"صالون" خالص ----------
+// ---------- تُستدعى عند اعتماد موظف جديد: تربط حساب دخوله (البريد الإلكتروني/كلمة المرور التي سجّل بها) بهذا الموظف، دون أن يُسجَّل كـ"صالون" على الإطلاق ----------
 function spLinkEmployee(nb, employeeUid, specialty) {
     if (!nb || !nb.id || !employeeUid) return;
     const uid = spUid(); if (!uid || !db) return;
@@ -18,7 +18,7 @@ function spLinkEmployee(nb, employeeUid, specialty) {
     db.ref('staff_portal_s/' + uid + '/' + nb.id).update({ employeeUid: employeeUid, name: nb.name || '', specialty: specialty || '', updatedAt: Date.now() }).catch(() => { });
     try { if (typeof spSchedule === 'function') spSchedule(); } catch (e) { }
 }
-// ---------- نشر دوري لحساب كل موظف عنده بوابة: حضور النهارده + ملخص قبضه الشهر ده. منستخدمش set() عشان ميمسحش أي طلب حضور/انصراف ذاتي (selfReq) لسه مستني تأكيد ----------
+// ---------- نشر دوري لحساب كل موظف لديه بوابة: حضور اليوم + ملخص مستحقاته هذا الشهر. لا نستخدم set() حتى لا يُمحى أي طلب حضور/انصراف ذاتي (selfReq) لا يزال بانتظار التأكيد ----------
 function spSchedule() { clearTimeout(spTimer); spTimer = setTimeout(() => spPublish(), 1500); }
 function spPublish(force) {
     if (!db || !cloudSynced) return; const uid = spUid(); if (!uid) return;
@@ -35,13 +35,21 @@ function spPublish(force) {
             const rec = dayLog[b.id] || null;
             let todayWorkedMin = 0;
             if (rec && rec.in) { const a = toMin(rec.in), bOut = rec.out ? toMin(rec.out) : toMin(nowHM()); if (a != null && bOut != null && bOut > a) todayWorkedMin = bOut - a; }
-            let cMonth = { totalComm: 0, advancesTotal: 0, netPayable: 0, presentDays: 0, absentDays: 0 }, cToday = { totalComm: 0 };
+            let cMonth = { totalComm: 0, advancesTotal: 0, advancesOnly: 0, lateDedPosted: 0, netPayable: 0, presentDays: 0, absentDays: 0, absentWithNotice: 0, absentNoNotice: 0, lateDays: 0, chargeMinutes: 0, earlyMin: 0, baseSalary: 0, bonusTotal: 0, penaltyTotal: 0, absenceDeduction: 0 }, cToday = { totalComm: 0 };
             try { cMonth = calculateStaffPayroll(b, invsMonth); } catch (e) { }
             try { cToday = calculateStaffPayroll(b, invsToday); } catch (e) { }
             built[b.id] = {
                 employeeUid: b.employeeUid, name: b.name || '', specialty: b.specialty || '', updatedAt: Date.now(),
                 att: { date: today, st: rec ? rec.st : '', in: rec ? rec.in : '', out: rec ? rec.out : '' },
-                pay: { month: curM, todayComm: Math.round(cToday.totalComm || 0), todayWorkedMin: Math.round(todayWorkedMin), totalComm: Math.round(cMonth.totalComm || 0), advancesTotal: Math.round(cMonth.advancesTotal || 0), netPayable: Math.round(cMonth.netPayable || 0), presentDays: cMonth.presentDays || 0, absentDays: cMonth.absentDays || 0 }
+                pay: {
+                    month: curM, payType: b.payType || 'commission', commPct: (b.payType === 'commission' || b.payType === 'both') ? (b.commissionPct || 0) : null,
+                    todayComm: Math.round(cToday.totalComm || 0), todayWorkedMin: Math.round(todayWorkedMin),
+                    baseSalary: Math.round(cMonth.baseSalary || 0), totalComm: Math.round(cMonth.totalComm || 0), bonusTotal: Math.round(cMonth.bonusTotal || 0), penaltyTotal: Math.round(cMonth.penaltyTotal || 0),
+                    presentDays: cMonth.presentDays || 0, absentWithNotice: cMonth.absentWithNotice || 0, absentNoNotice: cMonth.absentNoNotice || 0, absentDays: cMonth.absentDays || 0,
+                    lateDays: cMonth.lateDays || 0, chargeMinutes: Math.round(cMonth.chargeMinutes || 0), earlyMin: Math.round(cMonth.earlyMin || 0),
+                    absenceDeduction: Math.round(cMonth.absenceDeduction || 0), lateDeduction: Math.round(cMonth.lateDeduction || 0), earlyDeduction: Math.round(cMonth.earlyDeduction || 0), lateDedPosted: Math.round(cMonth.lateDedPosted || 0),
+                    advancesOnly: Math.round(cMonth.advancesOnly || 0), advancesTotal: Math.round(cMonth.advancesTotal || 0), netPayable: Math.round(cMonth.netPayable || 0)
+                }
             };
         });
     } finally { payrollMonth = origMonth; }
@@ -57,7 +65,7 @@ function spPublish(force) {
     });
     db.ref().update(updates).then(() => { spLast = j; }).catch(() => { });
 }
-// ---------- صندوق فوق شاشة الحضور بيورّي أي طلب حضور/انصراف/غياب ذاتي لسه مستني تأكيدك ----------
+// ---------- صندوق أعلى شاشة الحضور يعرض أي طلب حضور/انصراف/غياب ذاتي ما زال بانتظار تأكيدك ----------
 function spPendingList() {
     return (appState.barbers || []).filter(b => b && b.employeeUid && spData[b.id] && spData[b.id].selfReq).map(b => ({ b: b, req: spData[b.id].selfReq }));
 }
@@ -71,7 +79,7 @@ function spRenderPending() {
     const html = `<div class="bg-panelbg border border-amber-700/50 rounded-2xl p-4 space-y-2 text-xs mb-3">
         <h3 class="text-sm font-black text-amber-300">طلبات حضور/انصراف من الموظفين (${list.length})</h3>
         ${list.map(({ b, req }) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3 flex items-center justify-between gap-2">
-            <div><b class="text-white text-sm">${esc(b.name)}</b><div class="text-gray-400">طلب تسجيل ${spKindLabel(req.kind)} الساعة ${new Date(Number(req.at) || Date.now()).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</div></div>
+            <div><b class="text-white text-sm">${esc(b.name)}</b><div class="text-gray-400">طلب تسجيل ${spKindLabel(req.kind)} في الساعة ${new Date(Number(req.at) || Date.now()).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</div></div>
             <div class="flex gap-2 shrink-0"><button onclick="spConfirm('${b.id}')" class="px-3 py-1.5 rounded-xl bg-gold text-black font-black">تأكيد</button><button onclick="spReject('${b.id}')" class="px-3 py-1.5 rounded-xl border border-red-800/60 text-red-300 font-bold">رفض</button></div>
         </div>`).join('')}
     </div>`;
@@ -90,13 +98,13 @@ function spConfirm(bid) {
     } finally { attDay = savedDay; }
     spReqRemove(bid);
     try { logAudit('تأكيد ' + spKindLabel(req.kind) + ' ذاتي للموظف: ' + (b.name || '')); } catch (e) { }
-    showToast('اتأكد ' + spKindLabel(req.kind) + ' ' + (b.name || ''));
+    showToast('تم تأكيد ' + spKindLabel(req.kind) + ' للموظف ' + (b.name || ''));
 }
 function spReject(bid) {
     const req = (spData[bid] || {}).selfReq; const b = (appState.barbers || []).find(x => x.id === bid); if (!req) return;
     spReqRemove(bid);
     try { logAudit('رفض طلب ' + spKindLabel(req.kind) + ' ذاتي للموظف: ' + (b ? b.name : '')); } catch (e) { }
-    showToast('اترفض الطلب');
+    showToast('تم رفض الطلب');
 }
 (function () {
     const r = window.renderAttendance; if (typeof r !== 'function') return;

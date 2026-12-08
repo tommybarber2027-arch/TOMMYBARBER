@@ -55,7 +55,7 @@
             };
             root.innerHTML = `<div class="flex flex-wrap items-center gap-2"><h2 class="text-sm font-black text-gold ml-2">الحجوزات</h2>${pill('upcoming', 'القادمة')}${pill('done', 'المنفذة')}${pill('cancelled', 'الملغية')}${pill('all', 'الكل')}${currentUser && currentUser.permissions && currentUser.permissions.settings ? pill('settings', '⚙ إعدادات الحجز أونلاين') : ''}<button onclick="bkEdit()" class="mr-auto bg-gold text-black font-black px-4 py-2 rounded-xl text-xs">+ حجز جديد</button><button onclick="bpPull()" class="bg-darkbg border border-bordergold text-gold font-bold px-3 py-2 rounded-xl text-xs">فحص الطلبات الجديدة</button></div>
               <div class="grid grid-cols-2 gap-2 text-xs"><div class="bg-panelbg border border-bordergold rounded-xl p-3 text-center"><div class="text-gray-400">مستحقات قادمة (متبقي)</div><b class="text-red-300 text-base">${bkMoney(due)}</b></div><div class="bg-panelbg border border-bordergold rounded-xl p-3 text-center"><div class="text-gray-400">عربونات مستلمة</div><b class="text-emerald-400 text-base">${bkMoney(held)}</b></div></div>
-              ${list.map(card).join('') || '<p class="text-gray-400 text-xs text-center py-8">مفيش حجوزات هنا.</p>'}`;
+              ${list.map(card).join('') || '<p class="text-gray-400 text-xs text-center py-8">لا توجد حجوزات هنا.</p>'}`;
         }
         // ---- add / edit ----
         let bkItems = [];
@@ -129,7 +129,7 @@
         function bkCancel(id) {
             const b = bkArr().find(x => x.id === id); if (!b) return; const net = bkNet(b), inp = 'w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white';
             const body = net > 0 ? `<p class="text-gray-300 text-xs leading-relaxed">العميل دفع <b class="text-gold">${bkMoney(net)}</b>. اختار:</p><label class="flex items-center gap-2 text-gray-200 text-xs"><input type="radio" name="bc-mode" value="refund" checked class="accent-gold"> رد المبلغ للعميل</label><label class="flex items-center gap-2 text-gray-200 text-xs"><input type="radio" name="bc-mode" value="keep" class="accent-gold"> خصم العربون (يفضل ليك كإيراد)</label>
-              <div id="bc-ref" class="space-y-2"><input id="bc-amt" type="number" min="0" max="${net}" value="${net}" class="${inp}" placeholder="المبلغ المردود"><select id="bc-src" class="${inp}"><option value="drawer">يتخصم من الدرج</option><option value="vault">يتخصم من الخزنة</option></select></div>` : '<p class="text-gray-300 text-xs">مفيش مبالغ مدفوعة. هيتلغي الحجز.</p>';
+              <div id="bc-ref" class="space-y-2"><input id="bc-amt" type="number" min="0" max="${net}" value="${net}" class="${inp}" placeholder="المبلغ المردود"><select id="bc-src" class="${inp}"><option value="drawer">يتخصم من الدرج</option><option value="vault">يتخصم من الخزنة</option></select></div>` : '<p class="text-gray-300 text-xs">لا توجد مبالغ مدفوعة. سيتم إلغاء الحجز.</p>';
             askBox('إلغاء الحجز - ' + b.clientName, body, d => {
                 let mode = 'keep', ref = 0, src = 'drawer';
                 if (net > 0) { mode = d.querySelector('input[name=bc-mode]:checked').value; if (mode === 'refund') { ref = Number(d.querySelector('#bc-amt').value); src = d.querySelector('#bc-src').value; if (!(ref > 0) || ref > net) { showToast('المبلغ المردود غير صحيح', 'error'); return false; } } }

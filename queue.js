@@ -20,7 +20,7 @@ function qCatsByWork() {   // الأقسام الأكتر شغلاً الأول
     return (appState.categories || []).filter(c => c.id !== (typeof PROD_CAT !== 'undefined' ? PROD_CAT : '') && (appState.catalog || []).some(i => i.category === c.id && !i.hidden)).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
 }
 const qAvg = () => Number(appState.queueAvg) > 0 ? Number(appState.queueAvg) : 25;
-function qWorkers() {   // عدد الشغالين النهارده (اللي حاضر، ولو مفيش تسجيل حضور: كل المصففين)
+function qWorkers() {   // عدد العاملين اليوم (الحاضرون، وإذا لم يوجد تسجيل حضور: كل المصففين)
     const all = (appState.barbers || []).filter(b => !b.hidden && (typeof isPerf !== 'function' || isPerf(b))), log = (appState.attendanceLog || {})[qDay()] || {};
     const pr = all.filter(b => b.att === false || (log[b.id] && log[b.id].st === 'present' && !log[b.id].out));
     return Math.max(1, pr.length || (appState.chairMode ? chList().length : all.length));
@@ -36,7 +36,7 @@ function qMsg(x, kind) {
     const ahead = qActive(qData()).filter(y => y.no < x.no).length, eta = qEta(x);
     return `أهلاً ${nm} 🌹 نورتنا في ${salon}\nرقمك: ${x.no}\nقدامك: ${ahead} ${ahead === 1 ? 'واحد' : 'أشخاص'}\n${eta > 0 ? 'الانتظار المتوقع: حوالي ' + eta + ' دقيقة ⏱️' : 'دورك هو الجاي، خليك قريب ⏱️'}\nهنبعتلك رسالة لما دورك يجي.`;
 }
-function qWa(x, kind) { const n = typeof gwPhone === 'function' ? gwPhone(x.phone) : ''; if (!n) return showToast('مفيش رقم واتساب للعميل ده', 'error'); window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(qMsg(x, kind)), '_blank'); }
+function qWa(x, kind) { const n = typeof gwPhone === 'function' ? gwPhone(x.phone) : ''; if (!n) return showToast('لا يوجد رقم واتساب لهذا العميل', 'error'); window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(qMsg(x, kind)), '_blank'); }
 function qLookup(v) {
     const f = qFindClient(v), nm = byId('q-n'), bd = byId('q-bd'); if (!nm || !bd) return;
     if (f) { if (!nm.value.trim() || nm.dataset.auto === '1') { nm.value = f.name; nm.dataset.auto = '1'; } bd.innerHTML = `✓ عميل سابق: <b>${esc(f.name || 'بدون اسم')}</b> • ${f.visits} زيارة`; bd.className = 'text-xs text-emerald-300'; }
@@ -87,7 +87,7 @@ function qDel(id) { askConfirm('تشيله من الانتظار؟', () => { con
 function qBoard() {
     byId('q-board')?.remove(); const d = document.createElement('div'); d.id = 'q-board'; d.className = 'fixed inset-0 z-[160] bg-black flex flex-col items-center justify-center gap-6 p-6 text-center'; d.onclick = () => { clearInterval(d._t); d.remove(); };
     const paint = () => { const q = qData(), c = q.list.filter(x => x.status === 'called' || x.status === 'serving').slice(-3).reverse(), w = qActive(q).slice(0, 8);
-        d.innerHTML = `<div class="text-gold font-black text-2xl">${esc((appState.salonInfo && appState.salonInfo.name) || '')}</div><div class="text-gray-400">دلوقتي</div>${c.map(x => `<div class="bg-panelbg border border-gold rounded-3xl px-10 py-5"><div class="text-gold font-black" style="font-size:72px;line-height:1">${x.no}</div><div class="text-white text-xl">${esc(x.chair || '')}</div></div>`).join('') || '<div class="text-gray-500 text-xl">—</div>'}<div class="text-gray-400 mt-4">الجاي</div><div class="flex flex-wrap justify-center gap-3">${w.map(x => `<span class="text-white text-3xl font-black border border-bordergold rounded-2xl px-5 py-2">${x.no}</span>`).join('') || '<span class="text-gray-500">مفيش حد منتظر</span>'}</div><div class="text-gray-600 text-xs mt-6">اضغط في أي مكان للإغلاق</div>`; };
+        d.innerHTML = `<div class="text-gold font-black text-2xl">${esc((appState.salonInfo && appState.salonInfo.name) || '')}</div><div class="text-gray-400">دلوقتي</div>${c.map(x => `<div class="bg-panelbg border border-gold rounded-3xl px-10 py-5"><div class="text-gold font-black" style="font-size:72px;line-height:1">${x.no}</div><div class="text-white text-xl">${esc(x.chair || '')}</div></div>`).join('') || '<div class="text-gray-500 text-xl">—</div>'}<div class="text-gray-400 mt-4">الجاي</div><div class="flex flex-wrap justify-center gap-3">${w.map(x => `<span class="text-white text-3xl font-black border border-bordergold rounded-2xl px-5 py-2">${x.no}</span>`).join('') || '<span class="text-gray-500">لا يوجد أحد في الانتظار</span>'}</div><div class="text-gray-600 text-xs mt-6">اضغط في أي مكان للإغلاق</div>`; };
     paint(); d._t = setInterval(paint, 4000); document.body.appendChild(d);
 }
 function renderQueue() {
@@ -99,7 +99,7 @@ function renderQueue() {
     root.innerHTML = `<div class="flex items-center gap-2"><h2 class="text-sm font-black text-gold flex-1">الانتظار</h2><button onclick="qBoard()" class="px-3 py-2 rounded-xl border border-bordergold text-gray-200 text-xs font-bold">📺 شاشة النداء</button><button onclick="qAddDlg()" class="px-4 py-2 rounded-xl bg-gold text-black font-black text-xs">+ عميل</button></div>
     <div class="grid grid-cols-3 gap-2 text-center"><div class="${card}"><div class="text-gray-400">منتظرين</div><div class="text-gold font-black text-lg">${waiting.length}</div></div><div class="${card}"><div class="text-gray-400">على الكراسي</div><div class="text-emerald-300 font-black text-lg">${live.length}</div></div><div class="${card}"><div class="text-gray-400">خلّصوا اليوم</div><div class="text-white font-black text-lg">${q.list.filter(x => x.status === 'done').length}</div></div></div>
     <div class="${card} flex items-center justify-between gap-2"><span class="text-gray-300">متوسط وقت الزبون الواحد (دقيقة)</span><input type="number" min="5" value="${qAvg()}" onchange="appState.queueAvg=Math.max(5,Number(this.value)||25);saveState();renderQueue()" class="w-20 bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-white text-center"></div>
-    ${live.map(row).join('')}${waiting.map(row).join('')}${(live.length + waiting.length) ? '' : '<p class="text-gray-400 text-center py-6">مفيش حد منتظر دلوقتي.</p>'}
+    ${live.map(row).join('')}${waiting.map(row).join('')}${(live.length + waiting.length) ? '' : '<p class="text-gray-400 text-center py-6">لا يوجد أحد في الانتظار حاليًا.</p>'}
     ${fin.length ? `<details class="${card}"><summary class="text-gray-300 cursor-pointer">اللي خلّصوا ومجوش (${fin.length})</summary><div class="space-y-2 mt-2">${fin.map(row).join('')}</div></details>` : ''}`;
 }
 (function () { const ra = window.renderAll; window.renderAll = renderAll = function () { const r = ra.apply(this, arguments); try { if (!byId('view-queue').classList.contains('hidden')) renderQueue(); } catch (e) { } return r; }; const st = window.switchTab; window.switchTab = switchTab = function (t) { const r = st.apply(this, arguments); if (t === 'queue') try { renderQueue(); } catch (e) { } return r; }; })();

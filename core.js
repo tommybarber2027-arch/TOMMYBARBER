@@ -219,13 +219,13 @@
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
         const APP_BUILD = 175, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         // DISPLAY_VER = رقم النسخة اللي بيتعرض للمستخدم (برا في شاشة الدخول وجوه في الهيدر). مصدر واحد بس عشان الاتنين يفضلوا متطابقين دايماً
-        const DISPLAY_VER = '12.69';
+        const DISPLAY_VER = '12.70';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';
         const normSalonName = n => String(n || '').normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
         const salonEmail = n => 'h' + _hex(sha256b(new TextEncoder().encode('tbsalon:' + normSalonName(n)))).slice(0, 32) + '@' + SALON_DOMAIN;
-        // نفس فكرة اسم الصالون بس برقم التليفون: بيتحوّل لإيميل داخلي ثابت، فرقم التليفون نفسه بيبقى هو يوزر الدخول (مفيش SMS ولا تكلفة)
+        // نفس فكرة اسم الصالون لكن برقم الهاتف: يُحوَّل إلى بريد إلكتروني داخلي ثابت، فيصبح رقم الهاتف نفسه هو اسم المستخدم لتسجيل الدخول (بدون SMS أو أي تكلفة)
         const normPhone = p => { let d = String(p || '').replace(/\D/g, ''); if (d.length === 12 && d.startsWith('20')) d = '0' + d.slice(2); else if (d.length === 10 && d[0] === '1') d = '0' + d; return d; };
         const isPhoneLike = t => { const d = normPhone(t); return d.length >= 9 && d.length <= 13; };
         const phoneEmail = p => 'p' + _hex(sha256b(new TextEncoder().encode('tbphone:' + normPhone(p)))).slice(0, 32) + '@' + SALON_DOMAIN;
@@ -252,7 +252,7 @@
             el.textContent = t; el.className = 'text-[10px] font-bold whitespace-nowrap ' + c;
         }
         function syncNow() {
-            if (!cloudRef || !cloudOnline) { showToast('مفيش نت دلوقتي. التعديلات محفوظة على الجهاز وهتترفع لوحدها لما النت يرجع', 'error'); return; }
+            if (!cloudRef || !cloudOnline) { showToast('لا يوجد اتصال بالإنترنت حاليًا. التعديلات محفوظة على الجهاز وستُرفع تلقائيًا عند عودة الاتصال', 'error'); return; }
             if (isDirty()) { pushCloud(); showToast('جاري رفع التعديلات...'); return; }
             cloudRef.once('value').then(sn => { const r = sn.val(); if (r && (r._ts || 0) !== (appState._ts || 0) && !isDirty()) applyRemote(r); showToast('البيانات متزامنة ✓'); }).catch(() => showToast('تعذر الاتصال بالسحابة', 'error'));
         }
@@ -260,7 +260,7 @@
         function neverPulled() { try { return !localStorage.getItem('tb_pulled') && !(getBase() > 0); } catch (e) { return false; } }
         function pushCloud() {
             if (!cloudRef || !cloudSynced) return;
-            if (typeof salonPushOk === 'function' && !salonPushOk()) return;   // صالون لسه متفعّلش أو انتهى اشتراكه: مفيش رفع
+            if (typeof salonPushOk === 'function' && !salonPushOk()) return;   // صالون لم يُفعَّل بعد أو انتهى اشتراكه: لا يُرفع شيء
             // حماية من الرجوع لورا: جهاز جديد/متمسح مايرفعش حاجة على بيانات الصالون الأساسية قبل ما ياخد اللي في السحابة
             if ((startedVirgin || neverPulled()) && cloudNode === CLOUD_NODE) return;
             // حماية تانية: قبل أي رفع نتأكد إن السحابة مش أحدث من اللي الجهاز شافه. لو أحدث، مانكتبش فوقها وننتظر تنزل ونندمج
@@ -280,7 +280,7 @@
                 if ((Number(appState._ts) || 0) <= getBase()) { appState._ts = nextTs(); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) { } }
                 const snap = JSON.parse(JSON.stringify(appState)), ts = snap._ts;
                 snap.appVer = APP_BUILD;   // ختم النسخة: القواعد بترفض الكتابة من غير الرقم ده أو لو أقل من الحد الأدنى
-                // _prev = ختم نسخة السحابة اللي التعديل ده مبني عليها. القواعد بترفض الرفع لو السحابة اتغيّرت في النص (جهاز تاني رفع قبلنا بلحظة)، فمفيش جهاز يكتب فوق شغل جهاز تاني من غير ما يدمج
+                // _prev = ختم نسخة السحابة التي بُني عليها هذا التعديل. القواعد ترفض الرفع إذا تغيّرت نسخة السحابة في الأثناء (جهاز آخر رفع قبلنا بلحظة)، حتى لا يكتب أي جهاز فوق عمل جهاز آخر دون دمج
                 snap._prev = getBase();
                 cloudRef.set(snap).then(() => { pushDenied = false; setBase(ts); if ((appState._ts || 0) === ts) setDirty(false); setSyncUi(); }).catch(err => {
                     if (err && /permission/i.test(String(err.code || err.message || ''))) {
@@ -378,7 +378,7 @@
             g.innerHTML = `<div class="fx-card text-center"><svg class="app-logo fx-logo"><use href="#logo"/></svg><div class="fx-brand">${esc(APP_BRAND)}</div>` + (mode === 'check'
                 ? `<p class="text-gray-300 text-sm fx-shim">جاري التحقق...</p>`
                 : `${msg ? `<p class="text-red-400 text-xs font-bold">${msg}</p>` : ''}<input id="gt-e" type="text" autocapitalize="none" spellcheck="false" autocomplete="email" inputmode="email" dir="ltr" placeholder="اسم الصالون أو رقم التليفون أو الإيميل" class="${inp}"><input id="gt-p" dir="ltr" type="password" autocomplete="off" placeholder="كلمة المرور" class="${inp}"><button type="button" onclick="gateLink()" class="fx-btn2"><span class="fx-shim">دخول</span></button><button type="button" onclick="resetByEmail(document.getElementById('gt-e').value)" class="fx-link">نسيت الباسورد؟</button><div class="text-gray-500 text-xs" style="margin-top:.4rem">لسه مسجّلتش؟</div><button type="button" onclick="gateRender('signup')" class="fx-btn"><span>تسجيل حساب جديد</span></button><button type="button" onclick="dlOpen()" class="fx-btn2"><span class="fx-shim">تحميل التطبيق</span></button><a href="staffportal.html" class="fx-link" style="display:block;margin-top:.5rem">دخول الموظفين</a><a href="https://wa.me/201000746687" target="_blank" rel="noopener" class="fx-wa" aria-label="واتساب"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a>`) + `</div>`;
-            clearTimeout(gateTimer); if (mode === 'check') gateTimer = setTimeout(() => gateRender('form', 'مفيش اتصال بالسحابة. اتأكد من النت وجرّب تاني.'), 25000);
+            clearTimeout(gateTimer); if (mode === 'check') gateTimer = setTimeout(() => gateRender('form', 'لا يوجد اتصال بالسحابة. تأكد من الإنترنت وحاول مرة أخرى.'), 25000);
         }
         function gateBack() { document.getElementById('link-gate')?.remove(); gateOn = !linkedOk(); }
         function gateHide() { gateOn = false; clearTimeout(gateTimer); document.getElementById('link-gate')?.remove(); }
@@ -391,7 +391,7 @@
             const e = resolveLogin(user);
             if (!String(user || '').trim() || !p) { gateRender('form', 'اكتب الإيميل وكلمة المرور'); return; }
             if (gateBusy) return;
-            if (typeof firebase === 'undefined' || !firebase.auth) { gateRender('form', 'مفيش اتصال بالنت دلوقتي. اتأكد من النت وجرّب تاني.'); loadFirebase(); return; }
+            if (typeof firebase === 'undefined' || !firebase.auth) { gateRender('form', 'لا يوجد اتصال بالإنترنت حاليًا. تأكد من الإنترنت وحاول مرة أخرى.'); loadFirebase(); return; }
             gateBusy = true; gateRender('check');
             try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); } catch (x) { }
             firebase.auth().signInWithEmailAndPassword(e, p).then(cred => {
@@ -447,7 +447,7 @@
                     try { localStorage.removeItem('tb_linked_ok'); } catch (x) { } gateOn = true; gateRender('form', 'سجّل دخول تاني بالإيميل وكلمة المرور');
                 });
             }
-            else if (gateOn) { gateRender('form'); }   // جهاز لسه ما دخلش بحساب الصالون: مفيش اتصال بالسحابة ولا دخول لحد ما يدخل
+            else if (gateOn) { gateRender('form'); }   // جهاز لم يسجّل الدخول بعد بحساب الصالون: لا اتصال بالسحابة ولا دخول حتى يسجّل
             else attachCloud();
         }
         // دمج نسختين لما الجهازين اتعدّلوا في نفس الوقت: بنضم العناصر من الطرفين (بالـ id) والأحدث بيكسب لو نفس العنصر
@@ -487,7 +487,7 @@
             const migrateOld = (first, n) => {
                 db.ref(OLD_NODE).once('value').then(s => {
                     const o = s.val();
-                    if (o) { showToast('تنبيه: بيانات الصالون الحالية مش ظاهرة على السحابة. مفيش حاجة اترفعت، اتأكد من النت وافتح البرنامج تاني', 'error'); }   // اتعطّل النقل التلقائي من المسار القديم: كان ممكن يرفع بيانات قديمة فوق الجديدة
+                    if (o) { showToast('تنبيه: بيانات الصالون الحالية غير ظاهرة على السحابة. لم يُرفع شيء، تأكد من الإنترنت وأعد فتح البرنامج', 'error'); }   // عُطِّل النقل التلقائي من المسار القديم: كان يمكن أن يرفع بيانات قديمة فوق الجديدة
                     else if (!startedVirgin || first) saveState();
                 }, () => { if ((n || 0) < 5) setTimeout(() => migrateOld(first, (n || 0) + 1), 4000); else showToast('تعذر نقل البيانات للمسار الجديد. اتأكد من النت وافتح البرنامج تاني', 'error'); });
             };
@@ -725,7 +725,7 @@
         function resetByEmail(em) {
             em = String(em || '').trim().toLowerCase();
             if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { showToast('اكتب الإيميل اللي سجّلت بيه', 'error'); return; }
-            if (typeof firebase === 'undefined' || !firebase.auth) { showToast('مفيش اتصال بالنت دلوقتي', 'error'); return; }
+            if (typeof firebase === 'undefined' || !firebase.auth) { showToast('لا يوجد اتصال بالإنترنت حاليًا', 'error'); return; }
             try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); } catch (e) { }
             firebase.auth().sendPasswordResetEmail(em).then(() => secModal('اتبعت الرابط', '<p class="text-gray-300 text-xs leading-relaxed">لو الإيميل مسجّل عندنا هيوصلك رابط لتغيير كلمة المرور. بص في الوارد وفي رسائل السبام. بعد ما تغيّرها ادخل بالإيميل والكلمة الجديدة.</p>', 'تمام', () => true), () => { showToast('تعذر الإرسال. جرّب بعد شوية', 'error'); });
         }
@@ -737,7 +737,7 @@
             }
             const user = loginFindUser(document.getElementById('lg-user').value); loginUserId = user ? user.id : null;
             if (!user) { showToast('اكتب اسم المستخدم الأول. كود الاسترجاع للمدير بس', 'error'); return; }
-            if (!isMgrUser(user) || !user.recHash) { showToast('مفيش كود استرجاع للحساب ده. كلّم المدير يغيّر كلمة المرور', 'error'); return; }
+            if (!isMgrUser(user) || !user.recHash) { showToast('لا يوجد كود استرجاع لهذا الحساب. اطلب من المدير تغيير كلمة المرور', 'error'); return; }
             secModal('استرجاع كلمة المرور', `<p class="text-gray-300 text-xs leading-relaxed">اكتب كود الاسترجاع اللي كتبته على الورقة، وبعدها اختار كلمة جديدة.</p><input id="sr0" dir="ltr" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-gold font-mono font-black tracking-widest text-center uppercase">${_pi('sr1', 'كلمة المرور الجديدة')}${_pi('sr2', 'اكتبها تاني للتأكيد')}`, 'تأكيد', d => {
                 if (Date.now() < lockedUntil) { showToast('الدخول مقفول مؤقتاً، استنى شوية', 'error'); return false; }
                 if (!checkRecovery(user, d.querySelector('#sr0').value)) { registerFail(); return false; }
@@ -751,7 +751,7 @@
 
         function migrateAuth() {
             let ch = false;
-            if (appState.authVersion !== 2 && appState.authVersion !== 3 && !(appState.users || []).some(u => u.passHash)) {   // ترحيل قديم: بس لو مفيش ولا باسورد متشفّر خالص
+            if (appState.authVersion !== 2 && appState.authVersion !== 3 && !(appState.users || []).some(u => u.passHash)) {   // ترحيل قديم: فقط إذا لم توجد أي كلمة مرور مشفَّرة على الإطلاق
                 const old = appState.users || [], A = p => Object.assign({ pos: true, invoices: true, clients: true, editInvoices: false, reports: false, catalog: false, barbers: false, attendance: true, finance: false, drawer: false, endShift: true, users: false, settings: false }, p || {});
                 const isMgr = u => u.id === 'u-admin' || u.roleTitle === 'مدير' || u.username === 'admin';
                 const mOld = old.find(isMgr) || {};

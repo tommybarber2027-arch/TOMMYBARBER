@@ -68,7 +68,7 @@
             const buckets = Array.from({ length: 24 }, () => 0);
             invs.forEach(i => { const h = invHour24(i); if (h != null) buckets[h]++; });
             const total = buckets.reduce((a, b) => a + b, 0);
-            if (!total) { el.innerHTML = '<p class="text-gray-500 text-xs py-4 text-center">مفيش بيانات كفاية</p>'; return; }
+            if (!total) { el.innerHTML = '<p class="text-gray-500 text-xs py-4 text-center">لا توجد بيانات كافية</p>'; return; }
             const ranked = buckets.map((c, h) => ({ h, c })).filter(x => x.c > 0).sort((a, b) => b.c - a.c).slice(0, 5);
             const maxC = Math.max(1, ...ranked.map(x => x.c));
             const hourLbl = h => (h % 12 || 12) + (h < 12 ? ' ص' : ' م');

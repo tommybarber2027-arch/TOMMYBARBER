@@ -88,7 +88,7 @@ function load() {
 function totals() { let p = 0, n = 0; (P.products || []).forEach(x => { const q = cart[x.id] || 0; if (q) { p += q * (Number(x.price) || 0); n += q; } }); return { p, n }; }
 function render() {
   const A = $('app');
-  if (!P.enabled || !(P.products || []).length) { A.innerHTML = '<div class="card msg"><div class="big">🧴</div><p>مفيش منتجات متاحة للطلب دلوقتي.</p>' + (P.salon && P.salon.phone ? '<p>للطلب اتصل بينا: <a dir="ltr" href="tel:' + esc(P.salon.phone) + '">' + esc(P.salon.phone) + '</a></p>' : '') + '</div>'; return; }
+  if (!P.enabled || !(P.products || []).length) { A.innerHTML = '<div class="card msg"><div class="big">🧴</div><p>لا توجد منتجات متاحة للطلب حاليًا.</p>' + (P.salon && P.salon.phone ? '<p>للطلب اتصل بينا: <a dir="ltr" href="tel:' + esc(P.salon.phone) + '">' + esc(P.salon.phone) + '</a></p>' : '') + '</div>'; return; }
   let h = '', foot = '';
   if (step === 1) {
     h += '<div class="card"><div class="grid">' + P.products.map(x => {

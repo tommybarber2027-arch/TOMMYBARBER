@@ -63,7 +63,7 @@ messagingSenderId: "401586383604",
 appId: "1:401586383604:web:f3da40e6960cbe86c44ca1",
 measurementId: "G-MQCJCNVDJQ"
 };
-// بتاخد اسم مستقل عشان ما تلمسش أي جلسة دخول تانية مفتوحة على نفس المتصفح (لو الموظف فتح الصفحة دي من نفس تابلت الصالون)
+// نستخدم اسمًا مستقلًا للتطبيق حتى لا تتأثر أي جلسة دخول أخرى مفتوحة على نفس المتصفح (إذا فتح الموظف هذه الصفحة من نفس جهاز الصالون)
 const portalApp = firebase.initializeApp(firebaseConfig, 'staffportal');
 const db = portalApp.database();
 const auth = portalApp.auth();
@@ -73,7 +73,7 @@ const SPEC = { floor: 'أرضية', assistant: 'مساعد', barber: 'حلاق (
 let myLookup = null, portalOff = null;
 function money(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م'; }
 function fmtWhen(ts) { if (!ts) return ''; const d = new Date(ts); return d.toLocaleDateString('en-GB') + ' - ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-// لازم نفس منطق getTodayISO في core.js بالظبط (يوم الشغل بيتغيّر الساعة 5 الفجر مش نص الليل، عشان الصالونات اللي بتفضل شغالة بعد نص الليل)
+// يجب أن يطابق منطق getTodayISO في core.js تمامًا (يوم العمل يتغيّر الساعة 5 فجرًا وليس منتصف الليل، لأن بعض الصالونات تبقى تعمل بعد منتصف الليل)
 const BIZ_SHIFT = 5 * 3600000;
 function localISO(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0]; }
 function getTodayISO() { return localISO(new Date(Date.now() - BIZ_SHIFT)); }
@@ -101,19 +101,19 @@ function renderLogin(err) {
 function doLogin() {
   const email = $('f-email').value.trim().toLowerCase(), pass = $('f-pass').value, go = $('go'), er = $('er');
   er.textContent = '';
-  if (!email || !pass) { er.textContent = 'اكتب الإيميل وكلمة المرور'; return; }
-  go.disabled = true; go.textContent = 'جاري الدخول...';
+  if (!email || !pass) { er.textContent = 'يُرجى إدخال البريد الإلكتروني وكلمة المرور'; return; }
+  go.disabled = true; go.textContent = 'جارٍ الدخول...';
   auth.signInWithEmailAndPassword(email, pass).catch(e => {
     go.disabled = false; go.textContent = 'دخول';
     const bad = /auth\/(invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login-credentials)/.test(e.code || '');
-    er.textContent = bad ? 'الإيميل أو كلمة المرور غلط' : 'تعذر الاتصال. جرّب تاني';
+    er.textContent = bad ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة' : 'تعذر الاتصال. يُرجى المحاولة مرة أخرى';
   });
 }
 
 function doForgot() {
   const email = $('f-email').value.trim().toLowerCase();
-  if (!email) { $('er').textContent = 'اكتب إيميلك الأول وبعدين دوس نسيت'; return; }
-  auth.sendPasswordResetEmail(email).then(() => { $('er').textContent = ''; $('ok').textContent = 'اتبعتلك رابط على إيميلك لتغيير كلمة المرور'; }).catch(() => { $('ok').textContent = ''; $('er').textContent = 'تعذر إرسال الرابط. اتأكد من الإيميل'; });
+  if (!email) { $('er').textContent = 'أدخل بريدك الإلكتروني أولًا ثم اضغط على "نسيت كلمة المرور؟"'; return; }
+  auth.sendPasswordResetEmail(email).then(() => { $('er').textContent = ''; $('ok').textContent = 'تم إرسال رابط تغيير كلمة المرور إلى بريدك الإلكتروني'; }).catch(() => { $('ok').textContent = ''; $('er').textContent = 'تعذر إرسال الرابط. تأكد من صحة البريد الإلكتروني'; });
 }
 
 function startPortal(u) {
@@ -121,7 +121,7 @@ function startPortal(u) {
   db.ref('staff_portal_lookup_s/' + u.uid).once('value').then(snap => {
     const look = snap.val();
     if (!look || !look.salonUid || !look.barberId) {
-      $('app').innerHTML = '<div class="card msg"><div class="big">⏳</div><p>حسابك لسه ما اتربطش بصالون. لو لسه مقدّمش طلب تسجيل، استخدم رابط التسجيل اللي صاحب الصالون بعتهولك. لو قدّمت طلب خلاص، يبقى لسه ما تمتش الموافقة عليه.</p><button class="btn ghost" id="lo" style="margin-top:14px">خروج</button></div>';
+      $('app').innerHTML = '<div class="card msg"><div class="big">⏳</div><p>حسابك لم يُربط بعد بأي صالون. إذا لم تتقدّم بطلب تسجيل بعد، استخدم رابط التسجيل الذي أرسله لك صاحب الصالون. وإذا كنت قد تقدّمت بالفعل، فلم تتم الموافقة عليه بعد.</p><button class="btn ghost" id="lo" style="margin-top:14px">تسجيل الخروج</button></div>';
       $('lo').onclick = () => auth.signOut();
       return;
     }
@@ -131,45 +131,87 @@ function startPortal(u) {
     const fn = snap2 => renderPortal(snap2.val() || {});
     ref.on('value', fn, () => { });
     portalOff = () => ref.off('value', fn);
-  }).catch(() => { $('app').innerHTML = '<div class="card msg"><div class="big">⚠️</div><p>حصلت مشكلة في تحميل بياناتك. اتأكد من النت وحدّث الصفحة</p></div>'; });
+  }).catch(() => { $('app').innerHTML = '<div class="card msg"><div class="big">⚠️</div><p>حدثت مشكلة في تحميل بياناتك. تأكد من اتصال الإنترنت وأعد تحميل الصفحة</p></div>'; });
 }
 
 function selfReqOf(data) { return (data && data.selfReq) || null; }
+const PAY_TYPE_TXT = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب أو عمولة', rent: 'إيجار كرسي' };
+function row(label, val, cls) { return `<div class="stat"><span>${label}</span><b${cls ? ` class="${cls}"` : ''}>${val}</b></div>`; }
 
 function renderPortal(data) {
   const todayISO = getTodayISO();
   const att = data.att || {}, pay = data.pay || {}, req = selfReqOf(data);
   const sameDay = att.date === todayISO;
   const st = sameDay ? att.st : null;
-  const pillTxt = req ? '⏳ في انتظار تأكيد صاحب الصالون' : (st === 'present' ? '✅ حاضر النهارده' : st === 'absent' ? '❌ غايب النهارده' : '— لسه معلّمش حضور');
+  const pillTxt = req ? '⏳ بانتظار تأكيد صاحب الصالون' : (st === 'present' ? '✅ حاضر اليوم' : st === 'absent' ? '❌ غائب اليوم' : '— لم يُسجَّل حضور بعد');
   const pillCls = req ? 'pending' : (st === 'present' ? 'present' : st === 'absent' ? 'absent' : 'none');
   const canCheckIn = !req && st !== 'present';
   const canCheckOut = !req && st === 'present' && !att.out;
   const canAbsent = !req && st !== 'present';
+
+  // توافق مع نسخة أقدم كانت تنشر بيانات مختصرة (بدون payType/advancesOnly): إذا لم يوجد payType، افترض وجود عمولة إذا كانت هناك عمولة فعلية
+  const knownType = pay.payType === 'salary' || pay.payType === 'commission' || pay.payType === 'both' || pay.payType === 'none' || pay.payType === 'rent';
+  const hasBase = knownType ? (pay.payType === 'salary' || pay.payType === 'both') : Number(pay.baseSalary) > 0;
+  const hasComm = knownType ? (pay.payType === 'commission' || pay.payType === 'both') : Number(pay.totalComm) > 0;
+  const advShown = pay.advancesOnly != null ? Number(pay.advancesOnly) : Number(pay.advancesTotal) || 0;
+  const hasAbsentNotice = Number(pay.absentWithNotice) > 0 || Number(pay.absentNoNotice) > 0;
+  const hasDeductions = Number(pay.absenceDeduction) > 0 || Number(pay.lateDeduction) > 0 || Number(pay.earlyDeduction) > 0 || Number(pay.lateDedPosted) > 0;
+  const hasExtras = hasDeductions || Number(pay.penaltyTotal) > 0 || advShown > 0;
+
   $('app').innerHTML = `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div><b style="color:var(--txt);font-size:15px">${esc(data.name || '')}</b>${data.specialty ? `<div class="mut" style="text-align:right">${esc(SPEC[data.specialty] || data.specialty)}</div>` : ''}</div>
         <span class="pill ${pillCls}">${pillTxt}</span>
       </div>
-      ${req ? '<div class="mut" style="margin-bottom:10px">بعتّلك الطلب وصاحب الصالون هيراجعه ويأكّده قريب.</div>' : ''}
+      ${req ? '<div class="mut" style="margin-bottom:10px">تم إرسال طلبك، وسيقوم صاحب الصالون بمراجعته وتأكيده قريبًا.</div>' : ''}
       <div class="row2">
-        ${canCheckIn ? `<button class="btn" id="b-in">سجّل حضور</button>` : ''}
-        ${canCheckOut ? `<button class="btn ghost" id="b-out">سجّل انصراف</button>` : ''}
+        ${canCheckIn ? `<button class="btn" id="b-in">تسجيل حضور</button>` : ''}
+        ${canCheckOut ? `<button class="btn ghost" id="b-out">تسجيل انصراف</button>` : ''}
       </div>
-      ${canAbsent ? `<button class="btn danger" id="b-ab">هغيب النهارده</button>` : ''}
+      ${canAbsent ? `<button class="btn danger" id="b-ab">تسجيل غياب اليوم</button>` : ''}
     </div>
+
     <div class="card">
-      <div class="lbl" style="margin-bottom:10px">حسابك</div>
-      <div class="stat"><span>قبضك/نسبتك اليوم</span><b>${money(pay.todayComm)}</b></div>
-      <div class="stat"><span>اشتغلت كام ساعة النهارده</span><b>${fmtDur(pay.todayWorkedMin)}</b></div>
-      <div class="stat"><span>قبضك الشهر ده</span><b>${money(pay.totalComm)}</b></div>
-      <div class="stat"><span>أيام حضور / غياب</span><b>${Number(pay.presentDays) || 0} / ${Number(pay.absentDays) || 0}</b></div>
-      <div class="stat"><span>السلف المصروفة الشهر ده</span><b>${money(pay.advancesTotal)}</b></div>
-      <div class="stat"><span>صافي المستحق</span><b>${money(pay.netPayable)}</b></div>
+      <div class="lbl" style="margin-bottom:10px">عملك اليوم</div>
+      ${row('ساعات العمل اليوم', fmtDur(pay.todayWorkedMin))}
+      ${hasComm ? row('العمولة المحقَّقة اليوم', money(pay.todayComm)) : ''}
+    </div>
+
+    <div class="card">
+      <div class="lbl" style="margin-bottom:10px">الحضور والغياب هذا الشهر</div>
+      ${row('أيام الحضور', (Number(pay.presentDays) || 0) + ' يوم')}
+      ${hasAbsentNotice ? row('أيام الغياب بإذن', (Number(pay.absentWithNotice) || 0) + ' يوم') : ''}
+      ${hasAbsentNotice ? row('أيام الغياب بدون إذن', (Number(pay.absentNoNotice) || 0) + ' يوم') : row('أيام الغياب', (Number(pay.absentDays) || 0) + ' يوم')}
+      ${Number(pay.lateDays) > 0 ? row('أيام التأخير', (Number(pay.lateDays) || 0) + ' يوم') : ''}
+      ${Number(pay.chargeMinutes) > 0 ? row('دقائق التأخير المحتسَبة', fmtDur(pay.chargeMinutes)) : ''}
+      ${Number(pay.earlyMin) > 0 ? row('دقائق الانصراف المبكر المحتسَبة', fmtDur(pay.earlyMin)) : ''}
+    </div>
+
+    <div class="card">
+      <div class="lbl" style="margin-bottom:10px">راتبك وعمولتك هذا الشهر</div>
+      ${hasBase ? row('الراتب الأساسي', money(pay.baseSalary)) : ''}
+      ${hasComm ? row('العمولة' + (pay.commPct ? ' (نسبة ' + pay.commPct + '٪)' : ''), money(pay.totalComm)) : ''}
+      ${!hasBase && !hasComm ? row('نوع الأجر', PAY_TYPE_TXT[pay.payType] || '—') : ''}
+      ${Number(pay.bonusTotal) > 0 ? row('المكافآت', money(pay.bonusTotal)) : ''}
+    </div>
+
+    ${hasExtras ? `<div class="card">
+      <div class="lbl" style="margin-bottom:10px">الخصومات والسلف هذا الشهر</div>
+      ${Number(pay.absenceDeduction) > 0 ? row('خصم الغياب', '- ' + money(pay.absenceDeduction)) : ''}
+      ${Number(pay.lateDeduction) > 0 ? row('خصم التأخير', '- ' + money(pay.lateDeduction)) : ''}
+      ${Number(pay.earlyDeduction) > 0 ? row('خصم الانصراف المبكر', '- ' + money(pay.earlyDeduction)) : ''}
+      ${Number(pay.lateDedPosted) > 0 ? row('خصم التأخير', '- ' + money(pay.lateDedPosted)) : ''}
+      ${Number(pay.penaltyTotal) > 0 ? row('الجزاءات', '- ' + money(pay.penaltyTotal)) : ''}
+      ${advShown > 0 ? row('السلف المصروفة', '- ' + money(advShown)) : ''}
+    </div>` : ''}
+
+    <div class="card">
+      <div class="lbl" style="margin-bottom:10px">الصافي المستحق لك هذا الشهر</div>
+      ${row('الصافي المستحق', money(pay.netPayable))}
       <div class="updated">${data.updatedAt ? 'آخر تحديث: ' + fmtWhen(data.updatedAt) : ''}</div>
     </div>
-    <button class="btn ghost" id="lo">خروج</button>`;
+    <button class="btn ghost" id="lo">تسجيل الخروج</button>`;
   const b = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   b('b-in', () => sendReq('in'));
   b('b-out', () => sendReq('out'));
@@ -179,7 +221,7 @@ function renderPortal(data) {
 
 function sendReq(kind) {
   if (!myLookup) return;
-  db.ref('staff_portal_s/' + myLookup.salonUid + '/' + myLookup.barberId + '/selfReq').set({ kind, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => { alert('حصلت مشكلة، جرّب تاني'); });
+  db.ref('staff_portal_s/' + myLookup.salonUid + '/' + myLookup.barberId + '/selfReq').set({ kind, at: firebase.database.ServerValue.TIMESTAMP }).catch(() => { alert('حدثت مشكلة، يُرجى المحاولة مرة أخرى'); });
 }
 </script>
 </body>

@@ -8,7 +8,7 @@ function pxAddByCode(code) {
     const e = pxExpState(p); if (e && e.lvl === 2) askConfirm(p.name + ' صلاحيته انتهت (' + p.expiry + '). تبيعه برضه؟', go, 'بيع'); else go();
     return true;
 }
-// سكانر الباركود (جهاز USB/بلوتوث بيكتب الكود ويدوس Enter): بيشتغل لوحده من غير أي تغيير في شكل الشاشة، وبس لما مفيش خانة كتابة مفتوحة
+// سكانر الباركود (جهاز USB/بلوتوث يكتب الكود ثم يضغط Enter): يعمل تلقائيًا دون أي تغيير في شكل الشاشة، وفقط عندما لا توجد خانة كتابة مفتوحة
 (function () {
     let buf = '', last = 0;
     document.addEventListener('keydown', e => {

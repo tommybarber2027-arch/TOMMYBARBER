@@ -74,7 +74,7 @@ function stViewStoredId(barberId, which) {
     document.body.appendChild(o);
     db.ref('staff_ids_s/' + uid + '/' + barberId + '/' + which).once('value').then(snap => {
         const src = snap.val(); if (!o.parentElement) return;
-        o.innerHTML = src ? `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain">` : '<div>مفيش صورة محفوظة</div>';
+        o.innerHTML = src ? `<img src="${src}" style="max-width:100%;max-height:100%;border-radius:12px;object-fit:contain">` : '<div>لا توجد صورة محفوظة</div>';
     }).catch(() => { if (o.parentElement) o.innerHTML = '<div>حصلت مشكلة في التحميل</div>'; });
 }
 function stRender() {

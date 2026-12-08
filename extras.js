@@ -1,5 +1,5 @@
         // ===================== EXTRAS: شريط الحجوزات + تنبيهات الحجوزات =====================
-        // appState.footBar = {enabled,speed:'slow'|'normal'|'fast',days} : شريط متحرك بيفكّر بالعملاء الحاجزين (النهارده وبكرة...). مفيش أرقام ولا جمل ثابتة.
+        // appState.footBar = {enabled,speed:'slow'|'normal'|'fast',days} : شريط متحرك يذكّر العملاء المحجوزين (اليوم وغدًا...). بلا أرقام أو جمل ثابتة.
         // appState.alerts  = {enabled,onOpen,hourBefore,lead}
         const FOOT_DEFAULT = { enabled: true, speed: 'normal', days: 2 };
         const fbCfg = () => { const c = appState.footBar = appState.footBar || JSON.parse(JSON.stringify(FOOT_DEFAULT)); if (!appState.footV3) { appState.footV3 = true; delete c.contactOn; delete c.contactLabel; delete c.contactPhone; delete c.items; if (c.days === undefined) c.days = 2; } return c; };

@@ -1,5 +1,5 @@
 // ===================== حماية الداتا (المرحلة 1) =====================
-// 1) كل فاتورة بتتحفظ لوحدها في السحابة (invoices_s/<uid>/<id>) بالإضافة للملف الأساسي، فمفيش فاتورة بتضيع لو الملف اتكتب عليه بالغلط
+// 1) كل فاتورة تُحفظ لوحدها في السحابة (invoices_s/<uid>/<id>) بالإضافة للملف الأساسي، حتى لا تضيع أي فاتورة إذا كُتب على الملف بالخطأ
 // 2) نسخة كاملة يومية في السحابة (backups_s/<uid>/<تاريخ>) بنحتفظ بآخر 30
 // 3) شاشة في الإعدادات: نسخ اليوم، استرجاع نسخة، استرجاع فواتير ناقصة، تنزيل نسخة على الجهاز
 const BK_KEEP = 30;
@@ -70,7 +70,7 @@ async function bkRender() {
     if (!c) { c = document.createElement('div'); c.id = 'bk-card'; c.className = 'bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs mt-3'; host.appendChild(c); }
     const I = 'px-3 py-2 rounded-xl border border-bordergold text-gray-200 font-bold text-xs';
     c.innerHTML = `<h3 class="text-sm font-black text-gold">🛡️ حماية الداتا على السحابة</h3><p class="text-gray-400 leading-relaxed">كل فاتورة بتتحفظ لوحدها، ونسخة كاملة كل يوم بنحتفظ بآخر ${BK_KEEP}. جاري التحميل...</p>`;
-    if (!bkOk()) { c.innerHTML += '<p class="text-amber-300">مفيش اتصال بالسحابة دلوقتي.</p>'; return; }
+    if (!bkOk()) { c.innerHTML += '<p class="text-amber-300">لا يوجد اتصال بالسحابة حاليًا.</p>'; return; }
     try {
         const uid = bkUid(), idx = (await db.ref('backups_idx/' + uid).once('value')).val() || {}, meta = (await db.ref('invoices_s_meta/' + uid).once('value')).val();
         const keys = Object.keys(idx).sort().reverse();
@@ -78,7 +78,7 @@ async function bkRender() {
         <p class="text-gray-400 leading-relaxed">كل فاتورة بتتحفظ لوحدها، ونسخة كاملة كل يوم (آخر ${BK_KEEP} يوم).</p>
         <div class="grid grid-cols-2 gap-2"><div class="bg-darkbg border border-bordergold/60 rounded-xl p-3"><div class="text-gray-400 text-[11px]">فواتير محفوظة منفردة</div><div class="text-white font-black text-lg">${meta ? meta.count : 0}</div></div><div class="bg-darkbg border border-bordergold/60 rounded-xl p-3"><div class="text-gray-400 text-[11px]">فواتير على الجهاز</div><div class="text-white font-black text-lg">${(appState.invoices || []).length}</div></div></div>
         <div class="flex flex-wrap gap-2"><button onclick="bkNow()" class="${I}">خد نسخة دلوقتي</button><button onclick="bkDownload()" class="${I}">نزّل نسخة على الجهاز</button><button onclick="bkMissing()" class="${I}">فواتير ناقصة؟</button></div>
-        <div class="space-y-1.5">${keys.map(k => `<div class="flex items-center justify-between bg-darkbg border border-bordergold/40 rounded-xl px-3 py-2"><span class="text-gray-200">${k.startsWith('before') ? 'قبل التحديث ' + k.slice(7) : k}<span class="text-gray-500"> • ${idx[k].inv} فاتورة • ${Math.round(idx[k].size / 1024)} ك.ب</span></span><button onclick="bkRestore('${k}')" class="px-3 py-1 rounded-lg border border-red-800/60 text-red-300">استرجاع</button></div>`).join('') || '<p class="text-gray-500">لسه مفيش نسخ.</p>'}</div>`;
+        <div class="space-y-1.5">${keys.map(k => `<div class="flex items-center justify-between bg-darkbg border border-bordergold/40 rounded-xl px-3 py-2"><span class="text-gray-200">${k.startsWith('before') ? 'قبل التحديث ' + k.slice(7) : k}<span class="text-gray-500"> • ${idx[k].inv} فاتورة • ${Math.round(idx[k].size / 1024)} ك.ب</span></span><button onclick="bkRestore('${k}')" class="px-3 py-1 rounded-lg border border-red-800/60 text-red-300">استرجاع</button></div>`).join('') || '<p class="text-gray-500">لا توجد نسخ احتياطية بعد.</p>'}</div>`;
     } catch (e) { c.innerHTML += '<p class="text-red-300">تعذر قراءة النسخ (راجع قواعد Firebase).</p>'; }
 }
 async function bkNow() { showToast('جاري أخذ نسخة...'); const ok = await bkSnapshot(); showToast(ok ? 'تمت النسخة ✓' : 'تعذر أخذ النسخة', ok ? undefined : 'error'); bkMirror(); bkRender(); }
@@ -99,7 +99,7 @@ async function bkMissing() {   // فواتير موجودة في السحابة 
     try {
         const all = (await db.ref('invoices_s/' + uid).once('value')).val() || {}, have = new Set((appState.invoices || []).map(i => String(i.id)));
         const miss = Object.keys(all).filter(k => !have.has(k)).map(k => all[k]);
-        if (!miss.length) return showToast('مفيش فواتير ناقصة ✓');
+        if (!miss.length) return showToast('لا توجد فواتير ناقصة ✓');
         const dts = miss.map(i => i.date).filter(Boolean).sort(), tot = miss.reduce((t, i) => t + Number(i.total || 0), 0);
         askConfirm(`لقينا ${miss.length} فاتورة في السحابة مش موجودة على الجهاز (من ${dts[0] || '?'} لـ ${dts[dts.length - 1] || '?'}، إجماليها ${fmt(tot)} ج). لو كنت أرشفتها أو مسحتها بقصد، ماترجّعهاش. ترجّعها؟`, () => {
             appState.invoices = (appState.invoices || []).concat(miss); appState.invoices.sort((a, b) => Number(a.id) - Number(b.id)); saveState(); renderAll(); showToast('اترجّعت ' + miss.length + ' فاتورة'); bkRender();

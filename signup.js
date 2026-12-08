@@ -59,7 +59,7 @@ async function suSubmit() {
     if (wa.length < 7 || wa.length > 13) return bad('رقم الواتساب مش مظبوط');
     if (pw.length < 6) return bad('كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل');
     if (pw !== pw2) return bad('كلمتين المرور مش متطابقتين');
-    if (typeof firebase === 'undefined' || !firebase.auth || !firebase.database) return bad('مفيش اتصال بالنت دلوقتي. جرّب بعد ثواني');
+    if (typeof firebase === 'undefined' || !firebase.auth || !firebase.database) return bad('لا يوجد اتصال بالإنترنت حاليًا. حاول بعد ثوانٍ');
     suBusy = true; const go = document.getElementById('su-go'); if (go) { go.disabled = true; go.textContent = 'لحظات...'; }
     const fail = m => { suBusy = false; if (go) { go.disabled = false; go.textContent = 'ابدأ الآن'; } bad(m); };
     let cred = null;
@@ -69,7 +69,7 @@ async function suSubmit() {
         try { cred.user.sendEmailVerification(); } catch (x) { }
     } catch (e) {
         const c = (e && e.code) || '';
-        return fail(/email-already-in-use/.test(c) ? 'الإيميل ده مسجّل قبل كده. ارجع واكتبه في شاشة الدخول' : /invalid-email/.test(c) ? 'الإيميل مش صحيح' : /weak-password/.test(c) ? 'كلمة المرور ضعيفة، اختار غيرها' : /network/.test(c) ? 'مفيش اتصال بالنت' : 'تعذر إنشاء الصالون. جرّب تاني بعد شوية');
+        return fail(/email-already-in-use/.test(c) ? 'الإيميل ده مسجّل قبل كده. ارجع واكتبه في شاشة الدخول' : /invalid-email/.test(c) ? 'الإيميل مش صحيح' : /weak-password/.test(c) ? 'كلمة المرور ضعيفة، اختار غيرها' : /network/.test(c) ? 'لا يوجد اتصال بالإنترنت' : 'تعذر إنشاء الصالون. جرّب تاني بعد شوية');
     }
     const at = Date.now(), uid = cred.user.uid, wa2 = (dial ? '+' + dial : '') + wa;
     try {

@@ -26,7 +26,7 @@ function create() {
 ipcMain.handle('tb:version', () => app.getVersion());
 
 // ===== تحديث البرنامج نفسه: أول ما يفتح (وكل 6 ساعات) بيشوف لو فيه نسخة أحدث على الموقع، ينزّلها في الخلفية ويسأل قبل ما يسطّبها فوق القديمة =====
-// النسخ بتتنشر في https://salon.fingosoft.com/downloads/ (latest.yml + Skyden-Setup.exe) من GitHub Actions. مفيش مسح للبرنامج ولا للبيانات
+// النسخ تُنشر في https://salon.fingosoft.com/downloads/ (latest.yml + Skyden-Setup.exe) من GitHub Actions. لا يُحذف البرنامج ولا البيانات
 function setupUpdates() {
   let autoUpdater;
   try { ({ autoUpdater } = require('electron-updater')); } catch (e) { return; }

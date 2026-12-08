@@ -22,7 +22,7 @@
     async function check() {
         try {
             if (isAndroid()) {
-                const r = await json('android-version.json'); if (!r) return;   // لسه مفيش نسخة بالمفتاح الثابت
+                const r = await json('android-version.json'); if (!r) return;   // لا توجد نسخة بعد بالمفتاح الثابت
                 const latest = await r.json(), C = window.Capacitor;
                 if (!C.isPluginAvailable || !C.isPluginAvailable('App')) {   // نسخة قديمة (قبل المفتاح الثابت): لازم تتمسح مرة أخيرة
                     bar('فيه نسخة جديدة من التطبيق. المرة دي بس: امسح التطبيق الحالي الأول، ونزّل الجديد وسطّبه. بعد كده كل التحديثات هتتسطّب فوق بعض من غير مسح. بياناتك محفوظة على السحابة.', 'نزّل التطبيق الجديد', RAW + 'Skyden.apk?v=' + latest.code);

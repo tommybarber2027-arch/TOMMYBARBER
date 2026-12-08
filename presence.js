@@ -15,7 +15,7 @@
     let started = null; // uid الصالون اللي بدأنا نتابع حضوره
     let sessionSince = null; // وقت بداية الجلسة الحالية لهذا الجهاز (بيتحدد مرة واحدة لكل اتصال)
 
-    // ---- حد الأجهزة ونوعها: بس لو الأدمن حدد حاجة فعليًا (مفيش قفل افتراضي على الصالونات القديمة) ----
+    // ---- حد الأجهزة ونوعها: فقط إذا حدّد الأدمن شيئًا فعليًا (لا يوجد قفل افتراضي على الصالونات القديمة) ----
     const STALE_MS = 300000; // 5 دقايق: أي جهاز آخر نبضة ليه أقدم من كده نعتبره مقفول فعليًا (مش لسه فاتح)
     let serverOffset = 0;
     let enforceStarted = false;
@@ -40,7 +40,7 @@
                     showOverlay(true, myType === 'mobile' ? 'الموبايل مقفول على الحساب ده' : 'الكمبيوتر مقفول على الحساب ده', 'كلم الدعم الفني لو محتاج تفتح من هنا.');
                     return;
                 }
-                if (!maxDevices || maxDevices < 1) { showOverlay(false); return; } // مفيش حد محدد = مفيش قفل
+                if (!maxDevices || maxDevices < 1) { showOverlay(false); return; } // لا يوجد حد محدَّد = لا قفل
                 const now = Date.now() + serverOffset;
                 const entries = Object.entries(presenceSnap || {}).filter(([, v]) => v && v.online && (now - Number(v.ts || 0)) < STALE_MS);
                 if (!entries.length) { showOverlay(false); return; }

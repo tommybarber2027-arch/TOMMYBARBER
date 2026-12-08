@@ -109,7 +109,7 @@
                     bubble.appendChild(img);
                     if (m.text) { const cap = document.createElement('div'); cap.style.cssText = 'padding:6px 4px 2px'; cap.textContent = m.text; bubble.appendChild(cap); }
                 } else {
-                    bubble.textContent = m.text || '';   // textContent فقط، أبدًا innerHTML، عشان مفيش حد يقدر يحقن كود من رسالة
+                    bubble.textContent = m.text || '';   // textContent فقط، أبدًا innerHTML، حتى لا يتمكن أحد من حقن كود عبر رسالة
                 }
                 row.appendChild(bubble);
                 box.appendChild(row);

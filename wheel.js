@@ -22,7 +22,7 @@ function whSvg(P) {
 let whBusy = false;
 function whOpen(phone) {
     if (typeof featOff === 'function' && featOff('wheel')) return;
-    const s = whSpins(phone), i = gwClientInfo(phone); if (s.n < 1) { showToast('مفيش لفات متاحة للعميل ده', 'error'); return; }
+    const s = whSpins(phone), i = gwClientInfo(phone); if (s.n < 1) { showToast('لا توجد لفات متاحة لهذا العميل', 'error'); return; }
     document.getElementById('wh-box')?.remove(); const P = whPrizes(), d = document.createElement('div'); d.id = 'wh-box';
     d.style.cssText = 'position:fixed;inset:0;z-index:160;background:radial-gradient(circle at 50% 30%,#2a2108,#000 70%);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
     d.innerHTML = `<div style="width:100%;max-width:380px;text-align:center"><div style="color:#d4af37;font-weight:900;font-size:20px">🎡 عجلة الحظ</div><div style="color:#cfc7ad;font-size:13px;margin:2px 0 10px">${esc(i.name || phone)} • ${s.welcome ? 'لفة ترحيب 🎁' : 'من نقاط الولاء'} • متاح ${s.n} لفة</div>
@@ -43,7 +43,7 @@ function whOpen(phone) {
     };
 }
 function whGifts(phone) {
-    const list = whData().wins.filter(x => x.phone === phone && !x.given); if (!list.length) { showToast('مفيش جوايز مستنية', 'error'); return; }
+    const list = whData().wins.filter(x => x.phone === phone && !x.given); if (!list.length) { showToast('لا توجد جوائز بانتظار التسليم', 'error'); return; }
     askBox('جوايز العميل', `<div class="space-y-1.5">${list.map(x => `<div class="flex justify-between items-center bg-darkbg rounded-xl px-3 py-2"><span class="text-white font-bold">${esc(x.prize)} <span class="text-gray-500 text-[11px]">${x.at.slice(0, 10)}</span></span><button onclick="whGive('${x.id}','${phone}')" class="px-2.5 py-1 rounded-lg bg-emerald-950/60 text-emerald-300 font-black text-xs">اتسلّمت ✓</button></div>`).join('')}</div>`, () => { }, 'تمام');
 }
 function whGive(id, phone) { const x = whData().wins.find(w => w.id === id); if (!x) return; x.given = true; x.givenAt = new Date().toISOString(); logAudit(`تسليم جايزة عجلة الحظ: ${x.name} - ${x.prize}`); saveState(); byId('ask-box')?.remove(); renderClientsTable(); if (whData().wins.some(w => w.phone === phone && !w.given)) whGifts(phone); }
@@ -55,7 +55,7 @@ function whCfgDlg() {
     }, 'حفظ');
 }
 function whHist() {
-    const w = whData().wins.slice(0, 40); askBox('سجل العجلة', `<div class="space-y-1.5 max-h-72 overflow-auto text-xs">${w.map(x => `<div class="bg-darkbg rounded-xl px-3 py-2"><b class="text-white">${esc(x.name || x.phone)}</b> كسب <b class="text-gold">${esc(x.prize)}</b><div class="text-gray-500 text-[11px]">${x.at.slice(0, 10)} • ${esc(x.by)} • ${x.given ? 'اتسلّمت' : 'لسه'}</div></div>`).join('') || '<p class="text-gray-500">لسه مفيش لفات.</p>'}</div>`, () => { }, 'تمام');
+    const w = whData().wins.slice(0, 40); askBox('سجل العجلة', `<div class="space-y-1.5 max-h-72 overflow-auto text-xs">${w.map(x => `<div class="bg-darkbg rounded-xl px-3 py-2"><b class="text-white">${esc(x.name || x.phone)}</b> كسب <b class="text-gold">${esc(x.prize)}</b><div class="text-gray-500 text-[11px]">${x.at.slice(0, 10)} • ${esc(x.by)} • ${x.given ? 'تم التسليم' : 'بانتظار التسليم'}</div></div>`).join('') || '<p class="text-gray-500">لا توجد لفات مسجَّلة بعد.</p>'}</div>`, () => { }, 'تمام');
 }
 // تركيب على شاشة العملاء + بعد حفظ الفاتورة
 (function () {
