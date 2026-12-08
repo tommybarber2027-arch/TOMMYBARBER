@@ -10,19 +10,23 @@
         function getStaffMonthlyAttendance(staffId) {
             const monthPrefix = payrollMonth;
             const records = appState.attendanceRecords || {};
-            let earlyMin = 0, present = 0, absent = 0, lateMinutes = 0, chargeMinutes = 0, lateDays = 0, workMinutes = 0;
+            let earlyMin = 0, present = 0, absent = 0, absentNoNotice = 0, lateMinutes = 0, chargeMinutes = 0, lateDays = 0, workMinutes = 0;
             const st0 = appState.barbers.find(b => b.id === staffId);
-            if ((st0 && st0.att === false) || (typeof featOff === 'function' && featOff('attendance'))) return { present: 0, absent: 0, lateMinutes: 0, chargeMinutes: 0, lateDays: 0, workMinutes: 0, earlyMin: 0 };
+            if ((st0 && st0.att === false) || (typeof featOff === 'function' && featOff('attendance'))) return { present: 0, absent: 0, absentNoNotice: 0, lateMinutes: 0, chargeMinutes: 0, lateDays: 0, workMinutes: 0, earlyMin: 0 };
+            const eg = earlyGraceOf(st0);
             const live = appState.attendanceLog || {};
             // تبويب الحضور (attendanceLog) هو المصدر الأساسي؛ السجل القديم بيتحسب بس للأيام اللي مش مسجلة فيه
             Object.keys(live).forEach(dateKey => {
                 const r = dateKey.startsWith(monthPrefix) && live[dateKey] && live[dateKey][staffId]; if (!r || !r.st) return;
-                if (r.st === 'absent') { absent++; return; }
+                if (r.st === 'absent') { absent++; if (r.noNotice) absentNoNotice++; return; }
                 present++;
                 const late = r.in ? calcLateMinutes((st0 && st0.shiftStart) || '12:00', r.in) : 0;
                 lateMinutes += late; chargeMinutes += chargeMin(late, st0); if (late > 0) lateDays++;
                 if (r.in && r.out) { let d = toMin(r.out) - toMin(r.in); if (d < 0) d += 1440; workMinutes += d; }
-                if (r.out && st0 && st0.shiftEnd) { const S = toMin(st0.shiftStart || '12:00'); let E = toMin(st0.shiftEnd), O = toMin(r.out); if (E <= S) E += 1440; if (O < S - 120) O += 1440; if (O < E) earlyMin += E - O; }
+                if (r.out && st0 && st0.shiftEnd) {
+                    const S = toMin(st0.shiftStart || '12:00'); let E = toMin(st0.shiftEnd), O = toMin(r.out); if (E <= S) E += 1440; if (O < S - 120) O += 1440;
+                    if (O < E) { const diff = E - O; if (diff > eg) earlyMin += (appState.salonInfo.lateMode === 'excess') ? diff - eg : diff; }
+                }
             });
             Object.entries(records).forEach(([dateKey, dayMap]) => {
                 if (live[dateKey] && live[dateKey][staffId] && live[dateKey][staffId].st) return;
@@ -31,15 +35,15 @@
                     if (r.status === 'present') {
                         present++; workMinutes += workedMin(r);
                         lateMinutes += Number(r.lateMinutes || 0);
-                        earlyMin += Number(r.earlyMinutes || 0);
+                        const em = Number(r.earlyMinutes || 0); if (em > eg) earlyMin += (appState.salonInfo.lateMode === 'excess') ? em - eg : em;
                         chargeMinutes += chargeMin(Number(r.lateMinutes || 0), st0);
                         if (r.lateMinutes > 0) lateDays++;
                     } else if (r.status === 'absent') {
-                        absent++;
+                        absent++; if (r.noNotice) absentNoNotice++;
                     }
                 }
             });
-            return { present, absent, lateMinutes, chargeMinutes, lateDays, workMinutes, earlyMin };
+            return { present, absent, absentNoNotice, lateMinutes, chargeMinutes, lateDays, workMinutes, earlyMin };
         }
 
         function calculateStaffPayroll(staff, filteredInvoices) {
@@ -94,9 +98,13 @@
             const totalComm = payType === 'none' ? 0 : Number((regularComm + careComm + prodComm + sellComm).toFixed(2));
 
             const dailyRate = baseSalary > 0 ? (baseSalary / 30) : 0;
-            const absenceDeduction = Math.round(dailyRate * absentDays);
+            const absentNoNotice = att.absentNoNotice || 0, absentWithNotice = absentDays - absentNoNotice;
+            // كل يوم غياب من غير إذن بيتخصم بمضاعف الغياب (افتراضي 2×)؛ والغياب بإذن زي ما هو (1×)
+            const absenceDedWithNotice = Math.round(dailyRate * absentWithNotice);
+            const absenceDedNoNotice = Math.round(dailyRate * absentNoNotice * absentMult());
+            const absenceDeduction = absenceDedWithNotice + absenceDedNoNotice;
             const noTime = payType === 'commission' || !(baseSalary > 0);   // اللي بياخد نسبة بس: مفيش خصم غياب/تأخير/انصراف
-            const lateDeduction = (!noTime && appState.salonInfo.lateDeduct === 'auto') ? Math.round(lateHours * lateHourRate) : 0;
+            const lateDeduction = (!noTime && appState.salonInfo.lateDeduct === 'auto') ? lateDeductionAmount(att.chargeMinutes, lateHourRate) : 0;
             const sS = toMin(staff.shiftStart || '12:00'); let sE = staff.shiftEnd ? toMin(staff.shiftEnd) : null; if (sE !== null && sE <= sS) sE += 1440;
             const shiftLen = sE !== null ? (sE - sS) : 0, earlyMin = att.earlyMin || 0;
             const earlyDeduction = (appState.salonInfo.earlyDeduct === 'off' || !(shiftLen > 0) || !(dailyRate > 0)) ? 0 : Math.round(dailyRate * Math.min(earlyMin, shiftLen) / shiftLen);
@@ -104,6 +112,9 @@
             const netBaseSalary = Math.max(0, baseSalary - totalTimeDeduction);
 
             const advancesTotal = (typeof finAdvTotal === 'function') ? finAdvTotal(staff.id, payrollMonth) : 0;
+            // خصم التأخير اللي اتسجل فعلاً بزرار "اخصم التأخير" (بيتسجل كسلفة بمعرّف ثابت) - بنفصله عن باقي السلف عشان يبان لوحده
+            const lateDedPosted = (appState.advances || []).filter(a => a.id === 'adv-late-' + staff.id + '-' + payrollMonth).reduce((s, a) => s + Number(a.amount || 0), 0);
+            const advancesOnly = Math.max(0, advancesTotal - lateDedPosted);
 
             const adj = (appState.payAdj || []).filter(a => a.staffId === staff.id && (a.date || '').startsWith(payrollMonth));
             const bonusTotal = adj.filter(a => a.kind === 'bonus').reduce((t, a) => t + Number(a.amount || 0), 0), penaltyTotal = adj.filter(a => a.kind === 'penalty').reduce((t, a) => t + Number(a.amount || 0), 0);
@@ -112,8 +123,9 @@
             return {
                 invCount: staffInvs.length, regularSales, careSales, totalSales, prodSales, prodComm: Number(prodComm.toFixed(2)),
                 sellComm: Number(sellComm.toFixed(2)), rentShare: Math.round(rentShare), rentDays, rentOwed: Math.round(rentOwed), regularComm: Number(regularComm.toFixed(2)), careComm: Number(careComm.toFixed(2)), totalComm,
-                baseSalary, presentDays: att.present, absentDays, lateMinutes: att.lateMinutes,
+                baseSalary, presentDays: att.present, absentDays, absentNoNotice, absentWithNotice, lateMinutes: att.lateMinutes,
                 chargeMinutes: att.chargeMinutes, workMinutes: att.workMinutes, lateDays: att.lateDays, lateHours,
-                absenceDeduction, lateDeduction, earlyDeduction, earlyMin, bonusTotal, penaltyTotal, totalTimeDeduction, netBaseSalary, advancesTotal, netPayable
+                absenceDeduction, absenceDedWithNotice, absenceDedNoNotice, lateDeduction, earlyDeduction, earlyMin, bonusTotal, penaltyTotal, totalTimeDeduction, netBaseSalary, advancesTotal, lateDedPosted, advancesOnly, netPayable,
+                dailyRate: Math.round(dailyRate), lateHourRate, absentMult: absentMult(), lateMult: lateMult()
             };
         }

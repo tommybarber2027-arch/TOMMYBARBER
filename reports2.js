@@ -125,7 +125,7 @@ function staffLifetimeStats(b) {
     months.add(getTodayISO().slice(0, 7));
     const sorted = [...months].filter(m => /^\d{4}-\d{2}$/.test(m)).sort().slice(-500);
     const orig = payrollMonth;
-    const agg = { presentDays: 0, absentDays: 0, workMinutes: 0, totalSales: 0, totalComm: 0, netBaseSalary: 0, advancesTotal: 0, bonusTotal: 0, penaltyTotal: 0, netPayable: 0, invCount: 0, monthsActive: 0 };
+    const agg = { presentDays: 0, absentDays: 0, workMinutes: 0, totalSales: 0, totalComm: 0, netBaseSalary: 0, advancesTotal: 0, advancesOnly: 0, lateDedPosted: 0, bonusTotal: 0, penaltyTotal: 0, netPayable: 0, invCount: 0, monthsActive: 0 };
     try {
         sorted.forEach(m => {
             payrollMonth = m;
@@ -134,7 +134,7 @@ function staffLifetimeStats(b) {
             if (c.presentDays || c.absentDays || c.invCount || c.advancesTotal || c.netPayable) agg.monthsActive++;
             agg.presentDays += c.presentDays; agg.absentDays += c.absentDays; agg.workMinutes += c.workMinutes;
             agg.totalSales += c.totalSales; agg.totalComm += c.totalComm; agg.netBaseSalary += c.netBaseSalary;
-            agg.advancesTotal += c.advancesTotal; agg.bonusTotal += c.bonusTotal; agg.penaltyTotal += c.penaltyTotal;
+            agg.advancesTotal += c.advancesTotal; agg.advancesOnly += c.advancesOnly; agg.lateDedPosted += c.lateDedPosted; agg.bonusTotal += c.bonusTotal; agg.penaltyTotal += c.penaltyTotal;
             agg.netPayable += c.netPayable; agg.invCount += c.invCount;
         });
     } finally { payrollMonth = orig; }
@@ -144,6 +144,38 @@ function staffLifetimeStats(b) {
     if (joinTs) { const days = Math.floor((Date.now() - joinTs) / 864e5); tenure = days < 30 ? days + ' يوم' : days < 365 ? Math.floor(days / 30) + ' شهر' : (Math.floor(days / 365) + ' سنة و' + Math.floor((days % 365) / 30) + ' شهر'); }
     return Object.assign(agg, { tenure, firstMonth: sorted[0] || null });
 }
+// سجل الشهر يوم بيوم لموظف معيّن — بيدمج مصدري الحضور (attendanceLog الحالي + attendanceRecords القديم) بنفس أولوية باقي الحسابات
+function staffMonthDays(b, m) {
+    if ((b && b.att === false) || (typeof featOff === 'function' && featOff('attendance'))) return [];
+    const log = appState.attendanceLog || {}, recs = appState.attendanceRecords || {};
+    const days = {};
+    Object.keys(log).forEach(d => { if (d.startsWith(m) && log[d] && log[d][b.id] && log[d][b.id].st) days[d] = { src: 'log', r: log[d][b.id] }; });
+    Object.keys(recs).forEach(d => { if (d.startsWith(m) && !days[d] && recs[d] && recs[d][b.id]) days[d] = { src: 'rec', r: recs[d][b.id] }; });
+    return Object.keys(days).sort().map(d => {
+        const { src, r } = days[d];
+        if (src === 'log') {
+            const late = r.st === 'present' && r.in ? calcLateMinutes(b.shiftStart || '12:00', r.in) : 0;
+            let early = 0;
+            if (r.st === 'present' && r.out && b.shiftEnd) { const S = toMin(b.shiftStart || '12:00'); let E = toMin(b.shiftEnd), O = toMin(r.out); if (E <= S) E += 1440; if (O < S - 120) O += 1440; if (O < E) early = E - O; }
+            return { date: d, status: r.st, checkIn: r.in ? formatTime12(r.in) : '', checkOut: r.out ? formatTime12(r.out) : '', lateMin: chargeMin(late, b), earlyMin: chargeEarly(early, b), noNotice: !!r.noNotice };
+        }
+        return { date: d, status: r.status, checkIn: r.checkIn || '', checkOut: r.checkOut || '', lateMin: chargeMin(Number(r.lateMinutes || 0), b), earlyMin: chargeEarly(Number(r.earlyMinutes || 0), b), noNotice: !!r.noNotice };
+    });
+}
+const STAT_LABEL = { present: ['✅', 'حاضر', 'text-emerald-300'], absent: ['❌', 'غايب', 'text-red-300'], leave: ['🏖️', 'إجازة', 'text-sky-300'] };
+function staffDayRow(x) {
+    const s = STAT_LABEL[x.status] || ['○', x.status, 'text-gray-400'];
+    const label = x.status === 'absent' ? (x.noNotice ? 'غايب من غير إذن' : 'غايب بإذن') : s[1];
+    const cls = x.status === 'absent' && x.noNotice ? 'text-red-400' : s[2];
+    return `<tr class="border-b border-bordergold/30 last:border-0">
+        <td class="p-1.5 text-right">${esc(x.date)}</td>
+        <td class="p-1.5 text-center ${cls} font-bold">${s[0]} ${label}</td>
+        <td class="p-1.5 text-center text-gray-300" dir="ltr">${x.checkIn ? esc(x.checkIn) : '—'}</td>
+        <td class="p-1.5 text-center text-gray-300" dir="ltr">${x.checkOut ? esc(x.checkOut) : '—'}</td>
+        <td class="p-1.5 text-center ${x.lateMin ? 'text-amber-300' : 'text-gray-600'}">${x.lateMin ? fmtDur(x.lateMin) : '—'}</td>
+        <td class="p-1.5 text-center ${x.earlyMin ? 'text-amber-300' : 'text-gray-600'}">${x.earlyMin ? fmtDur(x.earlyMin) : '—'}</td>
+    </tr>`;
+}
 function renderStaffReportDetail(id) {
     const v = document.getElementById('rep-tab-staff'); if (!v || !repPerm('staff')) return;
     const b = (appState.barbers || []).find(x => x.id === id); if (!b) { renderStaffReportList(); return; }
@@ -151,7 +183,11 @@ function renderStaffReportDetail(id) {
     const c = calculateStaffPayroll(b, invs);
     const lt = staffLifetimeStats(b);
     const advs = (appState.advances || []).concat(appState.finAdv || [], (appState.payAdj || []).filter(a => a.kind === 'penalty'), appState.advRepay || []).filter(a => a.staffId === id && (a.date || '').startsWith(m)).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+    const { lateDedPosted, advancesOnly } = c;
     const tile = (t, val, cl) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3"><div class="text-gray-400 text-[11px]">${t}</div><div class="${cl || 'text-white'} font-black text-base">${val}</div></div>`;
+    const money0 = v => v > 0 ? fmt(v) + ' ج.م' : 'مفيش';
+    const dur0 = v => v > 0 ? fmtDur(v) : 'مفيش';
+    const days = staffMonthDays(b, m);
     const typeNames = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب ولا عمولة', rent: 'إيجار كرسي' };
     v.innerHTML = `<div class="flex items-center gap-2"><button onclick="renderStaffReportList()" class="px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg text-gray-300 text-xs font-bold">← رجوع</button>
       <label class="text-xs text-gray-300 flex items-center gap-2 mr-auto">شهر الحساب <input type="month" class="pm-input bg-panelbg border border-bordergold rounded-xl px-3 py-1.5 text-xs text-white" onchange="setPayrollMonth(this.value)" value="${esc(m)}"></label></div>
@@ -160,10 +196,13 @@ function renderStaffReportDetail(id) {
       <div class="text-[11px] text-gray-400">مسجّل من: <b class="text-gray-200">${staffJoinInfo(b)}</b>${lt.tenure ? ' • معانا من <b class="text-gray-200">' + lt.tenure + '</b>' : ''}${b.phone1 ? ' • <span dir="ltr">' + esc(b.phone1) + '</span>' : ''}</div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         ${tile('أيام الحضور', c.presentDays + ' يوم', 'text-emerald-300')}
-        ${tile('أيام الغياب', c.absentDays + ' يوم', c.absentDays ? 'text-red-300' : 'text-white')}
-        ${tile('ساعات الشغل', fmtDur(c.workMinutes))}
-        ${tile('التأخير', fmtDur(c.lateMinutes) + (c.chargeMinutes ? ' (محسوب: ' + fmtDur(c.chargeMinutes) + ')' : ''), c.chargeMinutes ? 'text-amber-300' : 'text-white')}
-        ${tile('مبيعاته هذا الشهر', fmt(c.totalSales) + ' ج.م', 'text-gold')}
+        ${tile('غاب بإذن', (c.absentWithNotice || 0) + ' يوم', c.absentWithNotice ? 'text-amber-300' : 'text-white')}
+        ${tile('غاب من غير إذن', (c.absentNoNotice || 0) + ' يوم', c.absentNoNotice ? 'text-red-300' : 'text-white')}
+        ${tile('ساعات الشغل', dur0(c.workMinutes))}
+        ${tile('أيام فيها تأخير', c.lateDays + ' يوم' + (c.lateMinutes ? ' • ' + fmtDur(c.lateMinutes) : ''), c.lateDays ? 'text-amber-300' : 'text-white')}
+        ${tile('تأخير بعد السماح (المحسوب فعلاً)', c.chargeMinutes ? fmtDur(c.chargeMinutes) : 'مفيش', c.chargeMinutes ? 'text-amber-300' : 'text-white')}
+        ${tile('انصراف بدري بعد السماح', c.earlyMin ? fmtDur(c.earlyMin) : 'مفيش', c.earlyMin ? 'text-amber-300' : 'text-white')}
+        ${tile('مبيعاته هذا الشهر', money0(c.totalSales), 'text-gold')}
         ${tile('عدد فواتيره', c.invCount)}
       </div>
     </div>
@@ -172,31 +211,44 @@ function renderStaffReportDetail(id) {
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         ${tile('إجمالي أيام الحضور', lt.presentDays + ' يوم', 'text-emerald-300')}
         ${tile('إجمالي أيام الغياب', lt.absentDays + ' يوم', lt.absentDays ? 'text-red-300' : 'text-white')}
-        ${tile('إجمالي ساعات الشغل', fmtDur(lt.workMinutes))}
-        ${tile('إجمالي مبيعاته', fmt(lt.totalSales) + ' ج.م', 'text-gold')}
-        ${tile('إجمالي عمولته', fmt(lt.totalComm) + ' ج.م', 'text-gold')}
-        ${tile('إجمالي السلف', fmt(lt.advancesTotal) + ' ج.م', lt.advancesTotal ? 'text-red-300' : 'text-white')}
-        ${tile('إجمالي المكافآت', fmt(lt.bonusTotal) + ' ج.م', lt.bonusTotal ? 'text-emerald-300' : 'text-white')}
-        ${tile('إجمالي الجزاءات', fmt(lt.penaltyTotal) + ' ج.م', lt.penaltyTotal ? 'text-red-300' : 'text-white')}
+        ${tile('إجمالي ساعات الشغل', dur0(lt.workMinutes))}
+        ${tile('إجمالي مبيعاته', money0(lt.totalSales), 'text-gold')}
+        ${tile('إجمالي عمولته', money0(lt.totalComm), 'text-gold')}
+        ${tile('إجمالي السلف', money0(lt.advancesOnly), lt.advancesOnly ? 'text-red-300' : 'text-white')}
+        ${tile('إجمالي خصم التأخير', money0(lt.lateDedPosted), lt.lateDedPosted ? 'text-red-300' : 'text-white')}
+        ${tile('إجمالي المكافآت', money0(lt.bonusTotal), lt.bonusTotal ? 'text-emerald-300' : 'text-white')}
+        ${tile('إجمالي الجزاءات', money0(lt.penaltyTotal), lt.penaltyTotal ? 'text-red-300' : 'text-white')}
         ${tile('إجمالي عدد فواتيره', lt.invCount)}
-        ${tile('إجمالي اللي قبضه (صافي)', fmt(lt.netPayable) + ' ج.م', 'text-gold')}
+        ${tile('إجمالي المستحق له (صافي)', money0(lt.netPayable), 'text-gold')}
       </div>
       <p class="text-gray-500 text-[11px] leading-relaxed">الإجمالي ده بيجمع كل شهر فيه نشاط فعلي ليه (فواتير أو حضور أو سلف) من أول شهر اتسجل فيه، بنفس حساب الرواتب الشهري بالظبط.</p>
     </div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-1.5 text-xs">
       <h3 class="text-sm font-black text-gold mb-1">الراتب والعمولة — ${esc(m)}</h3>
-      ${b.payType !== 'commission' && b.payType !== 'rent' && b.payType !== 'none' ? `<div class="flex justify-between"><span class="text-gray-400">الراتب الأساسي:</span><span class="text-white font-bold">${fmt(c.baseSalary)} ج.م</span></div>` : ''}
-      ${c.absenceDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم الغياب:</span><span class="text-red-300 font-bold">- ${fmt(c.absenceDeduction)} ج.م</span></div>` : ''}
-      ${c.lateDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم التأخير:</span><span class="text-red-300 font-bold">- ${fmt(c.lateDeduction)} ج.م</span></div>` : ''}
-      ${c.earlyDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم انصراف مبكر:</span><span class="text-red-300 font-bold">- ${fmt(c.earlyDeduction)} ج.م</span></div>` : ''}
-      ${b.payType !== 'salary' && b.payType !== 'rent' && b.payType !== 'none' ? `<div class="flex justify-between"><span class="text-gray-400">عمولة الخدمات (${b.commissionPct || 0}%):</span><span class="text-gold font-bold">${fmt(c.regularComm)} ج.م</span></div>` : ''}
+      ${b.payType !== 'commission' && b.payType !== 'rent' && b.payType !== 'none' ? `<div class="flex justify-between"><span class="text-gray-400">الراتب الأساسي:</span><span class="text-white font-bold">${money0(c.baseSalary)}</span></div>` : ''}
+      ${c.absentWithNotice > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم غياب بإذن (${c.absentWithNotice} يوم × ${fmt(c.dailyRate)} ج.م):</span><span class="text-red-300 font-bold">- ${fmt(c.absenceDedWithNotice)} ج.م</span></div>` : ''}
+      ${c.absentNoNotice > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم غياب من غير إذن (${c.absentNoNotice} يوم × ${c.absentMult} × ${fmt(c.dailyRate)} ج.م):</span><span class="text-red-300 font-bold">- ${fmt(c.absenceDedNoNotice)} ج.م</span></div>` : ''}
+      ${c.lateDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم التأخير (${fmtDur(c.chargeMinutes)} بعد السماح × ${c.lateMult}):</span><span class="text-red-300 font-bold">- ${fmt(c.lateDeduction)} ج.م</span></div>` : ''}
+      ${c.earlyDeduction > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم انصراف مبكر (${fmtDur(c.earlyMin)} بعد السماح):</span><span class="text-red-300 font-bold">- ${fmt(c.earlyDeduction)} ج.م</span></div>` : ''}
+      ${b.payType !== 'salary' && b.payType !== 'rent' && b.payType !== 'none' ? `<div class="flex justify-between"><span class="text-gray-400">عمولة الخدمات (${b.commissionPct || 0}%):</span><span class="text-gold font-bold">${money0(c.regularComm)}</span></div>` : ''}
       ${c.careComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة العناية والبشرة:</span><span class="text-gold font-bold">${fmt(c.careComm)} ج.م</span></div>` : ''}
       ${c.prodComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة المنتجات (مبيعات ${fmt(c.prodSales)}):</span><span class="text-gold font-bold">${fmt(c.prodComm)} ج.م</span></div>` : ''}
-      ${b.payType === 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">حصة الصالون (إيجار الكرسي، ${c.rentDays} يوم):</span><span class="text-red-300 font-bold">${fmt(c.rentShare)} ج.م</span></div>` : ''}
+      ${c.sellComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة بيع لغيره:</span><span class="text-gold font-bold">${fmt(c.sellComm)} ج.م</span></div>` : ''}
+      ${b.payType === 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">حصة الصالون (إيجار الكرسي، ${c.rentDays} يوم):</span><span class="text-red-300 font-bold">${money0(c.rentShare)}</span></div>` : ''}
       ${c.bonusTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">مكافآت:</span><span class="text-emerald-300 font-bold">+ ${fmt(c.bonusTotal)} ج.م</span></div>` : ''}
       ${c.penaltyTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">جزاءات:</span><span class="text-red-300 font-bold">- ${fmt(c.penaltyTotal)} ج.م</span></div>` : ''}
-      ${c.advancesTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">سلف الشهر ده:</span><span class="text-red-300 font-bold">- ${fmt(c.advancesTotal)} ج.م</span></div>` : ''}
+      ${lateDedPosted > 0 ? `<div class="flex justify-between"><span class="text-gray-400">خصم تأخير (اتسجل بزرار "اخصم التأخير"):</span><span class="text-red-300 font-bold">- ${fmt(lateDedPosted)} ج.م</span></div>` : ''}
+      ${(appState.salonInfo.lateDeduct !== 'auto' && !lateDedPosted && c.chargeMinutes > 0) ? `<div class="flex justify-between"><span class="text-gray-500">تأخير لسه ما اتخصمش (${fmtDur(c.chargeMinutes)} × ${c.lateMult}):</span><span class="text-amber-400 font-bold">${fmt(lateDeductionAmount(c.chargeMinutes, c.lateHourRate))} ج.م لو اتخصم</span></div>` : ''}
+      ${advancesOnly > 0 ? `<div class="flex justify-between"><span class="text-gray-400">سلف الشهر ده:</span><span class="text-red-300 font-bold">- ${fmt(advancesOnly)} ج.م</span></div>` : ''}
       <div class="flex justify-between border-t border-bordergold pt-2 mt-1 text-sm"><span class="font-black text-white">الصافي المستحق له:</span><span class="font-black text-gold">${fmt(c.netPayable)} ج.م</span></div>
+    </div>
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs overflow-x-auto">
+      <h3 class="text-sm font-black text-gold mb-2">يوم بيوم — ${esc(m)}</h3>
+      ${days.length ? `<table class="w-full text-[11px] min-w-[480px]">
+        <thead><tr class="text-gray-500 border-b border-bordergold"><th class="p-1.5 text-right font-bold">اليوم</th><th class="p-1.5 text-center font-bold">الحالة</th><th class="p-1.5 text-center font-bold">حضور</th><th class="p-1.5 text-center font-bold">انصراف</th><th class="p-1.5 text-center font-bold">تأخير محسوب</th><th class="p-1.5 text-center font-bold">خروج بدري محسوب</th></tr></thead>
+        <tbody>${days.map(staffDayRow).join('')}</tbody>
+      </table>` : '<p class="text-gray-500">مفيش بيانات حضور مسجلة الشهر ده.</p>'}
+      <p class="text-gray-500 text-[11px] leading-relaxed mt-2">${appState.salonInfo.lateMode === 'excess' ? 'اللي ظاهر هنا في التأخير والخروج البدري هو اللي زاد عن فترة السماح بتاعت الموظف بس؛ لو الرقم مش ظاهر (—) يبقى كان جوه حد السماح ومفيش خصم عليه.' : 'لو التأخير أو الخروج البدري جوه فترة السماح بتاعت الموظف بيظهر (—) ومفيش خصم عليه؛ لو عدّى فترة السماح بيتحسب كله من أوله (مش بس الزيادة).'}</p>
     </div>
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-xs">
       <h3 class="text-sm font-black text-gold mb-2">السلف والخصومات — ${esc(m)}</h3>
@@ -277,7 +329,7 @@ function repRenderPayrollGrid() {
     const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, bonus: a.bonus + r.bonus, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, bonus: 0, penalty: 0, adv: 0, net: 0 });
     grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
         <thead><tr class="text-gray-400 border-b border-bordergold">
-          <th class="p-2 text-right">الموظف</th><th class="p-2">الراتب (بعد الخصومات)</th><th class="p-2">العمولة</th><th class="p-2">مكافآت</th><th class="p-2">جزاءات</th><th class="p-2">سلف الشهر</th><th class="p-2">صافي المستحق</th>
+          <th class="p-2 text-right">الموظف</th><th class="p-2">الراتب (بعد الخصومات)</th><th class="p-2">العمولة</th><th class="p-2">مكافآت</th><th class="p-2">جزاءات</th><th class="p-2">سلف + خصم تأخير مسجّل</th><th class="p-2">صافي المستحق</th>
         </tr></thead>
         <tbody>
           ${rows.map(r => `<tr class="border-b border-bordergold/30">

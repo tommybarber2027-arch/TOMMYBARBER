@@ -20,7 +20,14 @@
         const toMin = t => { const [h, m] = String(t || '').split(':').map(Number); return isNaN(h) ? null : h * 60 + (m || 0); };
         const diffFromShift = (shift, t24) => { const a = toMin(shift), b = toMin(t24); return a == null || b == null ? 0 : b - a; };
         const graceOf = st => (st && st.graceMinutes != null ? Number(st.graceMinutes) : 15);
+        const earlyGraceOf = st => (st && st.earlyGraceMinutes != null ? Number(st.earlyGraceMinutes) : 30);
         const chargeMin = (late, st) => { const g = graceOf(st); if (late <= g) return 0; return appState.salonInfo.lateMode === 'excess' ? late - g : late; };
+        const chargeEarly = (early, st) => { const g = earlyGraceOf(st); if (early <= g) return 0; return appState.salonInfo.lateMode === 'excess' ? early - g : early; };
+        // الضعف اللي بيتحسب بيه خصم تأخير/غياب "من غير إذن" — افتراضي 2× زي ما طلب صاحب الصالون، وقابل للتعديل من الإعدادات
+        const lateMult = () => Number(appState.salonInfo && appState.salonInfo.lateMultiplier) || 2;
+        const absentMult = () => Number(appState.salonInfo && appState.salonInfo.absentMultiplier) || 2;
+        // مصدر واحد لحساب مبلغ خصم التأخير (دقايق التأخير بعد السماح × سعر الساعة × مضاعف التأخير) — مستخدم في كل مكان بيتحسب فيه
+        const lateDeductionAmount = (chargeMinutes, lateHourRate) => Math.round((Number(chargeMinutes) || 0) / 60 * (Number(lateHourRate) || 0) * lateMult());
         function stampOut(rec, st, t24) { rec.checkOut24 = t24; const e = st && st.shiftEnd ? toMin(st.shiftEnd) - toMin(t24) : 0; rec.earlyMinutes = e > 0 ? e : 0; }
         function lateBadge(rec, st) {
             const d = rec.diffMin != null ? rec.diffMin : (rec.lateMinutes || 0), late = Math.max(0, d), g = graceOf(st);
@@ -212,7 +219,7 @@
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
         const APP_BUILD = 175, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         // DISPLAY_VER = رقم النسخة اللي بيتعرض للمستخدم (برا في شاشة الدخول وجوه في الهيدر). مصدر واحد بس عشان الاتنين يفضلوا متطابقين دايماً
-        const DISPLAY_VER = '12.68';
+        const DISPLAY_VER = '12.69';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';

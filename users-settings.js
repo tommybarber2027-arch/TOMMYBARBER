@@ -115,6 +115,7 @@
 
         function renderSettings() {
             { const a = document.getElementById('set-late-mode'), b = document.getElementById('set-late-deduct'); if (a) a.value = appState.salonInfo.lateMode || 'full'; if (b) b.value = appState.salonInfo.lateDeduct || 'track'; }
+            { const a = document.getElementById('set-late-mult'), b = document.getElementById('set-absent-mult'); if (a) a.value = appState.salonInfo.lateMultiplier || 2; if (b) b.value = appState.salonInfo.absentMultiplier || 2; }
             renderRoles();
             if (/tommy|تومي|بربر|باربر/i.test(appState.salonInfo.name || '')) appState.salonInfo.name = 'TOMMY BARBER';
             document.getElementById('header-salon-name').textContent = (appState.salonInfo.name || 'صالوني').toUpperCase();
@@ -135,6 +136,7 @@
         // العنوان/التليفون/أرقام الدفع بقوا كلهم جوه إعدادات الفاتورة نفسها (inv-s-address/inv-s-phone/inv-s-paynum في invoice-settings.js)
         function applySalonFields() {
             { const a = document.getElementById('set-late-mode'), b = document.getElementById('set-late-deduct'); if (a) appState.salonInfo.lateMode = a.value; if (b) appState.salonInfo.lateDeduct = b.value; }
+            { const a = document.getElementById('set-late-mult'), b = document.getElementById('set-absent-mult'); if (a) appState.salonInfo.lateMultiplier = Math.max(1, Number(a.value) || 2); if (b) appState.salonInfo.absentMultiplier = Math.max(1, Number(b.value) || 2); }
             appState.salonInfo.name = document.getElementById('set-name').value.trim().toUpperCase();
             appState.salonInfo.sub = document.getElementById('set-sub').value.trim();
         }
@@ -279,12 +281,15 @@
             const st = appState.barbers.find(b => b.id === id); if (!st) return; const m = payrollMonth;
             const c = calculateStaffPayroll(st, appState.invoices.filter(i => !i.deleted && (i.date || '').startsWith(m)));
             const advs = (appState.advances || []).concat(appState.finAdv || [], (appState.payAdj || []).filter(a => a.kind === 'penalty'), appState.advRepay || []).filter(a => a.staffId === id && (a.date || '').startsWith(m)).sort((a, b) => a.date.localeCompare(b.date));
-            const lg = appState.attendanceLog || {}, days0 = Object.entries(lg).filter(([d, mp]) => d.startsWith(m) && mp && mp[id] && mp[id].st).map(([d, mp]) => [d, { [id]: { status: mp[id].st, checkIn: mp[id].in, checkOut: mp[id].out } }]), days = days0.concat(Object.entries(appState.attendanceRecords || {}).filter(([d]) => !(lg[d] && lg[d][id] && lg[d][id].st))).filter(([d, mp]) => d.startsWith(m) && mp && mp[id]).sort((a, b) => a[0].localeCompare(b[0]));
+            const lg = appState.attendanceLog || {}, days0 = Object.entries(lg).filter(([d, mp]) => d.startsWith(m) && mp && mp[id] && mp[id].st).map(([d, mp]) => [d, { [id]: { status: mp[id].st, checkIn: mp[id].in, checkOut: mp[id].out, noNotice: mp[id].noNotice } }]), days = days0.concat(Object.entries(appState.attendanceRecords || {}).filter(([d]) => !(lg[d] && lg[d][id] && lg[d][id].st))).filter(([d, mp]) => d.startsWith(m) && mp && mp[id]).sort((a, b) => a[0].localeCompare(b[0]));
             const fOff = k => typeof featOff === 'function' && featOff(k);
             const R = (a, b, cls = '') => `<tr class="${cls}"><td>${a}</td><td class="n">${b}</td></tr>`;
-            const stt = r => r.status === 'present' ? `حضور ${r.checkIn || ''}${r.checkOut ? ' - انصراف ' + r.checkOut : ''}${r.lateMinutes > 0 ? ' (تأخير ' + fmtDur(r.lateMinutes) + ')' : ''}` : (r.status === 'absent' ? 'غياب' : 'إجازة');
+            const stt = r => r.status === 'present' ? `حضور ${r.checkIn || ''}${r.checkOut ? ' - انصراف ' + r.checkOut : ''}${r.lateMinutes > 0 ? ' (تأخير ' + fmtDur(r.lateMinutes) + ')' : ''}` : (r.status === 'absent' ? (r.noNotice ? 'غياب من غير إذن' : 'غياب بإذن') : 'إجازة');
+            const lateRow = c.lateDeduction > 0 ? R('تأخير الشهر: ' + fmtDur(c.lateMinutes) + ' (بعد السماح ' + fmtDur(c.chargeMinutes) + ')', '- ' + fmt(c.lateDeduction) + ' ج.م')
+                : c.lateDedPosted > 0 ? R('خصم تأخير (اتسجل بزرار اخصم التأخير)', '- ' + fmt(c.lateDedPosted) + ' ج.م')
+                : c.chargeMinutes > 0 ? R('تأخير الشهر: ' + fmtDur(c.chargeMinutes) + ' بعد السماح', 'لسه ما اتخصمش') : '';
             const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حساب ${esc(st.name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:24px;color:#111}h1{margin:0;font-size:22px;letter-spacing:2px}h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #111;padding-bottom:3px}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:5px 6px;border-bottom:1px solid #ccc;text-align:right}.n{text-align:left;white-space:nowrap}.tot td{font-weight:bold;border-top:2px solid #111;font-size:15px}.m{color:#555;font-size:12px}.sg{margin-top:40px;display:flex;justify-content:space-between;font-size:13px}</style></head><body><h1>${esc((appState.salonInfo.name || 'صالوني').toUpperCase())}</h1><div class="m">كشف حساب موظف - شهر ${m}</div><h2>${esc(st.name)} - ${esc(roleLabel(st.role || 'barber'))}</h2>
-<table>${R('الراتب الأساسي', fmt(c.baseSalary) + ' ج.م')}${R('عمولة الخدمات', fmt(c.regularComm) + ' ج.م')}${c.prodComm > 0 ? R('عمولة المنتجات', fmt(c.prodComm) + ' ج.م') : ''}${R('عمولة البشرة والعناية', fmt(c.careComm) + ' ج.م')}${fOff('attendance') ? '' : R('خصم الغياب (' + c.absentDays + ' يوم)', '- ' + fmt(c.absenceDeduction) + ' ج.م')}${fOff('attendance') ? '' : R('تأخير الشهر: ' + fmtDur(c.lateMinutes) + ' (بعد السماح ' + fmtDur(c.chargeMinutes) + ')', '- ' + fmt(c.lateDeduction) + ' ج.م')}${c.earlyDeduction > 0 ? R('انصراف مبكر (' + fmtDur(c.earlyMin) + ')', '- ' + fmt(c.earlyDeduction) + ' ج.م') : ''}${c.bonusTotal > 0 ? R('مكافآت وإضافات', '+ ' + fmt(c.bonusTotal) + ' ج.م') : ''}${c.penaltyTotal > 0 ? R('جزاءات', '- ' + fmt(c.penaltyTotal) + ' ج.م') : ''}${R('السلف والدفعات (' + advs.filter(a => a.kind !== 'penalty' && !a.inst).length + ')', '- ' + fmt(c.advancesTotal) + ' ج.م')}${R('الصافي المستحق', fmt(c.netPayable) + ' ج.م', 'tot')}</table>
+<table>${c.baseSalary > 0 ? R('الراتب الأساسي', fmt(c.baseSalary) + ' ج.م') : ''}${c.regularComm > 0 ? R('عمولة الخدمات', fmt(c.regularComm) + ' ج.م') : ''}${c.prodComm > 0 ? R('عمولة المنتجات', fmt(c.prodComm) + ' ج.م') : ''}${c.sellComm > 0 ? R('عمولة بيع لغيره', fmt(c.sellComm) + ' ج.م') : ''}${c.careComm > 0 ? R('عمولة البشرة والعناية', fmt(c.careComm) + ' ج.م') : ''}${fOff('attendance') ? '' : (c.absentWithNotice > 0 ? R('خصم غياب بإذن (' + c.absentWithNotice + ' يوم)', '- ' + fmt(c.absenceDedWithNotice) + ' ج.م') : '')}${fOff('attendance') ? '' : (c.absentNoNotice > 0 ? R('خصم غياب من غير إذن (' + c.absentNoNotice + ' يوم × ' + c.absentMult + ')', '- ' + fmt(c.absenceDedNoNotice) + ' ج.م') : '')}${fOff('attendance') ? '' : lateRow}${c.earlyDeduction > 0 ? R('انصراف مبكر (' + fmtDur(c.earlyMin) + ')', '- ' + fmt(c.earlyDeduction) + ' ج.م') : ''}${c.bonusTotal > 0 ? R('مكافآت وإضافات', '+ ' + fmt(c.bonusTotal) + ' ج.م') : ''}${c.penaltyTotal > 0 ? R('جزاءات', '- ' + fmt(c.penaltyTotal) + ' ج.م') : ''}${c.advancesOnly > 0 ? R('السلف والدفعات (' + advs.filter(a => a.kind !== 'penalty' && !a.inst && a.id !== 'adv-late-' + id + '-' + m).length + ')', '- ' + fmt(c.advancesOnly) + ' ج.م') : ''}${R('الصافي المستحق', fmt(c.netPayable) + ' ج.م', 'tot')}</table>
 <h2>السلف والخصومات</h2><table>${advs.map(a => R(a.date + ' - ' + esc(a.type || '') + ' ' + esc(a.reason || a.note || 'سلفة') + (a.inst ? ' (بالتقسيط - مش بتتخصم كلها)' : ''), (a.inst ? '' : '- ') + fmt(a.amount) + ' ج.م')).join('') || R('لا توجد سلف', '-')}</table>
 ${fOff('attendance') ? '' : `<h2>سجل الحضور</h2><table>${days.map(([d, mp]) => R(d, stt(mp[id]))).join('') || R('لا يوجد تسجيل', '-')}</table>`}
 <div class="sg"><span>توقيع الموظف: ________________</span><span>توقيع المدير: ________________</span></div><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
@@ -326,12 +331,12 @@ ${fOff('attendance') ? '' : `<h2>سجل الحضور</h2><table>${days.map(([d, 
         }
         function applyLateDeduction(id) {
             const st = appState.barbers.find(b => b.id === id); if (!st) return;
-            const c = calculateStaffPayroll(st, []), amt = Math.round(c.chargeMinutes / 60 * (Number(st.lateHourRate) || 0)), advId = 'adv-late-' + id + '-' + payrollMonth;
+            const c = calculateStaffPayroll(st, []), amt = lateDeductionAmount(c.chargeMinutes, st.lateHourRate), advId = 'adv-late-' + id + '-' + payrollMonth;
             if (!(amt > 0)) return showToast('مفيش مبلغ يتخصم', 'error');
             if ((appState.advances || []).some(a => a.id === advId)) return showToast('خصم التأخير اتسجل قبل كده للشهر ده', 'error');
             askConfirm('تخصم ' + amt + ' ج.م من مرتب ' + esc(st.name) + ' بسبب التأخير (' + fmtDur(c.chargeMinutes) + ')؟', () => {
                 appState.advances = appState.advances || [];
-                appState.advances.unshift({ id: advId, staffId: id, staffName: st.name, amount: amt, reason: 'خصم تأخير ' + fmtDur(c.chargeMinutes) + ' - شهر ' + payrollMonth, date: payrollMonth === getTodayISO().slice(0, 7) ? getTodayISO() : payrollMonth + '-28' });
+                appState.advances.unshift({ id: advId, staffId: id, staffName: st.name, amount: amt, reason: 'خصم تأخير ' + fmtDur(c.chargeMinutes) + ' × ' + lateMult() + ' - شهر ' + payrollMonth, date: payrollMonth === getTodayISO().slice(0, 7) ? getTodayISO() : payrollMonth + '-28' });
                 logAudit('خصم تأخير ' + amt + ' ج.م على ' + st.name); saveState(); renderAll(); showToast('تم الخصم');
             }, 'اخصم');
         }

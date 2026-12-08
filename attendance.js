@@ -11,10 +11,10 @@
             if (create && !day[id]) day[id] = { st: '', in: '', out: '' };
             return day[id];
         }
-        function attMark(id, what) {
+        function attMark(id, what, noNotice) {
             const r = attRec(id, true), today = attDay === getTodayISO();
-            if (what === 'present') { r.st = 'present'; if (!r.in) r.in = today ? nowHM() : ''; }
-            else if (what === 'absent') { r.st = 'absent'; r.in = ''; r.out = ''; }
+            if (what === 'present') { r.st = 'present'; if (!r.in) r.in = today ? nowHM() : ''; delete r.noNotice; }
+            else if (what === 'absent') { r.st = 'absent'; r.in = ''; r.out = ''; if (noNotice) r.noNotice = true; else delete r.noNotice; }
             else if (what === 'out') { if (r.st !== 'present') { showToast('سجّل الحضور الأول', 'error'); return; } r.out = today ? nowHM() : r.out; }
             saveState(); renderAttendance();
         }
@@ -35,11 +35,13 @@
             const btn = 'px-3 py-1.5 rounded-xl border border-bordergold bg-darkbg text-gray-200 hover:border-gold text-xs font-bold';
             document.getElementById('att-body').innerHTML = attStaff().map(b => {
                 const r = day[b.id] || { st: '', in: '', out: '' }, s = bdg[r.st];
-                const state = r.st === 'present' ? (r.out ? 'تم الانصراف ' + fmtHM(r.out) : (r.in ? 'تم الحضور ' + fmtHM(r.in) : 'حاضر')) : (s ? s[0] : 'لم يُسجل');
+                const state = r.st === 'present' ? (r.out ? 'تم الانصراف ' + fmtHM(r.out) : (r.in ? 'تم الحضور ' + fmtHM(r.in) : 'حاضر'))
+                    : r.st === 'absent' ? (r.noNotice ? 'غايب من غير إذن (هيتخصم يومين)' : 'غايب بإذن (هيتخصم يوم)')
+                    : 'لم يُسجل';
                 return `<div class="bg-panelbg border border-bordergold rounded-2xl p-3 space-y-2">
-                    <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(b.name)}</b><span class="text-xs font-bold ${s ? s[1] : 'text-gray-400'}">${state}</span></div>
+                    <div class="flex items-center justify-between"><b class="text-white text-sm">${esc(b.name)}</b><span class="text-xs font-bold ${r.st === 'absent' ? (r.noNotice ? 'text-red-400' : 'text-amber-300') : (s ? s[1] : 'text-gray-400')}">${state}</span></div>
                     <div class="flex gap-2 text-xs text-gray-400 items-center"><span>حضور</span><input type="time" value="${r.in || ''}" onchange="attSet('${b.id}','in',this.value)" class="bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-white"><span>انصراف</span><input type="time" value="${r.out || ''}" onchange="attSet('${b.id}','out',this.value)" class="bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-white"></div>
-                    <div class="flex flex-wrap gap-2"><button class="${btn}" onclick="attMark('${b.id}','present')">حضور</button><button class="${btn}" onclick="attMark('${b.id}','out')">انصراف</button><button class="${btn}" onclick="attMark('${b.id}','absent')">غايب</button><button class="px-3 py-1.5 rounded-xl border border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-900/50 text-xs font-bold" onclick="attClear('${b.id}')">مسح</button></div></div>`;
+                    <div class="flex flex-wrap gap-2"><button class="${btn}" onclick="attMark('${b.id}','present')">حضور</button><button class="${btn}" onclick="attMark('${b.id}','out')">انصراف</button><button class="${btn}" onclick="attMark('${b.id}','absent',false)">غايب بإذن</button><button class="px-3 py-1.5 rounded-xl border border-red-800/70 bg-red-950/20 text-red-300 hover:bg-red-900/40 text-xs font-bold" onclick="attMark('${b.id}','absent',true)">غايب من غير إذن</button><button class="px-3 py-1.5 rounded-xl border border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-900/50 text-xs font-bold" onclick="attClear('${b.id}')">مسح</button></div></div>`;
             }).join('') || '<p class="text-gray-400 text-xs">ضيف موظفين من قسم المصففين الأول.</p>';
             const mon = attDay.slice(0, 7), log = appState.attendanceLog || {};
             const rows = attStaff().map(b => { let p = 0, a = 0; Object.keys(log).forEach(d => { if (d.startsWith(mon) && log[d][b.id]) { if (log[d][b.id].st === 'present') p++; else if (log[d][b.id].st === 'absent') a++; } }); return `<div class="flex justify-between py-1.5 border-t border-bordergold/40"><span class="text-white">${esc(b.name)}</span><span class="text-gray-300">حضور ${p} يوم • غياب ${a} يوم</span></div>`; }).join('');

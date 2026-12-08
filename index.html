@@ -541,6 +541,20 @@
                             </div>
                         </div>
                         <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
+                            <h3 class="text-sm font-black text-gold">سياسة الغياب والتأخير</h3>
+                            <p class="text-gray-400 leading-relaxed">كل موظف ليه "سماح تأخير" و"سماح انصراف بدري" خاص بيه من بيانات الموظف نفسه. اللي هنا بينطبق على الكل: لو الموظف اتأخر أو غاب من غير إذن بعد السماح، بيتخصم بالمضاعف ده بدل يوم/ساعة واحدة.</p>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-gray-400 mb-1">مضاعف خصم التأخير</label>
+                                    <input type="number" id="set-late-mult" min="1" step="0.5" value="2" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-gray-400 mb-1">مضاعف خصم الغياب من غير إذن</label>
+                                    <input type="number" id="set-absent-mult" min="1" step="0.5" value="2" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 text-xs">
                             <h3 class="text-sm font-black text-gold">تعديل شكل الفاتورة والإيصال</h3>
                             <p class="text-gray-400 leading-relaxed">كل حاجة هنا هي اللي بتظهر فعلاً على الفاتورة المطبوعة: الاسم، العنوان، التليفون، وأرقام الدفع. أي تعديل بيتطبق على طول بعد ما تضغط حفظ.</p>
                             <div class="flex items-center justify-between gap-2 pt-1">
@@ -917,6 +931,10 @@
                         <input type="number" id="edit-barber-grace" min="0" value="15" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
                     </div>
                 </div>
+                <div>
+                    <label class="block text-gray-400 mb-1">سماح الانصراف بدري (دقيقة)</label>
+                    <input type="number" id="edit-barber-earlygrace" min="0" value="30" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white font-bold">
+                </div>
                 </div>
                 <button type="submit" class="w-full bg-gold text-black font-black py-2.5 rounded-xl">حفظ بيانات الموظف</button>
                 <button type="button" id="barber-delete-btn" onclick="deleteBarber(document.getElementById('edit-barber-id').value)" class="hidden w-full border border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-900/50 font-black py-2.5 rounded-xl">حذف الموظف</button>
@@ -1055,12 +1073,12 @@
         </div>
     </div>
 
-<script defer src="core.js?v=125"></script>
+<script defer src="core.js?v=126"></script>
 <script defer src="help.js?v=1"></script>
 <script defer src="support-chat.js?v=1"></script>
 <script defer src="presence.js?v=1"></script>
 <script defer src="follow.js?v=9"></script>
-<script defer src="payroll.js?v=112"></script>
+<script defer src="payroll.js?v=113"></script>
 <script defer src="pos.js?v=115"></script>
 <script defer src="invoices.js?v=111"></script>
 <script defer src="clients.js?v=111"></script>
@@ -1068,13 +1086,13 @@
 <script defer src="catalog.js?v=111"></script>
 <script defer src="products.js?v=112"></script>
 <script defer src="daily.js?v=115"></script>
-<script defer src="reports2.js?v=7"></script>
-<script defer src="staff.js?v=111"></script>
-<script defer src="users-settings.js?v=117"></script>
+<script defer src="reports2.js?v=8"></script>
+<script defer src="staff.js?v=112"></script>
+<script defer src="users-settings.js?v=118"></script>
 <script defer src="names.js?v=112"></script>
 <script defer src="invoice-settings.js?v=116"></script>
 <script defer src="data-tools.js?v=112"></script>
-<script defer src="attendance.js?v=111"></script>
+<script defer src="attendance.js?v=112"></script>
 <script defer src="finance.js?v=111"></script>
 <script defer src="drawer.js?v=114"></script>
 <script defer src="bookings.js?v=114"></script>

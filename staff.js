@@ -4,7 +4,7 @@
             renderBarbersManage();
         }
 
-        function markTodayAttendance(staffId, status) {
+        function markTodayAttendance(staffId, status, noNotice) {
             if (!currentUser?.permissions?.attendance) { showToast('غير مصرح لك بتسجيل الحضور والغياب', 'error'); return; }
             const today = getTodayISO();
             if (!appState.attendanceRecords) appState.attendanceRecords = {};
@@ -24,8 +24,9 @@
                 lateMinutes: lateMins, checkIn24: status === 'present' ? now24 : null,
                 diffMin: status === 'present' ? diffFromShift(staff?.shiftStart || '12:00', now24) : 0, by: currentUser.displayName
             };
-            logAudit(`تسجيل ${status === 'present' ? `حضور (${now12})` : (status === 'leave' ? 'إجازة' : 'غياب')} للموظف: ${staff?.name}`);
-            saveState(); renderAll(); showToast(`تم تسجيل ${({ present: 'حضور', absent: 'غياب', leave: 'إجازة' })[status]} ${staff?.name}`);
+            if (status === 'absent') appState.attendanceRecords[today][staffId].noNotice = !!noNotice;
+            logAudit(`تسجيل ${status === 'present' ? `حضور (${now12})` : (status === 'leave' ? 'إجازة' : (noNotice ? 'غياب من غير إذن' : 'غياب بإذن'))} للموظف: ${staff?.name}`);
+            saveState(); renderAll(); showToast(`تم تسجيل ${status === 'absent' ? (noNotice ? 'غياب من غير إذن' : 'غياب بإذن') : ({ present: 'حضور', leave: 'إجازة' })[status]} ${staff?.name}`);
         }
 
         function markTodayCheckout(staffId) {
@@ -58,13 +59,13 @@
                 let state, actions;
                 if (!rec) {
                     state = '<span class="text-gray-500">لسه ما سجّلش حضور النهاردة</span>';
-                    actions = act(`markTodayAttendance('${b.id}','present')`, 'bg-emerald-600 hover:bg-emerald-500 text-white', 'تسجيل حضور') + act(`markTodayAttendance('${b.id}','absent')`, 'bg-red-950/60 border border-red-800 text-red-300 hover:bg-red-900/60', 'غياب') + act(`markTodayAttendance('${b.id}','leave')`, 'bg-sky-950/60 border border-sky-800 text-sky-300 hover:bg-sky-900/60', 'إجازة');
+                    actions = act(`markTodayAttendance('${b.id}','present')`, 'bg-emerald-600 hover:bg-emerald-500 text-white', 'تسجيل حضور') + act(`markTodayAttendance('${b.id}','absent',false)`, 'bg-red-950/60 border border-red-800 text-red-300 hover:bg-red-900/60', 'غياب بإذن') + act(`markTodayAttendance('${b.id}','absent',true)`, 'bg-red-950/80 border border-red-700 text-red-200 hover:bg-red-900/80', 'غياب من غير إذن') + act(`markTodayAttendance('${b.id}','leave')`, 'bg-sky-950/60 border border-sky-800 text-sky-300 hover:bg-sky-900/60', 'إجازة');
                 } else if (pres) {
                     const ss = sessionsOf(rec), open = ss.some(x => !x.out12), wm = workedMin(rec);
                     state = `<span class="text-emerald-400 font-bold">حضر: <b>${formatTime12(rec.checkIn)}</b></span><button type="button" onclick="editCheckIn('${b.id}')" class="mr-1 text-gray-400 hover:text-gold" title="تعديل وقت الحضور">✎</button>${lateBadge(rec, b)}${ss.map((x, i) => (i ? `<span class="block text-[11px] text-gray-300 mt-0.5">رجع ${formatTime12(x.in12)}${x.out12 ? ' ← انصرف ' + formatTime12(x.out12) : ' (لسه موجود)'}</span>` : (x.out12 ? `<span class="text-sky-400 block mt-1">انصرف: <b>${formatTime12(x.out12)}</b>${x.early > 0 ? ` <span class="text-amber-400">(بدري ${fmtDur(x.early)})</span>` : ''}</span>` : ''))).join('')}${wm ? `<span class="block text-[11px] text-gray-400 mt-1">ساعات الشغل: ${fmtDur(wm)}</span>` : ''}`;
                     actions = act(open ? `markTodayCheckout('${b.id}')` : `markTodayAttendance('${b.id}','present')`, open ? 'bg-gold hover:bg-goldhover text-black' : 'bg-emerald-600 hover:bg-emerald-500 text-white', open ? 'تسجيل انصراف' : 'تسجيل حضور (رجع تاني)') + act(`undoLast('${b.id}')`, 'bg-darkbg border border-bordergold text-gray-400 hover:text-white', 'تراجع');
                 } else {
-                    state = abs ? '<span class="text-red-400 font-bold">غايب النهاردة (هيتخصم يوم)</span>' : '<span class="text-sky-300 font-bold">إجازة (من غير خصم)</span>';
+                    state = abs ? (rec.noNotice ? '<span class="text-red-400 font-bold">غايب من غير إذن (هيتخصم يومين)</span>' : '<span class="text-amber-300 font-bold">غايب بإذن (هيتخصم يوم)</span>') : '<span class="text-sky-300 font-bold">إجازة (من غير خصم)</span>';
                     actions = act(`undoLast('${b.id}')`, 'bg-darkbg border border-bordergold text-gray-300 hover:text-white', 'تراجع / تغيير');
                 }
                 return `<div class="bg-darkbg border ${bd} rounded-2xl p-3.5 space-y-3 text-xs"><div><h4 class="font-black text-white text-sm">${esc(b.name)}</h4><span class="text-[11px] text-gray-400">${esc(roleLabel(b.role || 'barber'))} • ميعاده: <b class="text-gold">${formatTime12(b.shiftStart || '12:00')}${b.shiftEnd ? ' - ' + formatTime12(b.shiftEnd) : ''}</b> • سماح ${graceOf(b)} د</span></div><div class="min-h-[44px] text-[12px]">${state}</div><div class="flex gap-2">${actions}</div></div>`;
@@ -79,10 +80,10 @@
                         <td class="p-3 font-black text-white">${b.name}</td>
                         <td class="p-3 text-gray-400">${roleLabel(b.role || 'barber')}</td>
                         <td class="p-3 text-center text-gray-300">${formatTime12(b.shiftStart || '12:00')}</td>
-                        <td class="p-3 text-center font-black text-emerald-400">${c.presentDays} يوم<div class="text-[10px] text-gray-400 font-normal">${fmtDur(c.workMinutes)} شغل</div></td>
-                        <td class="p-3 text-center font-black text-red-400">${c.absentDays} يوم</td>
-                        <td class="p-3 text-center font-bold text-amber-400">${c.lateDays} يوم • ${fmtDur(c.lateMinutes)}<div class="text-[10px] text-red-300 font-normal">بعد السماح: ${fmtDur(c.chargeMinutes)}</div></td>
-                        <td class="p-3 text-center font-bold text-red-400">- ${fmt(c.totalTimeDeduction)} ج.م${(appState.salonInfo.lateDeduct !== 'auto' && c.chargeMinutes > 0) ? `<button type="button" onclick="applyLateDeduction('${b.id}')" class="block mx-auto mt-1 text-[10px] px-2 py-0.5 rounded-lg border border-red-800 text-red-300 hover:bg-red-950">اخصم التأخير (${fmt(Math.round(c.chargeMinutes / 60 * (b.lateHourRate || 0)))} ج.م)</button>` : ''}</td>
+                        <td class="p-3 text-center font-black text-emerald-400">${c.presentDays} يوم<div class="text-[10px] text-gray-400 font-normal">${c.workMinutes > 0 ? fmtDur(c.workMinutes) + ' شغل' : 'مفيش شغل مسجل'}</div></td>
+                        <td class="p-3 text-center font-black text-red-400">${c.absentDays} يوم${c.absentNoNotice > 0 ? `<div class="text-[10px] text-red-300 font-normal">${c.absentNoNotice} منهم من غير إذن (×${c.absentMult})</div>` : ''}</td>
+                        <td class="p-3 text-center font-bold ${c.lateDays > 0 ? 'text-amber-400' : 'text-gray-500'}">${c.lateDays > 0 ? `${c.lateDays} يوم • ${fmtDur(c.lateMinutes)}<div class="text-[10px] text-red-300 font-normal">بعد السماح: ${fmtDur(c.chargeMinutes)}</div>` : 'مفيش تأخير'}</td>
+                        <td class="p-3 text-center font-bold ${c.totalTimeDeduction > 0 ? 'text-red-400' : 'text-gray-500'}">${c.totalTimeDeduction > 0 ? '- ' + fmt(c.totalTimeDeduction) + ' ج.م' : 'مفيش خصم'}${(appState.salonInfo.lateDeduct !== 'auto' && c.chargeMinutes > 0) ? `<button type="button" onclick="applyLateDeduction('${b.id}')" class="block mx-auto mt-1 text-[10px] px-2 py-0.5 rounded-lg border border-red-800 text-red-300 hover:bg-red-950">اخصم التأخير (${fmt(lateDeductionAmount(c.chargeMinutes, b.lateHourRate))} ج.م)</button>` : ''}</td>
                         <td class="p-3 text-left font-black text-gold text-sm">${fmt(c.netPayable)} ج.م</td>
                     </tr>
                 `;
@@ -169,6 +170,7 @@
             document.getElementById('edit-barber-late-rate').value = bb?.lateHourRate ?? 25;
             document.getElementById('edit-barber-shift-end').value = bb?.shiftEnd || '22:00';
             document.getElementById('edit-barber-grace').value = bb?.graceMinutes ?? 15;
+            document.getElementById('edit-barber-earlygrace').value = bb?.earlyGraceMinutes ?? 30;
             document.getElementById('edit-barber-works').checked = !bb || bb.works !== false; toggleOwnerWorks();
             document.getElementById('edit-barber-rentmode').value = bb?.rentMode || 'pct'; document.getElementById('edit-barber-rentpct').value = bb?.rentPct ?? 50; document.getElementById('edit-barber-rentdaily').value = bb?.rentDaily || 0;
             toggleBarberPayFields();
@@ -195,7 +197,7 @@
             const duplicateStaff = appState.barbers.find(b => b.id !== id && b.phone1 === phone1);
             if (duplicateStaff) { showToast(`رقم التليفون مسجل مسبقاً للموظف: ${duplicateStaff.name}`, 'error'); return; }
 
-            const payload = { rentMode: document.getElementById('edit-barber-rentmode').value, rentPct: Math.min(100, Math.max(0, Number(document.getElementById('edit-barber-rentpct').value) || 0)), rentDaily: Math.max(0, Number(document.getElementById('edit-barber-rentdaily').value) || 0), att: document.getElementById('edit-barber-att').checked, works: role === 'owner' ? document.getElementById('edit-barber-works').checked : undefined, name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0) };
+            const payload = { rentMode: document.getElementById('edit-barber-rentmode').value, rentPct: Math.min(100, Math.max(0, Number(document.getElementById('edit-barber-rentpct').value) || 0)), rentDaily: Math.max(0, Number(document.getElementById('edit-barber-rentdaily').value) || 0), att: document.getElementById('edit-barber-att').checked, works: role === 'owner' ? document.getElementById('edit-barber-works').checked : undefined, name, nameAr, nameEn, phone1, phone2, role, payType, baseSalary, commissionPct, skinPct, shiftStart, lateHourRate, shiftEnd: document.getElementById('edit-barber-shift-end').value || '22:00', graceMinutes: Math.max(0, Number(document.getElementById('edit-barber-grace').value) || 0), earlyGraceMinutes: Math.max(0, Number(document.getElementById('edit-barber-earlygrace').value) || 0) };
             if (id) { Object.assign(appState.barbers.find(x => x.id === id), payload); appState.invoices.forEach(i => { if (i.barberId === id) i.barberName = name; }); (appState.advances || []).forEach(a => { if (a.staffId === id) a.staffName = name; }); logAudit(`تعديل بيانات الموظف: ${name}`); }
             else { appState.barbers.push({ id: 'b-' + Date.now(), ...payload }); logAudit(`إضافة موظف جديد: ${name}`); }
             saveState(); closeModal('barber-modal'); renderAll(); showToast('تم حفظ بيانات الموظف');
