@@ -39,7 +39,9 @@
             const e = (appState.finExpenses || []).filter(x => x.src === 'drawer' && x.shiftId === shiftId).map(x => ({ kind: 'مصروف', label: x.item, note: x.note || '', amount: Number(x.amount) }));
             const a = (appState.finAdv || []).filter(x => x.src === 'drawer' && x.shiftId === shiftId).map(x => ({ kind: x.type, label: x.staffName, note: x.note || '', amount: Number(x.amount) }));
             const r = bkPayList().filter(x => x.p.kind === 'رد' && x.p.src === 'drawer' && x.p.shiftId === shiftId).map(x => ({ kind: 'رد عربون', label: x.b.clientName, note: x.p.note || '', amount: Number(x.p.amount) }));
-            return e.concat(a, r);
+            // سحب عمولة نقدًا من الدرج (منفصل عن السلف في المرتب، لكنه خروج نقدي فعلي لا بد أن يظهر في حساب الدرج)
+            const w = (appState.commWithdrawals || []).filter(x => x.src === 'drawer' && x.shiftId === shiftId).map(x => ({ kind: 'سحب عمولة', label: x.staffName, note: x.note || '', amount: Number(x.amount) }));
+            return e.concat(a, r, w);
         }
         function shiftStats(s) {
             const openBal = Number(s.openBal || 0);
@@ -64,6 +66,8 @@
             (appState.vaultAdj || []).forEach(a => m.push({ at: a.at, label: (a.amount >= 0 ? 'إيداع: ' : 'سحب: ') + (a.note || ''), amount: Number(a.amount) }));
             (appState.finExpenses || []).filter(x => x.src !== 'drawer' && x.src !== 'none' && x.src !== 'home').forEach(x => m.push({ at: x.at || x.date, label: 'مصروف: ' + x.item, amount: -Number(x.amount) }));
             (appState.finAdv || []).filter(x => x.src !== 'drawer' && x.src !== 'home').forEach(x => m.push({ at: x.at || x.date, label: `${x.type} - ${x.staffName}`, amount: -Number(x.amount) }));
+            // سحب عمولة نقدًا من الخزنة (منفصل عن السلف في المرتب، لكنه خروج نقدي فعلي لا بد أن يظهر في رصيد الخزنة)
+            (appState.commWithdrawals || []).filter(x => x.src !== 'drawer').forEach(x => m.push({ at: x.at || x.date, label: `سحب عمولة - ${x.staffName}`, amount: -Number(x.amount) }));
             return m.sort((a, b) => String(b.at).localeCompare(String(a.at)));
         }
         const vaultBalance = () => vaultMoves().reduce((t, m) => t + m.amount, 0);
@@ -71,7 +75,7 @@
         function dwCheckDrawer(src, amount, go) {
             if (src !== 'drawer') return go();
             const s = ensureShift(), st = shiftStats(s);
-            if (amount > st.expected) askConfirm(`الدرج فيه ${dwMoney(st.expected)} بس، والمبلغ ${dwMoney(amount)}. تكمل برضه؟`, go, 'كمّل'); else go();
+            if (amount > st.expected) askConfirm(`يوجد في الدرج ${dwMoney(st.expected)} فقط، والمبلغ المطلوب ${dwMoney(amount)}. هل تريد المتابعة رغم ذلك؟`, go, 'متابعة'); else go();
         }
         // ---------- إنهاء الشيفت (من شاشة فاتورة جديدة أو من الخزنة) ----------
         function closeShiftDlg() {
@@ -202,7 +206,8 @@
             const income = appState.invoices.filter(i => !i.deleted && inR(i.date)).reduce((t, i) => t + Number(i.total || 0), 0) + bkInc.income + (typeof accRevIn === 'function' ? accRevIn(inR) : 0);
             const exps = (appState.finExpenses || []).filter(e => inR(e.date) && !e.draw).reduce((t, e) => t + Number(e.amount), 0);
             const advs = (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
-            const out = exps + advs, net = income - out;
+            const commW = (appState.commWithdrawals || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
+            const out = exps + advs + commW, net = income - out;
             const sh = shiftsArr().filter(x => inR(x.openedAt ? dwBiz(x.openedAt) : '')).sort((a, b) => b.no - a.no);
             const pb = (k, l) => `<button onclick="plSet('${k}')" class="set-pill ${plPeriod === k ? 'on' : ''}">${l}</button>`;
             const kp = (l, v, c) => `<div class="bg-darkbg border border-bordergold rounded-xl p-3 text-center"><div class="text-gray-400">${l}</div><div class="font-black text-base ${c}">${dwMoney(v)}</div></div>`;
@@ -210,8 +215,8 @@
               <p class="text-gray-500">من ${from} إلى ${to}</p>
               <div class="grid grid-cols-3 gap-2">${kp('كسبت', income, 'text-emerald-400')}${kp('صرفت', out, 'text-red-400')}${kp('الباقي', net, net < 0 ? 'text-red-400' : 'text-gold')}</div>
               <div class="rounded-xl py-2.5 text-center font-black text-base ${net < 0 ? 'bg-red-950/50 text-red-300 border border-red-800' : (net > 0 ? 'bg-emerald-950/50 text-emerald-300 border border-emerald-800' : 'bg-darkbg text-gray-300 border border-bordergold')}">${net < 0 ? 'خسران ' + dwMoney(-net) : (net > 0 ? 'ربحان ' + dwMoney(net) : 'متعادل')}</div>
-              <div class="flex justify-between text-gray-300"><span>منها إيراد عربونات حجوزات ملغية</span><b>${dwMoney(bkInc.income)}</b></div><div class="flex justify-between text-gray-300"><span>عربونات حجوزات قادمة (مش محسوبة في كسبت)</span><b>${dwMoney(bkInc.held)}</b></div><div class="flex justify-between text-gray-300"><span>مصاريف الصالون</span><b>${dwMoney(exps)}</b></div><div class="flex justify-between text-gray-300"><span>سلف وخصومات العاملين</span><b>${dwMoney(advs)}</b></div>
+              <div class="flex justify-between text-gray-300"><span>منها إيراد عربونات حجوزات ملغية</span><b>${dwMoney(bkInc.income)}</b></div><div class="flex justify-between text-gray-300"><span>عربونات حجوزات قادمة (مش محسوبة في كسبت)</span><b>${dwMoney(bkInc.held)}</b></div><div class="flex justify-between text-gray-300"><span>مصاريف الصالون</span><b>${dwMoney(exps)}</b></div><div class="flex justify-between text-gray-300"><span>سلف وخصومات العاملين</span><b>${dwMoney(advs)}</b></div>${commW > 0 ? `<div class="flex justify-between text-gray-300"><span>سحب عمولة نقدًا (منفصل عن السلف)</span><b>${dwMoney(commW)}</b></div>` : ''}
               <p class="text-gray-500 leading-relaxed">الحساب ده كسبت (كل المبيعات) ناقص صرفت (المصاريف + السلف). مرتبات وعمولات العاملين نفسها مش داخلة فيه.</p>
-              <div class="flex justify-between border-t border-bordergold/40 pt-2"><span class="text-white font-bold">في الدرج دلوقتي</span><b class="text-gold">${dwMoney(curShift() ? shiftStats(curShift()).expected : 0)}</b></div>${canVault() ? `<div class="flex justify-between"><span class="text-white font-bold">في الخزنة</span><b class="text-gold">${dwMoney(vaultBalance())}</b></div>` : ''}
+              <div class="flex justify-between border-t border-bordergold/40 pt-2"><span class="text-white font-bold">في الدرج الآن</span><b class="text-gold">${dwMoney(curShift() ? shiftStats(curShift()).expected : 0)}</b></div>${canVault() ? `<div class="flex justify-between"><span class="text-white font-bold">في الخزنة</span><b class="text-gold">${dwMoney(vaultBalance())}</b></div>` : ''}
               <div class="pt-1"><b class="text-white">الشيفتات في الفترة دي</b>${sh.map(x => { const t = shiftStats(x); return `<div class="flex justify-between border-t border-bordergold/40 pt-1.5 text-gray-300"><span><b class="text-white">شيفت ${x.no}</b> ${esc(x.cashierName || '')} • ${dwDT(x.openedAt)}</span><span>${dwMoney(t.total)}${x.status === 'open' ? ' (شغال)' : ''}</span></div>`; }).join('') || '<p class="text-gray-500">لا توجد شيفتات في هذه الفترة.</p>'}</div>`;
         }

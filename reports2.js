@@ -167,7 +167,7 @@ const STAT_LABEL = { present: ['✅', 'حاضر', 'text-emerald-300'], absent: [
 const PAY_TYPE_LABEL = { commission: 'نسبة فقط', salary: 'راتب ثابت فقط', both: 'راتب ثابت + نسبة', none: 'بدون راتب أو عمولة', rent: 'إيجار كرسي' };
 function staffDayRow(x) {
     const s = STAT_LABEL[x.status] || ['○', x.status, 'text-gray-400'];
-    const label = x.status === 'absent' ? (x.noNotice ? 'غايب من غير إذن' : 'غايب بإذن') : s[1];
+    const label = x.status === 'absent' ? (x.noNotice ? 'غائب من غير إذن' : 'غائب بإذن') : s[1];
     const cls = x.status === 'absent' && x.noNotice ? 'text-red-400' : s[2];
     return `<tr class="border-b border-bordergold/30 last:border-0">
         <td class="p-1.5 text-right">${esc(x.date)}</td>
@@ -236,6 +236,7 @@ function renderStaffReportDetail(id) {
       ${c.careComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة العناية والبشرة:</span><span class="text-gold font-bold">${fmt(c.careComm)} ج.م</span></div>` : ''}
       ${c.prodComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة المنتجات (مبيعات ${fmt(c.prodSales)}):</span><span class="text-gold font-bold">${fmt(c.prodComm)} ج.م</span></div>` : ''}
       ${c.sellComm > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة بيع لغيره:</span><span class="text-gold font-bold">${fmt(c.sellComm)} ج.م</span></div>` : ''}
+      ${c.commWithdrawn > 0 ? `<div class="flex justify-between"><span class="text-gray-400">عمولة مسحوبة نقدًا مقدمًا (منفصلة عن السلف):</span><span class="text-sky-300 font-bold">- ${fmt(c.commWithdrawn)} ج.م</span></div>` : ''}
       ${b.payType === 'rent' ? `<div class="flex justify-between"><span class="text-gray-400">حصة الصالون (إيجار الكرسي، ${c.rentDays} يوم):</span><span class="text-red-300 font-bold">${money0(c.rentShare)}</span></div>` : ''}
       ${c.bonusTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">مكافآت:</span><span class="text-emerald-300 font-bold">+ ${fmt(c.bonusTotal)} ج.م</span></div>` : ''}
       ${c.penaltyTotal > 0 ? `<div class="flex justify-between"><span class="text-gray-400">جزاءات:</span><span class="text-red-300 font-bold">- ${fmt(c.penaltyTotal)} ج.م</span></div>` : ''}
@@ -317,7 +318,7 @@ function renderPayrollReport() {
       </div>
       <input type="text" id="rep-payroll-search" value="${esc(repSearchQ.payroll)}" oninput="repSearchQ.payroll=this.value; repRenderPayrollGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
       <div id="rep-payroll-grid"></div>
-      <p class="text-gray-500 text-[11px] leading-relaxed">الراتب الأساسي هنا قبل أي خصم. خصم الغياب وخصم التأخير معروضان كل واحد على حدة. الصافي المستحق = الراتب الأساسي − خصم الغياب − خصم التأخير + العمولة + المكافآت − الجزاءات − السلف المسحوبة هذا الشهر. لمزيد من التفاصيل عن موظف معيّن، افتح تقرير "الموظفين".</p>
+      <p class="text-gray-500 text-[11px] leading-relaxed">الراتب الأساسي هنا قبل أي خصم. خصم الغياب وخصم التأخير معروضان كل واحد على حدة. عمود العمولة يعرض إجمالي ما حقّقه الموظف؛ وإذا سحب جزءًا منها نقدًا مقدمًا (زر "سحب عمولة")، يظهر ذلك أسفل المبلغ ويُخصم من الصافي حتى لا يُحتسب مرتين. الصافي المستحق = الراتب الأساسي − خصم الغياب − خصم التأخير + العمولة المتبقية (بعد خصم ما سُحب نقدًا) + المكافآت − الجزاءات − السلف المسحوبة هذا الشهر. لمزيد من التفاصيل عن موظف معيّن، افتح تقرير "الموظفين".</p>
     </div>`;
     repRenderPayrollGrid();
 }
@@ -332,9 +333,9 @@ function repRenderPayrollGrid() {
         const payType = b.payType || 'commission', noBase = (payType === 'commission' || payType === 'rent' || payType === 'none');
         const lateDed = (c.lateDeduction || 0) + (c.earlyDeduction || 0) + (c.lateDedPosted || 0);
         const commPct = (payType === 'commission' || payType === 'both') ? (b.commissionPct || 0) : null;
-        return { id: b.id, name: b.name, role: roleLabel(b.role || 'barber'), payType, base: noBase ? 0 : c.baseSalary, comm: c.totalComm, commPct, bonus: c.bonusTotal, absenceDed: c.absenceDeduction || 0, lateDed, penalty: c.penaltyTotal, adv: c.advancesOnly, net: c.netPayable };
+        return { id: b.id, name: b.name, role: roleLabel(b.role || 'barber'), payType, base: noBase ? 0 : c.baseSalary, comm: c.totalComm, commWithdrawn: c.commWithdrawn || 0, commPct, bonus: c.bonusTotal, absenceDed: c.absenceDeduction || 0, lateDed, penalty: c.penaltyTotal, adv: c.advancesOnly, net: c.netPayable };
     });
-    const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, bonus: a.bonus + r.bonus, absenceDed: a.absenceDed + r.absenceDed, lateDed: a.lateDed + r.lateDed, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, bonus: 0, absenceDed: 0, lateDed: 0, penalty: 0, adv: 0, net: 0 });
+    const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, commWithdrawn: a.commWithdrawn + r.commWithdrawn, bonus: a.bonus + r.bonus, absenceDed: a.absenceDed + r.absenceDed, lateDed: a.lateDed + r.lateDed, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, commWithdrawn: 0, bonus: 0, absenceDed: 0, lateDed: 0, penalty: 0, adv: 0, net: 0 });
     grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
         <thead><tr class="text-gray-400 border-b border-bordergold">
           <th class="p-2 text-right">الموظف</th><th class="p-2">الوظيفة</th><th class="p-2">الراتب الأساسي</th><th class="p-2">العمولة</th><th class="p-2">المكافآت</th><th class="p-2">خصم الغياب</th><th class="p-2">خصم التأخير</th><th class="p-2">الجزاءات</th><th class="p-2">السلف</th><th class="p-2">الصافي المستحق</th>
@@ -344,7 +345,7 @@ function repRenderPayrollGrid() {
             <td class="p-2 text-right font-bold text-white">${esc(r.name)}</td>
             <td class="p-2 text-gray-400">${esc(r.role)}</td>
             <td class="p-2 text-gray-300">${r.payType === 'commission' || r.payType === 'rent' || r.payType === 'none' ? '—' : fmt(r.base)}</td>
-            <td class="p-2 text-gray-300">${r.comm > 0 ? fmt(r.comm) + (r.commPct ? `<div class="text-[10px] text-gray-500 font-normal">نسبة ${r.commPct}٪</div>` : '') : '—'}</td>
+            <td class="p-2 text-gray-300">${r.comm > 0 || r.commWithdrawn > 0 ? fmt(r.comm) + (r.commPct ? `<div class="text-[10px] text-gray-500 font-normal">نسبة ${r.commPct}٪</div>` : '') + (r.commWithdrawn > 0 ? `<div class="text-[10px] ${r.commWithdrawn > r.comm ? 'text-red-400' : 'text-sky-400'} font-normal">منها ${fmt(r.commWithdrawn)} مسحوبة نقدًا${r.commWithdrawn > r.comm ? ' (أكثر من العمولة الحالية)' : ''}</div>` : '') : '—'}</td>
             <td class="p-2 ${r.bonus ? 'text-emerald-300' : 'text-gray-500'}">${r.bonus ? fmt(r.bonus) : '—'}</td>
             <td class="p-2 ${r.absenceDed ? 'text-red-300' : 'text-gray-500'}">${r.absenceDed ? '- ' + fmt(r.absenceDed) : '—'}</td>
             <td class="p-2 ${r.lateDed ? 'text-red-300' : 'text-gray-500'}">${r.lateDed ? '- ' + fmt(r.lateDed) : '—'}</td>
@@ -354,7 +355,7 @@ function repRenderPayrollGrid() {
           </tr>`).join('')}
         </tbody>
         <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
-          <td class="p-2 text-right">الإجمالي</td><td class="p-2"></td><td class="p-2">${fmt(tot.base)}</td><td class="p-2">${fmt(tot.comm)}</td><td class="p-2">${fmt(tot.bonus)}</td><td class="p-2">${fmt(tot.absenceDed)}</td><td class="p-2">${fmt(tot.lateDed)}</td><td class="p-2">${fmt(tot.penalty)}</td><td class="p-2">${fmt(tot.adv)}</td><td class="p-2">${fmt(tot.net)}</td>
+          <td class="p-2 text-right">الإجمالي</td><td class="p-2"></td><td class="p-2">${fmt(tot.base)}</td><td class="p-2">${fmt(tot.comm)}${tot.commWithdrawn > 0 ? `<div class="text-[10px] text-sky-400 font-normal">منها ${fmt(tot.commWithdrawn)} مسحوبة نقدًا</div>` : ''}</td><td class="p-2">${fmt(tot.bonus)}</td><td class="p-2">${fmt(tot.absenceDed)}</td><td class="p-2">${fmt(tot.lateDed)}</td><td class="p-2">${fmt(tot.penalty)}</td><td class="p-2">${fmt(tot.adv)}</td><td class="p-2">${fmt(tot.net)}</td>
         </tr></tfoot>
       </table></div>` : (q ? '<div class="text-gray-400 text-xs text-center py-4">لا توجد نتائج لـ "' + esc(repSearchQ.payroll) + '".</div>' : '<p class="text-gray-400 text-xs text-center py-4">لا يوجد موظفون مسجّلون بعد.</p>');
 }
@@ -406,7 +407,7 @@ function renderProductReportDetail(id) {
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
       <h2 class="text-base font-black text-white">${esc(s.p.name)}</h2>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        ${tile('المتاح دلوقتي', s.remaining, s.remaining <= 0 ? 'text-red-400' : 'text-emerald-400')}
+        ${tile('المتاح الآن', s.remaining, s.remaining <= 0 ? 'text-red-400' : 'text-emerald-400')}
         ${tile('إجمالي اتشرى (كل الوقت)', s.purchased)}
         ${tile('إجمالي اتباع (كل الوقت)', s.qty)}
         ${tile('مبيعات (كل الوقت)', fmt(s.sales) + ' ج.م', 'text-gold')}

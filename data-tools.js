@@ -22,7 +22,7 @@
             advances: { t: 'مسح السُلف والخصومات', m: 'هيتم مسح السُلف والخصومات وحركات المصاريف المرتبطة بيها.', f: () => { appState.advances = []; appState.expenses = (appState.expenses || []).filter(e => !e.advId); } },
             expenses: { t: 'مسح المصاريف', m: 'هيتم مسح كل حركات المصاريف.', f: () => { appState.expenses = []; } },
             clients: { t: 'مسح قاعدة العملاء', m: 'هيتم مسح كل العملاء (الأسماء والأرقام). الفواتير القديمة مش هتتأثر.', f: () => { appState.clients = []; } },
-            staff: { t: 'حذف كل الموظفين', m: 'هيتم حذف كل الموظفين مع سجل حضورهم وسُلفهم. الفواتير القديمة هتفضل محفوظة بأسمائهم.', f: () => { appState.barbers = []; appState.advances = []; appState.attendanceRecords = {}; selectedBarberId = null; } },
+            staff: { t: 'حذف كل الموظفين', m: 'سيتم حذف كل الموظفين مع سجل حضورهم وسُلفهم وعمليات سحب العمولة الخاصة بهم. ستبقى الفواتير القديمة محفوظة بأسمائهم.', f: () => { appState.barbers = []; appState.advances = []; appState.attendanceRecords = {}; appState.commWithdrawals = []; selectedBarberId = null; } },
             audit: { t: 'مسح سجل المراجعة', m: 'هيتم مسح سجل المراجعة والأمان.', f: () => { appState.auditLogs = []; } }
         };
         function wipeData(kind) {
@@ -40,7 +40,7 @@
                 const keep = { catalog: appState.catalog, categories: appState.categories, products: appState.products, stockIn: appState.stockIn, prodCommPct: appState.prodCommPct, salonInfo: appState.salonInfo, salonMeta: appState.salonMeta, features: appState.features };
                 const fresh = JSON.parse(JSON.stringify(defaultState));
                 fresh.invoices = []; fresh.clients = []; fresh.advances = []; fresh.auditLogs = []; fresh.barbers = []; fresh.attendanceRecords = {};
-                fresh.expenses = []; fresh.finExpenses = []; fresh.finAdv = []; fresh.attendanceLog = {}; fresh.shifts = []; fresh.vaultAdj = []; fresh.vaultBase = 0; fresh.bookings = []; fresh.archive = []; fresh.lastInvId = 0;
+                fresh.expenses = []; fresh.finExpenses = []; fresh.finAdv = []; fresh.commWithdrawals = []; fresh.attendanceLog = {}; fresh.shifts = []; fresh.vaultAdj = []; fresh.vaultBase = 0; fresh.bookings = []; fresh.archive = []; fresh.lastInvId = 0;
                 fresh.users = appState.users.filter(isMgrUser); fresh.authVersion = 3; fresh._ts = Date.now();
                 fresh.catalog = keep.catalog || []; fresh.categories = keep.categories || []; if (keep.salonInfo) fresh.salonInfo = keep.salonInfo; if (keep.salonMeta) fresh.salonMeta = keep.salonMeta; if (keep.features) fresh.features = keep.features;
                 appState = fresh; migrateAuth();

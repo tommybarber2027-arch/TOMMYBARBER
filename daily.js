@@ -19,6 +19,7 @@ function renderDaySummary() {
     const topSvc = Object.entries(svc).sort((a, b) => b[1].q - a[1].q)[0], topBar = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
     const exp = (appState.finExpenses || []).filter(e => e.date === today && !e.draw).reduce((s, e) => s + Number(e.amount || 0), 0);
     const advs = (appState.finAdv || []).concat(appState.advances || []).filter(a => a.date === today), adv = advs.reduce((s, a) => s + Number(a.amount || 0), 0);
+    const cws = (appState.commWithdrawals || []).filter(a => a.date === today), cw = cws.reduce((s, a) => s + Number(a.amount || 0), 0);
     const adj = (appState.payAdj || []).filter(a => a.date === today), bonus = adj.filter(a => a.kind === 'bonus').reduce((s, a) => s + Number(a.amount), 0), pen = adj.filter(a => a.kind === 'penalty').reduce((s, a) => s + Number(a.amount), 0);
     const log = (appState.attendanceLog || {})[today] || {}, staff = (appState.barbers || []).filter(b => !b.hidden && b.att !== false);
     let present = 0, absent = 0, late = 0, early = 0; const names = { absent: [], late: [], early: [] };
@@ -31,7 +32,7 @@ function renderDaySummary() {
     const tile = (t, val, c, sub) => `<div class="ds-t"><div class="ds-l">${t}</div><div class="ds-v ${c || 'text-white'}">${val}</div><div class="ds-s">${sub || '&nbsp;'}</div></div>`;
     const G = (title, arr) => `<div class="ds-h">${title}</div><div class="ds-g">${arr.join('')}</div>`;
     const cash = (k, l) => { const x = bal(k); return tile(l, x === null ? '—' : fmt(x) + ' ج.م', 'text-gold'); };
-    const net = sales - exp - adv, money = ['drawer', 'vault', 'home'].reduce((t, k) => t + (bal(k) || 0), 0), nm = x => x ? esc(x) : '—';
+    const net = sales - exp - adv - cw, money = ['drawer', 'vault', 'home'].reduce((t, k) => t + (bal(k) || 0), 0), nm = x => x ? esc(x) : '—';
     const perms0 = (currentUser && currentUser.permissions) || {};
     const canSeeStaff = !!perms0.barbers, canSeeCash = !!(perms0.finance || perms0.drawer), canSeeFinance = !!perms0.finance;
     box.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4"><div class="flex justify-between items-center"><h2 class="text-base font-black fx-shim">ملخص اليوم</h2><span class="text-gray-400 text-xs">${today}</span></div>
@@ -45,6 +46,6 @@ function renderDaySummary() {
       ${(canSeeStaff && typeof featOff === 'function' && featOff('attendance')) ? '' : (canSeeStaff ? G('الحضور', [tile('حاضر', present + ' من ' + staff.length, 'text-emerald-300'), tile('غايب', absent, absent ? 'text-red-300' : 'text-white', names.absent.map(esc).join('، ')), tile('متأخر', late, late ? 'text-amber-300' : 'text-white', names.late.map(esc).join('، ')), tile('انصرف بدري', early, early ? 'text-amber-300' : 'text-white', names.early.map(esc).join('، '))]) : '')}
       ${G('المحصّل فعلاً: ' + fmt(collected) + ' ج.م', PM_KEYS.map(k => tile(PAYLBL[k], fmt(pay[k] || 0) + ' ج.م')))}
       ${canSeeCash ? G('الفلوس دلوقتي', [cash('drawer', 'الدرج'), cash('vault', 'الخزنة'), cash('home', 'خزنة البيت'), tile('الإجمالي', fmt(money) + ' ج.م', 'text-gold')]) : ''}
-      ${canSeeFinance ? G('المصروفات والسلف', [tile('المصروفات', fmt(exp) + ' ج.م', 'text-red-300'), tile('سلف للموظفين', fmt(adv) + ' ج.م', 'text-red-300', advs.length + ' سلفة'), tile('مكافآت وجزاءات', fmt(bonus) + ' / ' + fmt(pen), '', 'مكافآت / جزاءات'), tile('صافي اليوم', fmt(net) + ' ج.م', net < 0 ? 'text-red-300' : 'text-emerald-300', 'مبيعات − مصروفات − سلف')]) : ''}
+      ${canSeeFinance ? G('المصروفات والسلف', [tile('المصروفات', fmt(exp) + ' ج.م', 'text-red-300'), tile('سلف للموظفين', fmt(adv) + ' ج.م', 'text-red-300', advs.length + ' سلفة')].concat(cw > 0 ? [tile('سحب عمولة نقدًا', fmt(cw) + ' ج.م', 'text-sky-300', cws.length + ' عملية (منفصلة عن السلف)')] : []).concat([tile('مكافآت وجزاءات', fmt(bonus) + ' / ' + fmt(pen), '', 'مكافآت / جزاءات'), tile('صافي اليوم', fmt(net) + ' ج.م', net < 0 ? 'text-red-300' : 'text-emerald-300', 'مبيعات − مصروفات − سلف' + (cw > 0 ? ' − سحب عمولة' : ''))])) : ''}
       <p class="text-gray-500 text-[11px] leading-relaxed mt-3">المبيعات = قيمة الفواتير. المحصّل = اللي دخل فعلاً (العربون يوم ما اتدفع والمتبقي يوم الزيارة)، فلا يُحتسب أي مبلغ مرتين.</p></div>`;
 }

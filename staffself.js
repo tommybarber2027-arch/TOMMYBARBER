@@ -44,7 +44,7 @@ function spPublish(force) {
                 pay: {
                     month: curM, payType: b.payType || 'commission', commPct: (b.payType === 'commission' || b.payType === 'both') ? (b.commissionPct || 0) : null,
                     todayComm: Math.round(cToday.totalComm || 0), todayWorkedMin: Math.round(todayWorkedMin),
-                    baseSalary: Math.round(cMonth.baseSalary || 0), totalComm: Math.round(cMonth.totalComm || 0), bonusTotal: Math.round(cMonth.bonusTotal || 0), penaltyTotal: Math.round(cMonth.penaltyTotal || 0),
+                    baseSalary: Math.round(cMonth.baseSalary || 0), totalComm: Math.round(cMonth.totalComm || 0), commWithdrawn: Math.round(cMonth.commWithdrawn || 0), bonusTotal: Math.round(cMonth.bonusTotal || 0), penaltyTotal: Math.round(cMonth.penaltyTotal || 0),
                     presentDays: cMonth.presentDays || 0, absentWithNotice: cMonth.absentWithNotice || 0, absentNoNotice: cMonth.absentNoNotice || 0, absentDays: cMonth.absentDays || 0,
                     lateDays: cMonth.lateDays || 0, chargeMinutes: Math.round(cMonth.chargeMinutes || 0), earlyMin: Math.round(cMonth.earlyMin || 0),
                     absenceDeduction: Math.round(cMonth.absenceDeduction || 0), lateDeduction: Math.round(cMonth.lateDeduction || 0), earlyDeduction: Math.round(cMonth.earlyDeduction || 0), lateDedPosted: Math.round(cMonth.lateDedPosted || 0),

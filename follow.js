@@ -107,6 +107,7 @@
         try {
             const expensesToday = (appState.finExpenses || []).filter(x => x && x.date === ds).reduce((t, x) => t + (Number(x.amount) || 0), 0);
             const advancesToday = (appState.finAdv || []).filter(x => x && x.date === ds).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+            const commWithdrawalsToday = (appState.commWithdrawals || []).filter(x => x && x.date === ds).reduce((t, x) => t + (Number(x.amount) || 0), 0);
             let drawerCash = 0;
             try {
                 if (typeof curShift === 'function' && typeof shiftStats === 'function') {
@@ -117,7 +118,7 @@
             } catch (e) { }
             let vaultCash = 0;
             try { if (typeof vaultBalance === 'function') vaultCash = vaultBalance() || 0; } catch (e) { }
-            return { expensesToday: expensesToday, advancesToday: advancesToday, drawerCash: drawerCash, vaultCash: vaultCash };
+            return { expensesToday: expensesToday, advancesToday: advancesToday, commWithdrawalsToday: commWithdrawalsToday, drawerCash: drawerCash, vaultCash: vaultCash };
         } catch (e) { return {}; }
     }
     function buildServicesSummary() {
@@ -256,7 +257,7 @@
             + '</tr>';
     }
     function flReportBody(rep, denied) {
-        if (denied) return '<p class="text-amber-300 text-xs">🔒 صاحب الصالون ده قفل المتابعة، مش هتقدر تشوف تقريره تاني.</p>';
+        if (denied) return '<p class="text-amber-300 text-xs">🔒 أغلق صاحب هذا الصالون المتابعة، ولن تتمكن من رؤية تقريره بعد الآن.</p>';
         if (!rep) return '<p class="text-gray-500 text-xs">لم يصل أي تقرير من هذا الصالون بعد (يجب أن يُفتح البرنامج لديه مرة واحدة على الأقل اليوم).</p>';
         const ds = (typeof getTodayISO === 'function') ? getTodayISO() : '';
         const old = !!ds && rep.date !== ds;
@@ -264,10 +265,10 @@
         const services = Array.isArray(rep.services) ? rep.services : null;
         const products = Array.isArray(rep.products) ? rep.products : null;
         const fin = (rep.finance && typeof rep.finance === 'object') ? rep.finance : null;
-        let html = (old ? '<p class="text-amber-300 text-[11px] mb-2">⚠️ آخر تقرير وصل بتاريخ ' + flEsc(rep.date || '') + ' (مش النهاردة)</p>' : '')
-            + '<div class="grid grid-cols-3 gap-2">' + flCard('الإيراد', flFmt(rep.revenue) + ' ج') + flCard('عدد الفواتير', flFmt(rep.invoiceCount)) + flCard('حاضر/غايب/إجازة', flFmt(rep.present) + '/' + flFmt(rep.absent) + '/' + flFmt(rep.leave)) + '</div>';
+        let html = (old ? '<p class="text-amber-300 text-[11px] mb-2">⚠️ آخر تقرير وصل بتاريخ ' + flEsc(rep.date || '') + ' (ليس اليوم)</p>' : '')
+            + '<div class="grid grid-cols-3 gap-2">' + flCard('الإيراد', flFmt(rep.revenue) + ' ج') + flCard('عدد الفواتير', flFmt(rep.invoiceCount)) + flCard('حاضر/غائب/إجازة', flFmt(rep.present) + '/' + flFmt(rep.absent) + '/' + flFmt(rep.leave)) + '</div>';
         if (fin) {
-            html += '<div class="grid grid-cols-2 gap-2 mt-2">' + flCard('فلوس الدرج دلوقتي', flFmt(fin.drawerCash) + ' ج') + flCard('فلوس الخزنة', flFmt(fin.vaultCash) + ' ج') + flCard('مصروفات اليوم', flFmt(fin.expensesToday) + ' ج') + flCard('سلف/مسحوبات اليوم', flFmt(fin.advancesToday) + ' ج') + '</div>';
+            html += '<div class="grid grid-cols-2 gap-2 mt-2">' + flCard('فلوس الدرج الآن', flFmt(fin.drawerCash) + ' ج') + flCard('فلوس الخزنة', flFmt(fin.vaultCash) + ' ج') + flCard('مصروفات اليوم', flFmt(fin.expensesToday) + ' ج') + flCard('سلف ومرتبات اليوم', flFmt(fin.advancesToday) + ' ج') + (Number(fin.commWithdrawalsToday) > 0 ? flCard('سحب عمولة اليوم', flFmt(fin.commWithdrawalsToday) + ' ج') : '') + '</div>';
         }
         if (staff && staff.length) {
             html += '<div class="mt-3"><h3 class="text-[12px] text-gold font-black mb-1.5">👥 حضور وانصراف الموظفين (' + staff.length + ')</h3>'

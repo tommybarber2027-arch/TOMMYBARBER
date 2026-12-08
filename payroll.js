@@ -119,11 +119,16 @@
 
             const adj = (appState.payAdj || []).filter(a => a.staffId === staff.id && (a.date || '').startsWith(payrollMonth));
             const bonusTotal = adj.filter(a => a.kind === 'bonus').reduce((t, a) => t + Number(a.amount || 0), 0), penaltyTotal = adj.filter(a => a.kind === 'penalty').reduce((t, a) => t + Number(a.amount || 0), 0);
-            const netPayable = Math.max(0, Number((netBaseSalary + totalComm + bonusTotal - penaltyTotal - advancesTotal).toFixed(2)));
+            // عمولة سُحبت نقدًا مقدّمًا (زر "سحب عمولة" - مفهوم منفصل تمامًا عن السلف): تُخصم من رصيد عمولته فورًا حتى لا تُحتسب له مرة أخرى في نهاية الشهر.
+            // المبلغ المسحوب يُحتسب كاملاً دائمًا (بلا تقييد بالعمولة الحالية)، لأن النقد خرج فعلاً؛ لو تغيّرت الفواتير بعد السحب (حذف أو تعديل) يظهر الفرق في الصافي المستحق بدل أن يُشطب من الخصم.
+            const commWithdrawn = Number((appState.commWithdrawals || []).filter(a => a.staffId === staff.id && (a.date || '').startsWith(payrollMonth)).reduce((s, a) => s + Number(a.amount || 0), 0).toFixed(2));
+            // "المتاح للسحب" يُعرض فقط ولا يُستخدم في حساب الصافي، فهو مقيّد بعدم النزول تحت الصفر
+            const commRemaining = Math.max(0, Number((totalComm - commWithdrawn).toFixed(2)));
+            const netPayable = Math.max(0, Number((netBaseSalary + (totalComm - commWithdrawn) + bonusTotal - penaltyTotal - advancesTotal).toFixed(2)));
 
             return {
                 invCount: staffInvs.length, regularSales, careSales, totalSales, prodSales, prodComm: Number(prodComm.toFixed(2)),
-                sellComm: Number(sellComm.toFixed(2)), rentShare: Math.round(rentShare), rentDays, rentOwed: Math.round(rentOwed), regularComm: Number(regularComm.toFixed(2)), careComm: Number(careComm.toFixed(2)), totalComm,
+                sellComm: Number(sellComm.toFixed(2)), rentShare: Math.round(rentShare), rentDays, rentOwed: Math.round(rentOwed), regularComm: Number(regularComm.toFixed(2)), careComm: Number(careComm.toFixed(2)), totalComm, commWithdrawn, commRemaining,
                 baseSalary, presentDays: att.present, absentDays, absentNoNotice, absentWithNotice, lateMinutes: att.lateMinutes,
                 chargeMinutes: att.chargeMinutes, workMinutes: att.workMinutes, lateDays: att.lateDays, lateHours,
                 absenceDeduction, absenceDedWithNotice, absenceDedNoNotice, lateDeduction, earlyDeduction, earlyMin, bonusTotal, penaltyTotal, totalTimeDeduction, netBaseSalary, advancesTotal, lateDedPosted, advancesOnly, netPayable,

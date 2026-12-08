@@ -192,6 +192,7 @@ function renderPortal(data) {
       <div class="lbl" style="margin-bottom:10px">راتبك وعمولتك هذا الشهر</div>
       ${hasBase ? row('الراتب الأساسي', money(pay.baseSalary)) : ''}
       ${hasComm ? row('العمولة' + (pay.commPct ? ' (نسبة ' + pay.commPct + '٪)' : ''), money(pay.totalComm)) : ''}
+      ${Number(pay.commWithdrawn) > 0 ? row('منها مسحوب نقدًا مقدمًا' + (pay.commWithdrawn > pay.totalComm ? ' (أكثر من العمولة الحالية)' : ''), '- ' + money(pay.commWithdrawn)) : ''}
       ${!hasBase && !hasComm ? row('نوع الأجر', PAY_TYPE_TXT[pay.payType] || '—') : ''}
       ${Number(pay.bonusTotal) > 0 ? row('المكافآت', money(pay.bonusTotal)) : ''}
     </div>

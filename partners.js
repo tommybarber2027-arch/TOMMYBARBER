@@ -100,7 +100,7 @@
             const inR = x => x && String(x).slice(0, 10) >= from && String(x).slice(0, 10) <= to;
             const bk = (typeof bkIncomeIn === 'function') ? bkIncomeIn(inR) : { income: 0 };
             const income = appState.invoices.filter(i => !i.deleted && inR(i.date)).reduce((t, i) => t + Number(i.total || 0), 0) + (bk.income || 0) + (typeof accRevIn === 'function' ? accRevIn(inR) : 0);
-            const out = (appState.finExpenses || []).filter(e => inR(e.date) && !e.draw).reduce((t, e) => t + Number(e.amount), 0) + (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
+            const out = (appState.finExpenses || []).filter(e => inR(e.date) && !e.draw).reduce((t, e) => t + Number(e.amount), 0) + (appState.finAdv || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0) + (appState.commWithdrawals || []).filter(a => inR(a.date)).reduce((t, a) => t + Number(a.amount), 0);
             return { income: ptR(income), out: ptR(out), net: ptR(income - out) };
         }
         function ptDistRows(v) {
