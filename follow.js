@@ -234,7 +234,7 @@
     function flFmt(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
     function flCard(label, val) { return '<div class="bg-darkbg border border-bordergold rounded-xl p-3 text-center"><div class="text-[11px] text-gray-400">' + label + '</div><div class="text-lg font-black text-gold mt-1">' + val + '</div></div>'; }
     const FL_ST_LABEL = { present: 'حاضر', absent: 'غايب', leave: 'إجازة', none: 'لسه ما سجّلش' };
-    const FL_ST_ICON = { present: '✅', absent: '❌', leave: '🏖️', none: '⬜' };
+    const FL_ST_ICON = { present: '✅', absent: '❌', leave: '🏖️', none: '○' };
     const FL_ST_TXTCLASS = { present: 'text-emerald-300', absent: 'text-red-300', leave: 'text-sky-300', none: 'text-gray-500' };
     const FL_PAY_LABEL = { salary: 'راتب ثابت', commission: 'عمولة', rent: 'إيجار كرسي', none: 'بدون' };
     function flPayLine(s) {
@@ -249,7 +249,7 @@
         const outT = s.checkOut ? flEsc(s.checkOut) : '—';
         return '<tr class="border-b border-bordergold/30 last:border-0">'
             + '<td class="py-1.5 pr-2"><span class="font-bold text-white text-[11px]">' + flEsc(s.name) + '</span>' + (s.role ? ('<div class="text-[10px] text-gray-500">' + flEsc(s.role) + '</div>') : '') + '</td>'
-            + '<td class="py-1.5 text-center whitespace-nowrap"><span class="' + (FL_ST_TXTCLASS[st] || FL_ST_TXTCLASS.none) + ' font-black text-[11px]">' + (FL_ST_ICON[st] || '⬜') + ' ' + (FL_ST_LABEL[st] || st) + '</span></td>'
+            + '<td class="py-1.5 text-center whitespace-nowrap"><span class="' + (FL_ST_TXTCLASS[st] || FL_ST_TXTCLASS.none) + ' font-black text-[11px]">' + (FL_ST_ICON[st] || '○') + ' ' + (FL_ST_LABEL[st] || st) + '</span></td>'
             + '<td class="py-1.5 text-center text-[11px] text-gray-300" dir="ltr">' + inT + '</td>'
             + '<td class="py-1.5 text-center text-[11px] text-gray-300" dir="ltr">' + outT + '</td>'
             + '<td class="py-1.5 text-center text-[10px] text-gray-400">' + flEsc(flPayLine(s)) + '</td>'
