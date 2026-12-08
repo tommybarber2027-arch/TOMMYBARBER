@@ -94,30 +94,35 @@
             document.getElementById('rep-kpi-avg').textContent = fmt(avg);
             document.getElementById('rep-kpi-disc').textContent = fmt(totalDisc);
 
-            const barberRows = appState.barbers.filter(isPerf).map(b => {
-                const calc = calculateStaffPayroll(b, invs);
-                return { name: b.name, count: calc.invCount, sales: calc.totalSales, comm: calc.totalComm, pct: b.commissionPct, payType: b.payType };
-            }).sort((a, b) => b.sales - a.sales);
-            let salonSales = 0, salonCnt = 0;
-            invs.forEach(inv => { let had = false; (inv.items || []).forEach(it => { const sl = it.kind === 'product' && it.sellerId !== undefined ? it.sellerId : inv.barberId; if (!sl) { salonSales += it.price * it.qty * invFactor(inv); had = true; } }); if (had) salonCnt++; });
-            if (salonSales > 0) barberRows.push({ name: 'الصالون', count: salonCnt, sales: salonSales, comm: 0, sub: 'بدون عمولة' });
-            const maxBarberSales = Math.max(1, ...barberRows.map(r => r.sales));
+            const canSeeBarberRows = !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
+            if (!canSeeBarberRows) {
+                const el = document.getElementById('rep-by-barber'); if (el) el.innerHTML = '<p class="text-gray-500 text-xs text-center py-3">مش مصرح لك بتفاصيل مبيعات وعمولات الموظفين.</p>';
+            } else {
+                const barberRows = appState.barbers.filter(isPerf).map(b => {
+                    const calc = calculateStaffPayroll(b, invs);
+                    return { name: b.name, count: calc.invCount, sales: calc.totalSales, comm: calc.totalComm, pct: b.commissionPct, payType: b.payType };
+                }).sort((a, b) => b.sales - a.sales);
+                let salonSales = 0, salonCnt = 0;
+                invs.forEach(inv => { let had = false; (inv.items || []).forEach(it => { const sl = it.kind === 'product' && it.sellerId !== undefined ? it.sellerId : inv.barberId; if (!sl) { salonSales += it.price * it.qty * invFactor(inv); had = true; } }); if (had) salonCnt++; });
+                if (salonSales > 0) barberRows.push({ name: 'الصالون', count: salonCnt, sales: salonSales, comm: 0, sub: 'بدون عمولة' });
+                const maxBarberSales = Math.max(1, ...barberRows.map(r => r.sales));
 
-            document.getElementById('rep-by-barber').innerHTML = barberRows.map(r => {
-                const barW = Math.round((r.sales / maxBarberSales) * 100);
-                const subLabel = r.sub || (r.payType === 'salary' ? 'راتب ثابت' : r.payType === 'rent' ? 'إيجار كرسي' : `(${r.pct || 0}%)`);
-                return `
-                    <div class="py-2.5 grid grid-cols-12 items-center gap-1">
-                        <span class="col-span-3 font-bold text-white truncate">${r.name}</span>
-                        <span class="col-span-2 text-center text-gray-300">${r.count}</span>
-                        <span class="col-span-3 text-center font-black text-gold">${fmt(r.sales)}</span>
-                        <div class="col-span-4 flex items-center justify-end gap-2">
-                            <div class="text-left leading-tight"><span class="font-bold text-white block">${fmt(r.comm)}</span><span class="text-[10px] text-gray-400">${subLabel}</span></div>
-                            <div class="w-10 h-2 bg-darkbg rounded-full overflow-hidden shrink-0"><div class="h-full bg-gold rounded-full" style="width:${barW}%"></div></div>
+                document.getElementById('rep-by-barber').innerHTML = barberRows.map(r => {
+                    const barW = Math.round((r.sales / maxBarberSales) * 100);
+                    const subLabel = r.sub || (r.payType === 'salary' ? 'راتب ثابت' : r.payType === 'rent' ? 'إيجار كرسي' : `(${r.pct || 0}%)`);
+                    return `
+                        <div class="py-2.5 grid grid-cols-12 items-center gap-1">
+                            <span class="col-span-3 font-bold text-white truncate">${r.name}</span>
+                            <span class="col-span-2 text-center text-gray-300">${r.count}</span>
+                            <span class="col-span-3 text-center font-black text-gold">${fmt(r.sales)}</span>
+                            <div class="col-span-4 flex items-center justify-end gap-2">
+                                <div class="text-left leading-tight"><span class="font-bold text-white block">${fmt(r.comm)}</span><span class="text-[10px] text-gray-400">${subLabel}</span></div>
+                                <div class="w-10 h-2 bg-darkbg rounded-full overflow-hidden shrink-0"><div class="h-full bg-gold rounded-full" style="width:${barW}%"></div></div>
+                            </div>
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    `;
+                }).join('');
+            }
 
             const catMap = {};
             invs.forEach(inv => inv.items.forEach(it => {

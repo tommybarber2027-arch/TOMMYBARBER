@@ -1,7 +1,9 @@
 // ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
 // ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
 let repTab = 'day';
-let repSearchQ = { staff: '', products: '', services: '', payroll: '' };
+let repSearchQ = { staff: '', products: '', services: '', payroll: '', attendance: '' };
+// توحيد الحروف المتشابهة عشان البحث يلاقي "احمد" لما حد يكتب "أحمد" وبالعكس
+function repNorm(s) { return String(s || '').replace(/[ً-ْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase(); }
 const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners', 'attendance', 'payroll', 'followed'];
 function repPerm(tab) {
     if (tab === 'staff') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
@@ -98,9 +100,9 @@ function renderStaffReportList() {
 }
 function repRenderStaffGrid() {
     const grid = document.getElementById('rep-staff-grid'); if (!grid) return;
-    const q = (repSearchQ.staff || '').trim().toLowerCase();
+    const q = repNorm((repSearchQ.staff || '').trim());
     const list = (appState.barbers || []).slice()
-        .filter(b => !q || String(b.name || '').toLowerCase().includes(q))
+        .filter(b => !q || repNorm(b.name).includes(q))
         .sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
     grid.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(b =>
         `<button onclick="renderStaffReportDetail('${b.id}')" class="text-right bg-panelbg border border-bordergold rounded-2xl p-4 hover:border-gold transition ${b.hidden ? 'opacity-50' : ''}">
@@ -208,16 +210,28 @@ function renderAttendanceReport() {
     if (!repPerm('attendance')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">القسم ده متقفل أو مش مصرح لك بيه.</div>'; return; }
     const m = payrollMonth;
     const allList = (appState.barbers || []).filter(b => !b.hidden);
-    const list = allList.filter(b => b.att !== false), skipped = allList.filter(b => b.att === false);
-    const rows = list.map(b => { const invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m)); const c = calculateStaffPayroll(b, invs); return { id: b.id, name: b.name, presentDays: c.presentDays, absentDays: c.absentDays, workMinutes: c.workMinutes, lateMinutes: c.lateMinutes, chargeMinutes: c.chargeMinutes, lateDays: c.lateDays }; });
-    const tot = rows.reduce((a, r) => ({ present: a.present + r.presentDays, absent: a.absent + r.absentDays, work: a.work + r.workMinutes, late: a.late + r.lateMinutes, charge: a.charge + r.chargeMinutes }), { present: 0, absent: 0, work: 0, late: 0, charge: 0 });
+    const skipped = allList.filter(b => b.att === false);
     v.innerHTML = `
     <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between flex-wrap gap-2">
         <h3 class="text-sm font-black text-gold">📋 الحضور والانصراف — ${esc(m)}</h3>
-        <input type="month" class="pm-input bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-xs text-white" value="${esc(m)}" onchange="setPayrollMonth(this.value)">
+        <input type="month" class="pm-input bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-xs text-white" value="${esc(m)}" onchange="setPayrollMonth(this.value); renderAttendanceReport();">
       </div>
-      ${rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
+      <input type="text" id="rep-attendance-search" value="${esc(repSearchQ.attendance)}" oninput="repSearchQ.attendance=this.value; repRenderAttendanceGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
+      <div id="rep-attendance-grid"></div>
+      ${skipped.length ? `<p class="text-gray-500 text-[11px] leading-relaxed">مش متابَع حضورهم (متابعة الحضور متقفلة لهم من إعداداتهم): ${skipped.map(b => esc(b.name)).join('، ')}.</p>` : ''}
+      <p class="text-gray-500 text-[11px] leading-relaxed">التقرير ده بيجمع حضور وغياب وتأخير كل الموظفين في شهر واحد. لتفاصيل أكتر عن موظف معيّن (مرتبه، سلفه، تاريخه الكامل) ادخل تقرير "الموظفين".</p>
+    </div>`;
+    repRenderAttendanceGrid();
+}
+function repRenderAttendanceGrid() {
+    const grid = document.getElementById('rep-attendance-grid'); if (!grid) return;
+    const m = payrollMonth, q = repNorm((repSearchQ.attendance || '').trim());
+    const list = (appState.barbers || []).filter(b => !b.hidden && b.att !== false && (!q || repNorm(b.name).includes(q)));
+    const invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
+    const rows = list.map(b => { const c = calculateStaffPayroll(b, invs); return { id: b.id, name: b.name, presentDays: c.presentDays, absentDays: c.absentDays, workMinutes: c.workMinutes, lateMinutes: c.lateMinutes, chargeMinutes: c.chargeMinutes, lateDays: c.lateDays }; });
+    const tot = rows.reduce((a, r) => ({ present: a.present + r.presentDays, absent: a.absent + r.absentDays, work: a.work + r.workMinutes, late: a.late + r.lateMinutes, charge: a.charge + r.chargeMinutes }), { present: 0, absent: 0, work: 0, late: 0, charge: 0 });
+    grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
         <thead><tr class="text-gray-400 border-b border-bordergold">
           <th class="p-2 text-right">الموظف</th><th class="p-2">أيام حضور</th><th class="p-2">أيام غياب</th><th class="p-2">ساعات شغل</th><th class="p-2">تأخير</th>
         </tr></thead>
@@ -233,10 +247,7 @@ function renderAttendanceReport() {
         <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
           <td class="p-2 text-right">الإجمالي</td><td class="p-2">${tot.present}</td><td class="p-2">${tot.absent}</td><td class="p-2">${fmtDur(tot.work)}</td><td class="p-2">${fmtDur(tot.late)}</td>
         </tr></tfoot>
-      </table></div>` : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين متابعين الحضور بتاعهم.</p>'}
-      ${skipped.length ? `<p class="text-gray-500 text-[11px] leading-relaxed">مش متابَع حضورهم (متابعة الحضور متقفلة لهم من إعداداتهم): ${skipped.map(b => esc(b.name)).join('، ')}.</p>` : ''}
-      <p class="text-gray-500 text-[11px] leading-relaxed">التقرير ده بيجمع حضور وغياب وتأخير كل الموظفين في شهر واحد. لتفاصيل أكتر عن موظف معيّن (مرتبه، سلفه، تاريخه الكامل) ادخل تقرير "الموظفين".</p>
-    </div>`;
+      </table></div>` : (q ? '<p class="text-gray-400 text-xs text-center py-4">مفيش نتيجة لـ "' + esc(repSearchQ.attendance) + '".</p>' : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين متابعين الحضور بتاعهم.</p>');
 }
 
 // ---------- المرتبات (ملخص شهري لكل الموظفين، مبني على calculateStaffPayroll زي كل مكان تاني في البرنامج) ----------
@@ -252,21 +263,21 @@ function renderPayrollReport() {
       </div>
       <input type="text" id="rep-payroll-search" value="${esc(repSearchQ.payroll)}" oninput="repSearchQ.payroll=this.value; repRenderPayrollGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
       <div id="rep-payroll-grid"></div>
-      <p class="text-gray-500 text-[11px] leading-relaxed">صافي المستحق = الراتب الأساسي + العمولة + المكافآت − الجزاءات − السلف المسحوبة الشهر ده. لتفاصيل أكتر عن موظف معيّن ادخل تقرير "الموظفين".</p>
+      <p class="text-gray-500 text-[11px] leading-relaxed">الراتب هنا بعد خصم الغياب/التأخير. صافي المستحق = الراتب بعد الخصومات + العمولة + المكافآت − الجزاءات − السلف المسحوبة الشهر ده. لتفاصيل أكتر عن موظف معيّن ادخل تقرير "الموظفين".</p>
     </div>`;
     repRenderPayrollGrid();
 }
 function repRenderPayrollGrid() {
     const grid = document.getElementById('rep-payroll-grid'); if (!grid) return;
-    const q = (repSearchQ.payroll || '').trim().toLowerCase();
+    const q = repNorm((repSearchQ.payroll || '').trim());
     const m = payrollMonth, invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
-    const list = (appState.barbers || []).filter(b => !b.hidden && (!q || String(b.name || '').toLowerCase().includes(q)))
+    const list = (appState.barbers || []).filter(b => !q || repNorm(b.name).includes(q))
         .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     const rows = list.map(b => { const c = calculateStaffPayroll(b, invs); return { name: b.name, base: c.netBaseSalary, comm: c.totalComm, bonus: c.bonusTotal, penalty: c.penaltyTotal, adv: c.advancesTotal, net: c.netPayable }; });
     const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, bonus: a.bonus + r.bonus, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, bonus: 0, penalty: 0, adv: 0, net: 0 });
     grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
         <thead><tr class="text-gray-400 border-b border-bordergold">
-          <th class="p-2 text-right">الموظف</th><th class="p-2">الراتب الأساسي</th><th class="p-2">العمولة</th><th class="p-2">مكافآت</th><th class="p-2">جزاءات</th><th class="p-2">سلف الشهر</th><th class="p-2">صافي المستحق</th>
+          <th class="p-2 text-right">الموظف</th><th class="p-2">الراتب (بعد الخصومات)</th><th class="p-2">العمولة</th><th class="p-2">مكافآت</th><th class="p-2">جزاءات</th><th class="p-2">سلف الشهر</th><th class="p-2">صافي المستحق</th>
         </tr></thead>
         <tbody>
           ${rows.map(r => `<tr class="border-b border-bordergold/30">
@@ -311,9 +322,9 @@ function renderProductReportList() {
 }
 function repRenderProductsGrid() {
     const grid = document.getElementById('rep-products-grid'); if (!grid) return;
-    const q = (repSearchQ.products || '').trim().toLowerCase();
+    const q = repNorm((repSearchQ.products || '').trim());
     const list = (appState.products || []).slice()
-        .filter(p => !q || String(p.name || '').toLowerCase().includes(q))
+        .filter(p => !q || repNorm(p.name).includes(q))
         .sort((a, b) => (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
     grid.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + (list.map(p => {
         const st = stockOf(p.id);
@@ -376,12 +387,12 @@ function renderServiceReportList() {
 }
 function repRenderServicesGrid() {
     const grid = document.getElementById('rep-services-grid'); if (!grid) return;
-    const q = (repSearchQ.services || '').trim().toLowerCase();
+    const q = repNorm((repSearchQ.services || '').trim());
     const cats = (appState.categories || []).filter(c => c.id !== PROD_CAT);
     const bySvc = {};
     (appState.catalog || []).forEach(s => {
         if (s.category === PROD_CAT) return;
-        if (q && !String(s.name || '').toLowerCase().includes(q)) return;
+        if (q && !repNorm(s.name).includes(q)) return;
         (bySvc[s.category] = bySvc[s.category] || []).push(s);
     });
     const html = cats.filter(c => (bySvc[c.id] || []).length).map(c => `
