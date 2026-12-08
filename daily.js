@@ -32,6 +32,8 @@ function renderDaySummary() {
     const G = (title, arr) => `<div class="ds-h">${title}</div><div class="ds-g">${arr.join('')}</div>`;
     const cash = (k, l) => { const x = bal(k); return tile(l, x === null ? '—' : fmt(x) + ' ج.م', 'text-gold'); };
     const net = sales - exp - adv, money = ['drawer', 'vault', 'home'].reduce((t, k) => t + (bal(k) || 0), 0), nm = x => x ? esc(x) : '—';
+    const perms0 = (currentUser && currentUser.permissions) || {};
+    const canSeeStaff = !!perms0.barbers, canSeeFinance = !!(perms0.finance || perms0.drawer);
     box.innerHTML = `<div class="bg-panelbg border border-bordergold rounded-2xl p-4"><div class="flex justify-between items-center"><h2 class="text-base font-black fx-shim">ملخص اليوم</h2><span class="text-gray-400 text-xs">${today}</span></div>
       ${G('شغل النهارده', [
         tile('إجمالي المبيعات', fmt(sales) + ' ج.م', 'text-gold'),
@@ -40,9 +42,9 @@ function renderDaySummary() {
         tile('أكتر خدمة اتعملت', topSvc ? nm(topSvc[0]) : '—', '', topSvc ? topSvc[1].q + ' مرة' : ''),
         tile('أكتر منتج اتباع', topProd ? nm(topProd[0]) : '—', '', topProd ? 'اتباع ' + topProd[1].q + ' • ' + fmt(topProd[1].t) + ' ج.م' : 'مفيش مبيعات منتجات'),
         tile('الكاشير الأعلى', topCsh ? nm(topCsh[0]) : '—', '', topCsh ? topCsh[1] + ' فاتورة' : '')])}
-      ${(typeof featOff === 'function' && featOff('attendance')) ? '' : G('الحضور', [tile('حاضر', present + ' من ' + staff.length, 'text-emerald-300'), tile('غايب', absent, absent ? 'text-red-300' : 'text-white', names.absent.map(esc).join('، ')), tile('متأخر', late, late ? 'text-amber-300' : 'text-white', names.late.map(esc).join('، ')), tile('انصرف بدري', early, early ? 'text-amber-300' : 'text-white', names.early.map(esc).join('، '))])}
+      ${(canSeeStaff && typeof featOff === 'function' && featOff('attendance')) ? '' : (canSeeStaff ? G('الحضور', [tile('حاضر', present + ' من ' + staff.length, 'text-emerald-300'), tile('غايب', absent, absent ? 'text-red-300' : 'text-white', names.absent.map(esc).join('، ')), tile('متأخر', late, late ? 'text-amber-300' : 'text-white', names.late.map(esc).join('، ')), tile('انصرف بدري', early, early ? 'text-amber-300' : 'text-white', names.early.map(esc).join('، '))]) : '')}
       ${G('المحصّل فعلاً: ' + fmt(collected) + ' ج.م', PM_KEYS.map(k => tile(PAYLBL[k], fmt(pay[k] || 0) + ' ج.م')))}
-      ${G('الفلوس دلوقتي', [cash('drawer', 'الدرج'), cash('vault', 'الخزنة'), cash('home', 'خزنة البيت'), tile('الإجمالي', fmt(money) + ' ج.م', 'text-gold')])}
-      ${G('المصروفات والسلف', [tile('المصروفات', fmt(exp) + ' ج.م', 'text-red-300'), tile('سلف للموظفين', fmt(adv) + ' ج.م', 'text-red-300', advs.length + ' سلفة'), tile('مكافآت وجزاءات', fmt(bonus) + ' / ' + fmt(pen), '', 'مكافآت / جزاءات'), tile('صافي اليوم', fmt(net) + ' ج.م', net < 0 ? 'text-red-300' : 'text-emerald-300', 'مبيعات − مصروفات − سلف')])}
+      ${canSeeFinance ? G('الفلوس دلوقتي', [cash('drawer', 'الدرج'), cash('vault', 'الخزنة'), cash('home', 'خزنة البيت'), tile('الإجمالي', fmt(money) + ' ج.م', 'text-gold')]) : ''}
+      ${canSeeFinance ? G('المصروفات والسلف', [tile('المصروفات', fmt(exp) + ' ج.م', 'text-red-300'), tile('سلف للموظفين', fmt(adv) + ' ج.م', 'text-red-300', advs.length + ' سلفة'), tile('مكافآت وجزاءات', fmt(bonus) + ' / ' + fmt(pen), '', 'مكافآت / جزاءات'), tile('صافي اليوم', fmt(net) + ' ج.م', net < 0 ? 'text-red-300' : 'text-emerald-300', 'مبيعات − مصروفات − سلف')]) : ''}
       <p class="text-gray-500 text-[11px] leading-relaxed mt-3">المبيعات = قيمة الفواتير. المحصّل = اللي دخل فعلاً (العربون يوم ما اتدفع والمتبقي يوم الزيارة)، فمفيش حاجة بتتحسب مرتين.</p></div>`;
 }

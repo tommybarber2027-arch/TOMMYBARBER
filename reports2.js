@@ -1,13 +1,14 @@
 // ===== تقارير تفصيلية: الموظفين / المنتجات / الخدمات =====
 // ملف منفصل تمامًا عن reports.js/daily.js/products.js. كل حاجة هنا للقراءة بس (مفيش saveState ولا تعديل بيانات).
 let repTab = 'day';
-let repSearchQ = { staff: '', products: '', services: '' };
-const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners', 'attendance', 'followed'];
+let repSearchQ = { staff: '', products: '', services: '', payroll: '' };
+const REP_TABS = ['day', 'overview', 'staff', 'products', 'services', 'partners', 'attendance', 'payroll', 'followed'];
 function repPerm(tab) {
     if (tab === 'staff') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
     if (tab === 'products') return !(typeof featOff === 'function' && featOff('products'));
     if (tab === 'partners') return !(typeof featOff === 'function' && featOff('partners')) && typeof ptSuper === 'function' && (ptSuper() || !!ptMine());
     if (tab === 'attendance') return !(typeof featOff === 'function' && featOff('attendance')) && !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
+    if (tab === 'payroll') return !!(currentUser && currentUser.permissions && currentUser.permissions.barbers);
     if (tab === 'followed') return !!(currentUser && currentUser.permissions && currentUser.permissions.settings);
     return true;
 }
@@ -35,6 +36,7 @@ function repRenderActiveTab() {
         else if (repTab === 'services') renderServiceReportList();
         else if (repTab === 'partners') renderPartnersReport();
         else if (repTab === 'attendance') renderAttendanceReport();
+        else if (repTab === 'payroll') renderPayrollReport();
         else if (repTab === 'followed' && typeof renderFollowedReport === 'function') renderFollowedReport();
     } catch (e) { console.error(e); }
 }
@@ -235,6 +237,52 @@ function renderAttendanceReport() {
       ${skipped.length ? `<p class="text-gray-500 text-[11px] leading-relaxed">مش متابَع حضورهم (متابعة الحضور متقفلة لهم من إعداداتهم): ${skipped.map(b => esc(b.name)).join('، ')}.</p>` : ''}
       <p class="text-gray-500 text-[11px] leading-relaxed">التقرير ده بيجمع حضور وغياب وتأخير كل الموظفين في شهر واحد. لتفاصيل أكتر عن موظف معيّن (مرتبه، سلفه، تاريخه الكامل) ادخل تقرير "الموظفين".</p>
     </div>`;
+}
+
+// ---------- المرتبات (ملخص شهري لكل الموظفين، مبني على calculateStaffPayroll زي كل مكان تاني في البرنامج) ----------
+function renderPayrollReport() {
+    const v = document.getElementById('rep-tab-payroll'); if (!v) return;
+    if (!repPerm('payroll')) { v.innerHTML = '<div class="bg-panelbg border border-bordergold rounded-2xl p-4 text-center text-gray-400 text-xs">القسم ده متقفل أو مش مصرح لك بيه.</div>'; return; }
+    const m = payrollMonth;
+    v.innerHTML = `
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h3 class="text-sm font-black text-gold">💰 المرتبات — ${esc(m)}</h3>
+        <input type="month" class="pm-input bg-darkbg border border-bordergold rounded-lg px-2 py-1 text-xs text-white" value="${esc(m)}" onchange="setPayrollMonth(this.value); renderPayrollReport();">
+      </div>
+      <input type="text" id="rep-payroll-search" value="${esc(repSearchQ.payroll)}" oninput="repSearchQ.payroll=this.value; repRenderPayrollGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
+      <div id="rep-payroll-grid"></div>
+      <p class="text-gray-500 text-[11px] leading-relaxed">صافي المستحق = الراتب الأساسي + العمولة + المكافآت − الجزاءات − السلف المسحوبة الشهر ده. لتفاصيل أكتر عن موظف معيّن ادخل تقرير "الموظفين".</p>
+    </div>`;
+    repRenderPayrollGrid();
+}
+function repRenderPayrollGrid() {
+    const grid = document.getElementById('rep-payroll-grid'); if (!grid) return;
+    const q = (repSearchQ.payroll || '').trim().toLowerCase();
+    const m = payrollMonth, invs = (appState.invoices || []).filter(i => !i.deleted && (i.date || '').startsWith(m));
+    const list = (appState.barbers || []).filter(b => !b.hidden && (!q || String(b.name || '').toLowerCase().includes(q)))
+        .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const rows = list.map(b => { const c = calculateStaffPayroll(b, invs); return { name: b.name, base: c.netBaseSalary, comm: c.totalComm, bonus: c.bonusTotal, penalty: c.penaltyTotal, adv: c.advancesTotal, net: c.netPayable }; });
+    const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, bonus: a.bonus + r.bonus, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, bonus: 0, penalty: 0, adv: 0, net: 0 });
+    grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
+        <thead><tr class="text-gray-400 border-b border-bordergold">
+          <th class="p-2 text-right">الموظف</th><th class="p-2">الراتب الأساسي</th><th class="p-2">العمولة</th><th class="p-2">مكافآت</th><th class="p-2">جزاءات</th><th class="p-2">سلف الشهر</th><th class="p-2">صافي المستحق</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr class="border-b border-bordergold/30">
+            <td class="p-2 text-right font-bold text-white">${esc(r.name)}</td>
+            <td class="p-2 text-gray-300">${fmt(r.base)}</td>
+            <td class="p-2 text-gray-300">${fmt(r.comm)}</td>
+            <td class="p-2 ${r.bonus ? 'text-emerald-300' : 'text-gray-500'}">${fmt(r.bonus)}</td>
+            <td class="p-2 ${r.penalty ? 'text-red-300' : 'text-gray-500'}">${fmt(r.penalty)}</td>
+            <td class="p-2 ${r.adv ? 'text-amber-300' : 'text-gray-500'}">${fmt(r.adv)}</td>
+            <td class="p-2 font-black text-gold">${fmt(r.net)}</td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
+          <td class="p-2 text-right">الإجمالي</td><td class="p-2">${fmt(tot.base)}</td><td class="p-2">${fmt(tot.comm)}</td><td class="p-2">${fmt(tot.bonus)}</td><td class="p-2">${fmt(tot.penalty)}</td><td class="p-2">${fmt(tot.adv)}</td><td class="p-2">${fmt(tot.net)}</td>
+        </tr></tfoot>
+      </table></div>` : (q ? '<div class="text-gray-400 text-xs text-center py-4">مفيش نتيجة لـ "' + esc(repSearchQ.payroll) + '".</div>' : '<p class="text-gray-400 text-xs text-center py-4">لسه مفيش موظفين.</p>');
 }
 
 // ---------- المنتجات ----------

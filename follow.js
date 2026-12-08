@@ -95,7 +95,8 @@
                 let roleLbl = b.role || '';
                 try { if (typeof roleLabel === 'function') roleLbl = roleLabel(b.role) || roleLbl; } catch (e) { }
                 return {
-                    name: b.name || '', role: roleLbl, status: (rec && rec.status) || 'none', checkIn: (rec && rec.checkIn) || null, checkOut: (rec && rec.checkOut) || null
+                    name: b.name || '', role: roleLbl, status: (rec && rec.status) || 'none', checkIn: (rec && rec.checkIn) || null, checkOut: (rec && rec.checkOut) || null,
+                    payType: b.payType || '', baseSalary: Number(b.baseSalary) || 0, commissionPct: Number(b.commissionPct) || 0, skinPct: Number(b.skinPct) || 0
                 };
             });
         } catch (e) { return []; }
@@ -230,11 +231,18 @@
     // ملحوظة: فيه esc() تانية في ui.js بتعمل حاجة مختلفة خالص (regex-escape مش HTML-escape)،
     // فعشان ما نتصادمش معاها بنعمل نسخة خاصة بينا هنا.
     function flEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-    function flFmt(n) { return (Number(n) || 0).toLocaleString('ar-EG'); }
+    function flFmt(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
     function flCard(label, val) { return '<div class="bg-darkbg border border-bordergold rounded-xl p-3 text-center"><div class="text-[11px] text-gray-400">' + label + '</div><div class="text-lg font-black text-gold mt-1">' + val + '</div></div>'; }
     const FL_ST_LABEL = { present: 'حاضر', absent: 'غايب', leave: 'إجازة', none: 'لسه ما سجّلش' };
     const FL_ST_ICON = { present: '✅', absent: '❌', leave: '🏖️', none: '⬜' };
     const FL_ST_TXTCLASS = { present: 'text-emerald-300', absent: 'text-red-300', leave: 'text-sky-300', none: 'text-gray-500' };
+    const FL_PAY_LABEL = { salary: 'راتب ثابت', commission: 'عمولة', rent: 'إيجار كرسي', none: 'بدون' };
+    function flPayLine(s) {
+        const parts = [];
+        if (s.payType === 'salary' || s.payType === 'commission') { if (s.baseSalary) parts.push('راتب ' + flFmt(s.baseSalary)); if (s.commissionPct) parts.push('عمولة ' + s.commissionPct + '%'); }
+        if (s.skinPct) parts.push('بشرة ' + s.skinPct + '%');
+        return parts.length ? parts.join(' · ') : (FL_PAY_LABEL[s.payType] || '—');
+    }
     function flStaffRow(s) {
         const st = s.status || 'none';
         const inT = s.checkIn ? flEsc(s.checkIn) : '—';
@@ -244,6 +252,7 @@
             + '<td class="py-1.5 text-center whitespace-nowrap"><span class="' + (FL_ST_TXTCLASS[st] || FL_ST_TXTCLASS.none) + ' font-black text-[11px]">' + (FL_ST_ICON[st] || '⬜') + ' ' + (FL_ST_LABEL[st] || st) + '</span></td>'
             + '<td class="py-1.5 text-center text-[11px] text-gray-300" dir="ltr">' + inT + '</td>'
             + '<td class="py-1.5 text-center text-[11px] text-gray-300" dir="ltr">' + outT + '</td>'
+            + '<td class="py-1.5 text-center text-[10px] text-gray-400">' + flEsc(flPayLine(s)) + '</td>'
             + '</tr>';
     }
     function flReportBody(rep, denied) {
@@ -263,7 +272,7 @@
         if (staff && staff.length) {
             html += '<div class="mt-3"><h3 class="text-[12px] text-gold font-black mb-1.5">👥 حضور وانصراف الموظفين (' + staff.length + ')</h3>'
                 + '<div class="overflow-x-auto"><table class="w-full text-right"><thead><tr class="text-[10px] text-gray-500 border-b border-bordergold/40">'
-                + '<th class="py-1 pr-2 font-bold">الاسم</th><th class="py-1 text-center font-bold">الحالة</th><th class="py-1 text-center font-bold">الدخول</th><th class="py-1 text-center font-bold">الانصراف</th>'
+                + '<th class="py-1 pr-2 font-bold">الاسم</th><th class="py-1 text-center font-bold">الحالة</th><th class="py-1 text-center font-bold">الدخول</th><th class="py-1 text-center font-bold">الانصراف</th><th class="py-1 text-center font-bold">الراتب/العمولة</th>'
                 + '</tr></thead><tbody>' + staff.map(flStaffRow).join('') + '</tbody></table></div></div>';
         }
         if (services && services.length) {
