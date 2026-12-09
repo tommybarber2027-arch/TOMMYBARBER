@@ -195,7 +195,7 @@ function bpQrSave() { const c = qrCanvas(bpLink(), 1000); if (!c) return; const 
 function bpQrPrint() {
     const c = qrCanvas(bpLink(), 1000); if (!c) return; const nm = (typeof appState !== 'undefined' && appState.settings && (appState.settings.salonName || appState.settings.name)) || 'صالوني';
     const w = window.open('', '_blank'); if (!w) { showToast('اسمح بالنوافذ المنبثقة عشان الطباعة'); return; }
-    w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>باركود الحجز</title><style>body{font-family:Tahoma,Arial;text-align:center;padding:40px}h1{font-size:34px;margin:0}h2{font-size:22px;font-weight:normal}img{width:380px;height:380px;margin:20px 0}p{direction:ltr;font-size:14px;color:#555}</style></head><body><h1>${esc(nm)}</h1><h2>احجز ميعادك أونلاين - امسح الباركود</h2><img src="${c.toDataURL('image/png')}"><p>${esc(bpLink())}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close();
+    w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>باركود الحجز</title><style>body{font-family:Tahoma,Arial;text-align:center;padding:40px}h1{font-size:34px;margin:0}h2{font-size:22px;font-weight:normal}img{width:380px;height:380px;margin:20px 0}p{direction:ltr;font-size:14px;color:#555}</style></head><body><h1>${esc(nm)}</h1><h2>احجز ميعادك أونلاين - امسح الباركود</h2><img src="${c.toDataURL('image/png')}"><p>${esc(bpLink())}</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`); w.document.close();
 }
 
 (function () {

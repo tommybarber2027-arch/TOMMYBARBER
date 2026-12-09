@@ -219,7 +219,7 @@
         const PAYLBL = { cash: 'كاش', instapay: 'إنستا باي', vodafone: 'فودافون كاش', card: 'فيزا', visa: 'إنستا باي', wallet: 'فودافون كاش' };
         const APP_BUILD = 175, CLOUD_NODE = 'tommy_barber_v8', OLD_NODE = 'tommy_barber_exact_clone_v7';
         // DISPLAY_VER = رقم النسخة اللي بيتعرض للمستخدم (برا في شاشة الدخول وجوه في الهيدر). مصدر واحد بس عشان الاتنين يفضلوا متطابقين دايماً
-        const DISPLAY_VER = '12.71';
+        const DISPLAY_VER = '12.72';
         let pushDenied = false, migTried = false, cloudNode = CLOUD_NODE;
         // هوية الصالون: الاسم بيتحوّل لإيميل داخلي ثابت (العميل مايشوفوش). إيميل عادي بيفضل شغال زي ما هو (صالون فادي)
         const SALON_DOMAIN = 'salon.example.com';

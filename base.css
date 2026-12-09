@@ -11,9 +11,9 @@
             body > *:not(#receipt-modal) { display: none !important; }
             #receipt-modal { position: static !important; inset: auto !important; display: block !important; background: none !important; padding: 0 !important; backdrop-filter: none !important; }
             #receipt-modal.hidden { display: none !important; }
-            #receipt-modal > div { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: auto !important; border-radius: 0 !important; animation: none !important; }
+            #receipt-modal > div { display: block !important; border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: auto !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; animation: none !important; }
             #receipt-modal > div > *:not(#printable-receipt) { display: none !important; }
-            #printable-receipt { width: var(--rw, 72mm) !important; margin: 0 auto !important; padding: 2mm !important; background: #fff !important; color: #000 !important; border-radius: 0 !important; box-shadow: none !important; font-family: 'Cairo', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-inside: avoid; break-inside: avoid; }
+            #printable-receipt { width: var(--rw, 72mm) !important; margin: 0 auto !important; padding: 2mm !important; background: #fff !important; color: #000 !important; border-radius: 0 !important; box-shadow: none !important; max-height: none !important; overflow: visible !important; flex: none !important; font-family: 'Cairo', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-inside: avoid; break-inside: avoid; }
             #printable-receipt * { color: #000 !important; }
         }
         .ic { width: 1em; height: 1em; display: inline-block; vertical-align: -.125em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

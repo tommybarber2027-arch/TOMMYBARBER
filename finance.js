@@ -37,11 +37,14 @@
             const srcOpts = isCurMonth ? `<option value="drawer">من الدرج</option><option value="vault">من الخزنة</option>` : `<option value="vault">من الخزنة</option>`;
             askBox('سحب عمولة ' + esc(b.name), `<p class="text-gray-300 text-xs">العمولة المتاحة للسحب هذا الشهر: <b class="text-gold">${fmt(avail)} ج</b>. سيُدفع المبلغ له نقدًا الآن، ويُخصم فورًا من رصيد عمولته (وهذا ليس سلفة).</p><input id="cw-amt" type="number" min="1" max="${avail}" value="${avail}" placeholder="المبلغ المسحوب" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><input id="cw-note" placeholder="ملاحظة (اختياري)" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white"><select id="cw-src" class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2 text-white">${srcOpts}</select>`, d => {
                 const amt = Number(d.querySelector('#cw-amt').value), note = d.querySelector('#cw-note').value.trim(), src = d.querySelector('#cw-src').value;
-                if (!(amt > 0) || amt > avail) { showToast('المبلغ يجب أن يكون من 1 إلى ' + avail, 'error'); return false; }
+                if (!(amt > 0) || amt > avail) { showToast(`المتاح للسحب ${avail} ج.م فقط. لو عايز تدّيه مبلغ زيادة عن كده، سجّله كسلفة منفصلة من قسم السلف`, 'error'); return false; }
                 const date = isCurMonth ? getTodayISO() : finMonth + '-28';
                 dwCheckDrawer(src, amt, () => {
                     (appState.commWithdrawals = appState.commWithdrawals || []).unshift({ id: finId(), date, staffId, staffName: b.name, amount: amt, note, src, shiftId: src === 'drawer' ? ensureShift().id : '', at: new Date().toISOString() });
-                    logAudit(`سحب عمولة ${amt} ج.م نقدًا لـ ${b.name} (من ${src === 'drawer' ? 'الدرج' : 'الخزنة'})`); saveState(); finRefresh(); renderDrawer(); showToast('تم تسجيل سحب العمولة');
+                    logAudit(`سحب عمولة ${amt} ج.م نقدًا لـ ${b.name} (من ${src === 'drawer' ? 'الدرج' : 'الخزنة'})`); saveState(); finRefresh(); renderDrawer();
+                    // لو تقرير المرتبات (الذي يحتوي على تقرير سحب العمولة المستقل) مفتوح في شاشة أخرى في نفس اللحظة، نحدّثه فورًا
+                    try { if (typeof repRenderPayrollGrid === 'function') repRenderPayrollGrid(); if (typeof repRenderCommWGrid === 'function') repRenderCommWGrid(); } catch (e) { console.error(e); }
+                    showToast('تم تسجيل سحب العمولة');
                 });
             }, 'سحب');
         }
@@ -106,6 +109,7 @@
             askConfirm('هل تريد حذف عملية سحب العمولة هذه؟', () => {
                 appState.commWithdrawals = (appState.commWithdrawals || []).filter(x => x.id !== id);
                 logAudit(`حذف سحب عمولة ${fmt(w.amount)} ج.م لـ ${w.staffName}`); saveState(); finRefresh(); renderDrawer();
+                try { if (typeof repRenderPayrollGrid === 'function') repRenderPayrollGrid(); if (typeof repRenderCommWGrid === 'function') repRenderCommWGrid(); } catch (e) { console.error(e); }
             }, 'احذف');
         }
         function finRefresh() {

@@ -319,8 +319,53 @@ function renderPayrollReport() {
       <input type="text" id="rep-payroll-search" value="${esc(repSearchQ.payroll)}" oninput="repSearchQ.payroll=this.value; repRenderPayrollGrid();" placeholder="🔍 ابحث باسم الموظف..." class="w-full bg-darkbg border border-bordergold rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-gold" />
       <div id="rep-payroll-grid"></div>
       <p class="text-gray-500 text-[11px] leading-relaxed">الراتب الأساسي هنا قبل أي خصم. خصم الغياب وخصم التأخير معروضان كل واحد على حدة. عمود العمولة يعرض إجمالي ما حقّقه الموظف؛ وإذا سحب جزءًا منها نقدًا مقدمًا (زر "سحب عمولة")، يظهر ذلك أسفل المبلغ ويُخصم من الصافي حتى لا يُحتسب مرتين. الصافي المستحق = الراتب الأساسي − خصم الغياب − خصم التأخير + العمولة المتبقية (بعد خصم ما سُحب نقدًا) + المكافآت − الجزاءات − السلف المسحوبة هذا الشهر. لمزيد من التفاصيل عن موظف معيّن، افتح تقرير "الموظفين".</p>
+    </div>
+    <div class="bg-panelbg border border-bordergold rounded-2xl p-4 space-y-3 mt-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h3 class="text-sm font-black text-gold">💵 كل عمليات سحب العمولة — ${esc(m)}</h3>
+        <button onclick="printCommWithdrawalsReport()" class="px-3 py-1.5 rounded-xl border border-gold/40 bg-golddark text-gold hover:bg-gold hover:text-black text-xs font-bold transition"><i class="fa-solid fa-print ml-1"></i> طباعة</button>
+      </div>
+      <div id="rep-commw-grid"></div>
+      <p class="text-gray-500 text-[11px] leading-relaxed">تقرير مستقل يجمع كل عمليات سحب العمولة نقدًا لكل الموظفين في شهر واحد (منفصل عن السلف تمامًا)، مع تاريخ كل عملية ومصدرها (الدرج أو الخزنة).</p>
     </div>`;
     repRenderPayrollGrid();
+    repRenderCommWGrid();
+}
+// تقرير مستقل يجمع كل عمليات سحب العمولة لكل الموظفين في شهر واحد (طلب صاحب الصالون: "تقارير كاملة، كل حاجة لوحدها")
+function repRenderCommWGrid() {
+    const grid = document.getElementById('rep-commw-grid'); if (!grid) return;
+    const m = payrollMonth;
+    const rows = (appState.commWithdrawals || []).filter(x => (x.date || '').startsWith(m)).sort((a, b) => (b.at || b.date).localeCompare(a.at || a.date));
+    const tot = rows.reduce((t, x) => t + Number(x.amount || 0), 0);
+    grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
+        <thead><tr class="text-gray-400 border-b border-bordergold">
+          <th class="p-2 text-right">التاريخ</th><th class="p-2 text-right">الموظف</th><th class="p-2">المبلغ</th><th class="p-2">المصدر</th><th class="p-2 text-right">ملاحظة</th><th class="p-2"></th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr class="border-b border-bordergold/30">
+            <td class="p-2 text-right text-gray-300">${esc(r.date)}</td>
+            <td class="p-2 text-right font-bold text-white">${esc(r.staffName)}</td>
+            <td class="p-2 font-black text-sky-300">${fmt(r.amount)}</td>
+            <td class="p-2 text-gray-400">${r.src === 'drawer' ? 'الدرج' : 'الخزنة'}</td>
+            <td class="p-2 text-right text-gray-400">${esc(r.note || '-')}</td>
+            <td class="p-2">${currentUser?.permissions?.finEdit ? `<button onclick="finDelCommWithdraw('${r.id}')" class="text-red-400 hover:text-red-300"><i class="fa-solid fa-trash"></i></button>` : ''}</td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
+          <td class="p-2 text-right" colspan="2">الإجمالي</td><td class="p-2">${fmt(tot)}</td><td class="p-2" colspan="3"></td>
+        </tr></tfoot>
+      </table></div>` : '<p class="text-gray-400 text-xs text-center py-4">لا توجد عمليات سحب عمولة مسجَّلة في هذا الشهر.</p>';
+}
+function printCommWithdrawalsReport() {
+    const m = payrollMonth;
+    const rows = (appState.commWithdrawals || []).filter(x => (x.date || '').startsWith(m)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const tot = rows.reduce((t, x) => t + Number(x.amount || 0), 0);
+    const R = (a, b, c, d, cls = '') => `<tr class="${cls}"><td>${a}</td><td>${b}</td><td class="n">${c}</td><td>${d}</td></tr>`;
+    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تقرير سحب العمولة - ${esc(m)}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:24px;color:#111}h1{margin:0;font-size:22px;letter-spacing:2px}.m{color:#555;font-size:12px;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid #ccc;text-align:right}th{color:#555;font-weight:normal}.n{text-align:left;white-space:nowrap}.tot td{font-weight:bold;border-top:2px solid #111;font-size:15px}</style></head><body><h1>${esc((appState.salonInfo?.name || 'صالوني').toUpperCase())}</h1><div class="m">تقرير سحب العمولة نقدًا (منفصل عن السلف) - شهر ${esc(m)}</div>
+<table><thead><tr><th>التاريخ</th><th>الموظف</th><th>المبلغ</th><th>المصدر / ملاحظة</th></tr></thead><tbody>${rows.map(r => R(esc(r.date), esc(r.staffName), fmt(r.amount) + ' ج.م', esc(r.src === 'drawer' ? 'الدرج' : 'الخزنة') + (r.note ? ' - ' + esc(r.note) : ''))).join('') || R('لا توجد عمليات', '', '', '')}</tbody><tfoot>${R('الإجمالي', '', fmt(tot) + ' ج.م', '', 'tot')}</tfoot></table>
+<script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
+    const w = window.open('', '_blank'); if (!w) return showToast('اسمح بالنوافذ المنبثقة عشان تطبع التقرير', 'error');
+    w.document.write(window.i18nHtml ? window.i18nHtml(html) : html); w.document.close();
 }
 function repRenderPayrollGrid() {
     const grid = document.getElementById('rep-payroll-grid'); if (!grid) return;
@@ -338,7 +383,7 @@ function repRenderPayrollGrid() {
     const tot = rows.reduce((a, r) => ({ base: a.base + r.base, comm: a.comm + r.comm, commWithdrawn: a.commWithdrawn + r.commWithdrawn, bonus: a.bonus + r.bonus, absenceDed: a.absenceDed + r.absenceDed, lateDed: a.lateDed + r.lateDed, penalty: a.penalty + r.penalty, adv: a.adv + r.adv, net: a.net + r.net }), { base: 0, comm: 0, commWithdrawn: 0, bonus: 0, absenceDed: 0, lateDed: 0, penalty: 0, adv: 0, net: 0 });
     grid.innerHTML = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs text-center border-collapse">
         <thead><tr class="text-gray-400 border-b border-bordergold">
-          <th class="p-2 text-right">الموظف</th><th class="p-2">الوظيفة</th><th class="p-2">الراتب الأساسي</th><th class="p-2">العمولة</th><th class="p-2">المكافآت</th><th class="p-2">خصم الغياب</th><th class="p-2">خصم التأخير</th><th class="p-2">الجزاءات</th><th class="p-2">السلف</th><th class="p-2">الصافي المستحق</th>
+          <th class="p-2 text-right">الموظف</th><th class="p-2">الوظيفة</th><th class="p-2">الراتب الأساسي</th><th class="p-2">العمولة</th><th class="p-2">المكافآت</th><th class="p-2">خصم الغياب</th><th class="p-2">خصم التأخير</th><th class="p-2">الجزاءات</th><th class="p-2">السلف</th><th class="p-2">الصافي المستحق</th><th class="p-2">كشف حساب</th>
         </tr></thead>
         <tbody>
           ${rows.map(r => `<tr class="border-b border-bordergold/30">
@@ -352,10 +397,11 @@ function repRenderPayrollGrid() {
             <td class="p-2 ${r.penalty ? 'text-red-300' : 'text-gray-500'}">${r.penalty ? '- ' + fmt(r.penalty) : '—'}</td>
             <td class="p-2 ${r.adv ? 'text-amber-300' : 'text-gray-500'}">${r.adv ? '- ' + fmt(r.adv) : '—'}</td>
             <td class="p-2 font-black text-gold">${fmt(r.net)}</td>
+            <td class="p-2"><button onclick="printStatement('${r.id}')" class="px-2.5 py-1 rounded-lg border border-gold/40 bg-golddark text-gold hover:bg-gold hover:text-black text-[11px] font-bold transition whitespace-nowrap"><i class="fa-solid fa-print ml-1"></i>طباعة</button></td>
           </tr>`).join('')}
         </tbody>
         <tfoot><tr class="border-t-2 border-gold/40 font-black text-gold">
-          <td class="p-2 text-right">الإجمالي</td><td class="p-2"></td><td class="p-2">${fmt(tot.base)}</td><td class="p-2">${fmt(tot.comm)}${tot.commWithdrawn > 0 ? `<div class="text-[10px] text-sky-400 font-normal">منها ${fmt(tot.commWithdrawn)} مسحوبة نقدًا</div>` : ''}</td><td class="p-2">${fmt(tot.bonus)}</td><td class="p-2">${fmt(tot.absenceDed)}</td><td class="p-2">${fmt(tot.lateDed)}</td><td class="p-2">${fmt(tot.penalty)}</td><td class="p-2">${fmt(tot.adv)}</td><td class="p-2">${fmt(tot.net)}</td>
+          <td class="p-2 text-right">الإجمالي</td><td class="p-2"></td><td class="p-2">${fmt(tot.base)}</td><td class="p-2">${fmt(tot.comm)}${tot.commWithdrawn > 0 ? `<div class="text-[10px] text-sky-400 font-normal">منها ${fmt(tot.commWithdrawn)} مسحوبة نقدًا</div>` : ''}</td><td class="p-2">${fmt(tot.bonus)}</td><td class="p-2">${fmt(tot.absenceDed)}</td><td class="p-2">${fmt(tot.lateDed)}</td><td class="p-2">${fmt(tot.penalty)}</td><td class="p-2">${fmt(tot.adv)}</td><td class="p-2">${fmt(tot.net)}</td><td class="p-2"></td>
         </tr></tfoot>
       </table></div>` : (q ? '<div class="text-gray-400 text-xs text-center py-4">لا توجد نتائج لـ "' + esc(repSearchQ.payroll) + '".</div>' : '<p class="text-gray-400 text-xs text-center py-4">لا يوجد موظفون مسجّلون بعد.</p>');
 }

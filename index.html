@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="stylesheet" href="tailwind.css?v=111">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="base.css?v=111">
+    <link rel="stylesheet" href="base.css?v=112">
     <link rel="stylesheet" href="theme.css?v=112">
 </head>
 <body class="min-h-screen flex flex-col selection:bg-gold selection:text-black overflow-x-hidden pb-16 lg:pb-0">
@@ -761,22 +761,28 @@
     </div>
 
     <!-- MODALS -->
+    <!-- هذا المودال هو معاينة أي إيصال قابل للطباعة في البرنامج (فاتورة بيع، تقرير إنهاء شيفت، إعادة طباعة شيفت من الأرشيف).
+         العنوان وزرا الطباعة/الإغلاق ثابتان دائمًا (shrink-0)، والمحتوى (#printable-receipt) هو الذي يتمرّر وحده (flex-1 overflow-y-auto)؛
+         لأنه على الموبايل إذا كان الإيصال طويلاً (مثل تقرير شيفت فيه حركات كثيرة) يجب أن يظل زرّا "طباعة" و"إغلاق" ظاهرين أمام المستخدم طوال الوقت
+         ولا يحتاج للبحث عنهما أسفل محتوى طويل. يجب أن يبقى #printable-receipt ابنًا مباشرًا لنفس الـ div (وليس داخل wrapper آخر)
+         لأن قاعدة الطباعة في base.css تخفي كل شيء داخل المودال عدا #printable-receipt وقت الطباعة بالضبط. -->
     <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-4">
-            <div class="flex justify-between items-center border-b border-bordergold pb-2">
-                <h3 class="text-sm font-black text-gold">معاينة الإيصال الحراري (80mm)</h3>
+        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center border-b border-bordergold px-5 pt-5 pb-2 shrink-0">
+                <h3 id="receipt-modal-title" class="text-sm font-black text-gold">معاينة الإيصال الحراري (80mm)</h3>
                 <button onclick="closeModal('receipt-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div id="printable-receipt" class="receipt-paper bg-white text-black rounded-xl p-4 leading-relaxed"></div>
-            <div class="grid grid-cols-2 gap-2">
+            <p id="receipt-handover-note" class="hidden text-[11px] text-amber-300 px-5 pt-2 shrink-0">تم إنهاء الشيفت ✔ — اطبع التقرير ثم اضغط «تسليم وخروج»</p>
+            <div id="printable-receipt" class="receipt-paper bg-white text-black rounded-xl p-4 leading-relaxed flex-1 overflow-y-auto mx-5 my-3"></div>
+            <div class="grid grid-cols-2 gap-2 px-5 pb-5 pt-2 shrink-0 border-t border-bordergold/50">
                 <button onclick="window.print()" class="bg-gold text-black font-black py-2.5 rounded-xl text-xs"><i class="fa-solid fa-print ml-1"></i> طباعة</button>
-                <button onclick="closeModal('receipt-modal')" class="bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl text-xs">إغلاق</button>
+                <button id="receipt-close-btn" onclick="closeModal('receipt-modal')" class="bg-darkbg border border-bordergold text-gray-300 font-bold py-2.5 rounded-xl text-xs">إغلاق</button>
             </div>
         </div>
     </div>
 
     <div id="category-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3">
+        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-bordergold pb-2">
                 <h3 id="cat-modal-title" class="text-sm font-black text-gold">قسم جديد</h3>
                 <button onclick="closeModal('category-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
@@ -809,7 +815,7 @@
     </div>
 
     <div id="item-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3">
+        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-bordergold pb-2">
                 <h3 class="text-sm font-black text-gold">بيانات الخدمة</h3>
                 <button onclick="closeModal('item-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
@@ -943,7 +949,7 @@
     </div>
 
     <div id="advance-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3">
+        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-bordergold pb-2">
                 <h3 class="text-sm font-black text-gold">تسجيل سُلفة أو خصم على موظف</h3>
                 <button onclick="closeModal('advance-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
@@ -1036,7 +1042,7 @@
     </div>
 
     <div id="client-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3">
+        <div class="bg-panelbg border border-bordergold rounded-2xl max-w-sm w-full p-5 space-y-3 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-bordergold pb-2">
                 <h3 id="client-modal-title" class="text-sm font-black text-gold">تسجيل عميل جديد</h3>
                 <button onclick="closeModal('client-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
@@ -1057,7 +1063,7 @@
     </div>
 
     <div id="reset-ops-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-panelbg border border-red-700 rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs">
+        <div class="bg-panelbg border border-red-700 rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b border-bordergold pb-2">
                 <h3 class="text-sm font-black text-red-400"><i class="fa-solid fa-triangle-exclamation ml-1"></i> تأكيد البدء على نظيف</h3>
                 <button onclick="closeModal('reset-ops-modal')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
@@ -1086,21 +1092,21 @@
 <script defer src="catalog.js?v=111"></script>
 <script defer src="products.js?v=112"></script>
 <script defer src="daily.js?v=116"></script>
-<script defer src="reports2.js?v=10"></script>
+<script defer src="reports2.js?v=11"></script>
 <script defer src="staff.js?v=114"></script>
-<script defer src="users-settings.js?v=120"></script>
+<script defer src="users-settings.js?v=121"></script>
 <script defer src="names.js?v=112"></script>
 <script defer src="invoice-settings.js?v=116"></script>
 <script defer src="data-tools.js?v=113"></script>
 <script defer src="attendance.js?v=112"></script>
-<script defer src="finance.js?v=113"></script>
-<script defer src="drawer.js?v=115"></script>
+<script defer src="finance.js?v=114"></script>
+<script defer src="drawer.js?v=116"></script>
 <script defer src="bookings.js?v=114"></script>
 <script defer src="archive.js?v=112"></script>
-<script defer src="partners.js?v=112"></script>
+<script defer src="partners.js?v=113"></script>
 <script defer src="signup.js?v=115"></script>
 <script defer src="trial.js?v=118"></script>
-<script defer src="bookpage.js?v=116"></script>
+<script defer src="bookpage.js?v=117"></script>
 <script defer src="extras.js?v=111"></script>
 <script defer src="growth.js?v=113"></script>
 <script defer src="accounts.js?v=113"></script>

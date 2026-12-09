@@ -151,6 +151,15 @@
             applyPaper(getInvSettings());
             document.getElementById('printable-receipt').innerHTML = buildShiftHtml(s);
             document.getElementById('receipt-modal').classList.remove('hidden');
+            // لو المودال ده اتفتح فور إنهاء الشيفت (window.__handover)، نوضّح للكاشير إن الشيفت قُفل فعلاً وإن زرار "إغلاق" هو اللي هيسلّمه ويسجّل خروجه
+            const note = document.getElementById('receipt-handover-note'), closeBtn = document.getElementById('receipt-close-btn');
+            if (window.__handover) {
+                if (note) note.classList.remove('hidden');
+                if (closeBtn) closeBtn.textContent = 'تسليم وخروج';
+            } else {
+                if (note) note.classList.add('hidden');
+                if (closeBtn) closeBtn.textContent = 'إغلاق';
+            }
         }
         // ---------- ملخص الدرج (يظهر في فاتورة جديدة) ----------
         function drawerBox(s, st, withBtns) {
